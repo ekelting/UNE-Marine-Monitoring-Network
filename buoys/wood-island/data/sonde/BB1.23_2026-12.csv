@@ -1,0 +1,3 @@
+time_utc,do_pct,tds_ppt,hull_c,spcond_uscm,hull_rh,cond_uscm,batt_mv,batt_ma,temp_c,do_mgl,chl_ugl,chl_adc_v,turb_ntu,sal_psu,res,buoy_pyramid_diagnostic_temperature,solar_mv,fluor_adc_v
+2026-12-01T00:00:16Z,95.7987,33.0025,,50773.0781,,36219.6367,,-18.0,9.9928,8.7676,1.2807,,2.9015,32.8211,full,8.6336,0.0,0.116
+2026-12-01T00:15:17Z,95.7695,32.9822,,50753.6836,,36179.707,,-18.0,9.9659,8.7711,1.2807,,3.1652,32.7953,full,8.484,0.0,0.122
