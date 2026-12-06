@@ -1581,3 +1581,4 @@ Epoch Time,Processing Source,Battery Voltage (V),Power (W),Humidity (%rel),Solar
 1796583600,status,4.05,0.28,33.74,5.62,cellular
 1796587530,status,4.01,-0.63,34.4,5.56,cellular
 1796590800,status,4.02,-0.16,34.3,4.61,cellular
+1796594400,status,4.02,-0.16,35.33,0.06,cellular
