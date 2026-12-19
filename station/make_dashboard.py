@@ -332,7 +332,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
             ('🕒 Reports', 'every 5 minutes'),
             ('🚀 Data since', f'{st["first"]:%B %d, %Y}')]
     if source_url:
-        rows.append(('🔗 Live source', f'<a href="{esc(source_url)}">LI-COR station dashboard</a>'))
+        rows.append(('🔗 Live source', f'<a href="{esc(source_url)}">{esc(bc.CFG.get("source_label") or "LI-COR station dashboard")}</a>'))
     if archive_url:
         rows.append(('🗄️ Full archive', f'<a href="{esc(archive_url)}">daily files on UNE Box</a>'))
     where = ''.join(f'<div class="kv"><span>{k}</span><b>{v}</b></div>' for k, v in rows)

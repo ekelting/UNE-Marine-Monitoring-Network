@@ -212,5 +212,6 @@
       ],
       "why": "After the buoy was moved on Sep 15 its water sensors read like air (daily swings of 10–25 °C, oxygen pinned near 100%, no salinity), so they were out of the water."
     }
-  ]
+  ],
+  "source_label": "Fathom live dashboard (ArcGIS)"
 }
