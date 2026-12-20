@@ -561,7 +561,7 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     dl_links = ''.join(f'<a href="{esc(href)}" download>{esc(lbl)} ↓</a>' for lbl, href in (downloads or []))
     first_day = pd.Timestamp(bc.CFG.get('deployed_utc', st['first'])).tz_convert(bc.LOCAL_TZ)
     DATA = (f'<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
-            f'<span class="sub">Every reading since the buoy went in the water on {first_day:%B %-d, %Y}</span><span class="r">{dl_links}</span></div>'
+            f'<span class="sub">Every reading since the buoy went in the water on {first_day:%B %-d, %Y}</span><span class="r">{theme.dl_menu(dl_links)}</span></div>'
             + theme.tabs('data', tabs) + '</div></section>')
     # buoy health: two current readings, history on hover
     Mh = bd.met[['humid', 'batt']].resample('1D').mean()
@@ -593,7 +593,7 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     gl = theme.glossary(exp_keys, here)
     slug_here = _os.path.basename(_os.path.normpath(_os.environ.get('BUOY_DIR', ''))) or 'camp-ellis'
     ABOUT = theme.about('wave', how, gl, data_html)
-    BODY = theme.strip_emoji(theme.header('../') + '<main id="main">' + HERO + DATA + ABOUT + theme.nearby(slug_here, '../') + '</main>' + theme.footer())
+    BODY = theme.strip_emoji(theme.header('../') + f'<main id="main" style="{theme.kind_style("wave")}">' + HERO + DATA + ABOUT + theme.nearby(slug_here, '../') + '</main>' + theme.footer())
     mapdata = figs.pop('_mapdata', None) or mapjs.mapdata(dict(lat=bc.CFG.get('mooring_lat'), lon=bc.CFG.get('mooring_lon'), kind='wave',
                                                                label=bc.SITE_SHORT), bc.SISTER_SITES)
     fig_json = json.dumps(figs, default=str, ensure_ascii=False)

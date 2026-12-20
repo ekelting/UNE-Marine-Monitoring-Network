@@ -469,7 +469,7 @@ def coastal_modern(page, CFG, latest, here, keys):
              + theme.panel('Radar diary', 'How many scans the radar delivered each day. Gaps mean it was offline or being serviced.', '<div id="diary" class="chart"></div>')
              + '</div>')]
     data = ('<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
-            '<span class="sub">Every scan since the radar started reporting</span><span class="r" id="downloads"></span></div>'
+            '<span class="sub">Every scan since the radar started reporting</span><span class="r">' + theme.dl_menu('', 'downloads') + '</span></div>'
             + theme.tabs('data', tabs) + '</div></section>')
     how = ('<p><b>Spin and ping.</b> The antenna spins about once every 1.3 seconds, firing short microwave pulses. "X-band" means the microwaves are about 3 cm long, roughly the size of a wind ripple.</p>'
            '<p><b>Ripples bounce it back.</b> Tiny wind ripples act like millions of little mirrors that send the pulse back to the radar. Bigger waves tilt and hide those ripples, which makes bright and dark stripes.</p>'
@@ -477,10 +477,10 @@ def coastal_modern(page, CFG, latest, here, keys):
            '<p><b>Turn pictures into numbers.</b> This page measures every scan: how rough the water surface is, how much it moves, where water is breaking, and what is moving fast. Then it checks those numbers against the Camp Ellis buoy.</p>')
     data_html = '<ul id="about"></ul>' + theme.CREDITS + '<p class="gen" id="foot"></p>'
     about = theme.about('radar', how, theme.glossary(keys, here), data_html, title='About this radar')
-    body = theme.strip_emoji(theme.header('../') + '<main id="main">' + hero + data + about + theme.nearby('ram-island-radar', '../') + '</main>' + theme.footer())
+    body = theme.strip_emoji(theme.header('../') + f'<main id="main" style="{theme.kind_style("radar")}">' + hero + data + about + theme.nearby('ram-island-radar', '../') + '</main>' + theme.footer())
     radar_vars = ':root{--radar:#8A6CE0;--sparkle:#8A6CE0;--wave:#1F6FB2;--wind:#3BA3E0;--tide:#5B6B73;--onaccent:#fff}'
     radar_css = ('#map{height:min(68vh,540px)}#boatmap{height:min(60vh,440px)}.thumb{font-family:Figtree,sans-serif}'
-                 '.databand .r a,.databand .r .chip{background:transparent!important;border:0!important;color:#fff!important;font-weight:700;text-decoration:underline;padding:0!important;font-size:16px}')
+                 '')
     return ('<!doctype html>\n<html lang="en" data-theme="light"><head>' + theme.head(f'{short} wave radar · UNE Marine Monitoring Network')
             + theme.FORCE_LIGHT + '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">'
             + style.replace('</style>', '') + theme.CSS + radar_vars + radar_css + '</style></head>\n<body>' + body + '\n'

@@ -17,9 +17,11 @@ sys.path.insert(0, os.path.join(HERE, '..', 'shared'))
 import theme  # noqa: E402
 
 # the six places on the home page, with the reading chosen for each photo's pill
-PLACES = [('camp-ellis', 'camp-ellis', 'hs_m', 'wave height', 'len', 'Spotter wave buoy about a mile off the beach'),
+PLACES = [('camp-ellis', 'camp-ellis', 'hs_m', 'wave height', 'len', 'Waves, and the Fathom plankton buoy nearby'),
           ('wood-island', 'wood-island', 'water_temp_c', 'water', 'temp', 'Water quality at the mouth of Saco Bay'),
           ('jordan-point', 'jordan-point', 'sal_psu', 'salinity', 'psu', 'Water quality in the Saco River estuary'),
+          ('ferry-beach', 'ferry-beach', 'water_temp_c', 'water', 'temp', 'Water quality off the northern beaches'),
+          ('goose-rocks-beach', 'goose-rocks-beach', 'water_temp_c', 'water', 'temp', 'Water quality off Goose Rocks Beach'),
           ('ram-island', 'ram-island', 'wind_ms', 'wind', 'wind', 'Weather on the island, and the wave radar'),
           ('une-363-woods', 'une-363-woods', 'air_temp_c', 'air', 'temp', 'Weather and soil in the woods'),
           ('biddeford-pool', 'biddeford-pool-marsh', 'water_level_m', 'marsh level', 'len', 'Waves off the Pool, the marsh and Great Pond')]
@@ -50,9 +52,6 @@ def hero_map():
 
 def build(out):
     stations = ''.join(card(*p) for p in PLACES)
-    kinds_order = ['wave', 'radar', 'wq', 'wx', 'marsh', 'pond']
-    every = ''.join(f'<a class="ichip" href="./{b["slug"]}/">{theme.ring(theme.KIND_OF[b["slug"]], 26)}<span>{html.escape(b["name"])}</span></a>'
-                    for b in sorted(theme.buoys(), key=lambda b: kinds_order.index(theme.KIND_OF.get(b['slug'], 'wave'))))
     instr = ''
     for k, nm in INSTR:
         svg = open(os.path.join(HERE, 'img', f'instr-{k}.svg'), encoding='utf-8').read().replace(' xmlns="http://www.w3.org/2000/svg"', '', 1)
@@ -64,36 +63,36 @@ def build(out):
 <link rel="stylesheet" href="./theme.css">
 <script src="./tripcheck.js"></script>
 <style>
-.hero{{position:relative;height:clamp(560px,50vw,720px);overflow:hidden;background:#E9F2F0}}
+.hero{{position:relative;height:clamp(480px,42vw,620px);overflow:hidden;background:#E9F2F0}}
 #heromap{{position:absolute;inset:0;width:100%;height:100%;display:block}}
 #heromap a.mk{{cursor:pointer}}#heromap a.mk:hover circle,#heromap a.mk:focus circle{{stroke-width:6}}
-.hbox{{position:absolute;left:clamp(16px,3.4vw,48px);top:48px;width:min(600px,calc(100% - 32px));background:rgba(247,247,242,.92);padding:24px 26px}}
-.hbox .kick{{font-weight:700;font-size:15px;letter-spacing:.2em;color:var(--live,#1F7A8C);text-transform:uppercase}}
-.hbox h1{{margin:10px 0 18px;font-weight:800;font-size:clamp(44px,5.1vw,74px);line-height:.98;letter-spacing:-.02em;color:var(--ink)}}
+.hbox{{position:absolute;left:clamp(16px,3vw,40px);top:40px;width:min(500px,calc(100% - 32px));background:rgba(247,247,242,.92);padding:20px 22px}}
+.hbox .kick{{font-weight:700;font-size:13px;letter-spacing:.2em;color:var(--live,#1F7A8C);text-transform:uppercase}}
+.hbox h1{{margin:8px 0 14px;font-weight:800;font-size:clamp(38px,4.1vw,60px);line-height:.98;letter-spacing:-.02em;color:var(--ink)}}
 .hbox h1 span{{display:block;white-space:nowrap}}
 .hcells{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
-.hcell{{padding:14px 16px;border-top:3px solid #525D63;min-width:0}}
-.hcell .v{{font-weight:800;font-size:clamp(30px,3vw,44px);line-height:1;color:var(--ink);white-space:nowrap}}
-.hcell .l{{font-weight:700;font-size:13px;letter-spacing:.1em;color:#525D63;margin-top:6px;text-transform:uppercase}}
+.hcell{{padding:12px 14px;border-top:3px solid #525D63;min-width:0}}
+.hcell .v{{font-weight:800;font-size:clamp(26px,2.4vw,36px);line-height:1;color:var(--ink);white-space:nowrap}}
+.hcell .l{{font-weight:700;font-size:11.5px;letter-spacing:.1em;color:#525D63;margin-top:6px;text-transform:uppercase}}
 .hcell a{{text-decoration:none}}
-.trip{{display:inline-block;font-weight:800;font-size:clamp(20px,2vw,28px);line-height:1;color:var(--ink);background:#D9DEE0;padding:7px 14px 9px;border-radius:999px;white-space:nowrap;margin-top:4px}}
+.trip{{display:inline-block;font-weight:800;font-size:clamp(18px,1.6vw,23px);line-height:1;color:var(--ink);background:#D9DEE0;padding:7px 14px 9px;border-radius:999px;white-space:nowrap;margin-top:4px}}
 .trip.l0{{background:#2FB67C}}.trip.l1{{background:#FFC145}}.trip.l2{{background:#FF6B57}}
-.stband{{background:var(--deep);color:var(--paper);padding-top:64px;padding-bottom:64px}}
+.stband{{background:var(--deep);color:var(--paper);padding-top:48px;padding-bottom:52px}}
 .everyrow{{margin-top:30px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}}
 .everyrow .t{{font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#B9C7CE;margin-right:6px}}
 .ichip{{display:inline-flex;align-items:center;gap:7px;background:rgba(247,247,242,.12);color:var(--paper);text-decoration:none;border-radius:999px;padding:4px 14px 4px 4px;font-weight:600;font-size:15px}}
 .ichip:hover{{background:rgba(247,247,242,.22);opacity:1}}
-.meet{{padding-top:64px;padding-bottom:72px}}
-.meet h2{{margin:0;font-weight:800;font-size:clamp(36px,3.9vw,56px);letter-spacing:-.02em;line-height:1}}
-.instr{{margin-top:32px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:20px;align-items:start}}
+.meet{{padding-top:48px;padding-bottom:56px}}
+.meet h2{{margin:0;font-weight:800;font-size:clamp(28px,2.6vw,38px);letter-spacing:-.02em;line-height:1}}
+.instr{{margin-top:22px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;align-items:start}}
 .instr figure{{margin:0}}.instr .ic{{border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(11,60,79,.16)}}.instr svg{{display:block;height:auto}}
 @media (max-width:1000px){{.instr{{grid-template-columns:repeat(3,minmax(0,1fr))}}}}
 .duo{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
-.duo a{{color:var(--ink);padding:52px clamp(16px,3.4vw,48px);text-decoration:none;min-height:250px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}}
+.duo a{{color:var(--ink);padding:40px clamp(16px,3vw,40px);text-decoration:none;min-height:200px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}}
 .duo a:hover{{opacity:.92}}
-.duo .k{{font-weight:700;letter-spacing:.14em;font-size:15px}}
-.duo .h{{font-weight:800;font-size:clamp(30px,3.1vw,50px);white-space:nowrap;line-height:1.05;margin:16px 0 4px}}
-.duo .s{{font-size:18px;margin-top:10px}}
+.duo .k{{font-weight:700;letter-spacing:.14em;font-size:13px}}
+.duo .h{{font-weight:800;font-size:clamp(26px,2.5vw,38px);white-space:nowrap;line-height:1.05;margin:16px 0 4px}}
+.duo .s{{font-size:16px;margin-top:10px}}
 @media (max-width:760px){{
  .hero{{height:auto;background:transparent}}
  #heromap{{position:relative;height:360px}}
@@ -120,13 +119,12 @@ def build(out):
 </section>
 
 <section class="stband pad" id="stations"><div class="inner">
- <div class="bandhead"><h2>The stations</h2><span class="sub" style="color:#B9C7CE">Six places around Saco Bay, twelve instruments</span></div>
- <div class="car"><div class="cards3">{stations}</div><div class="carnav"><button class="p" aria-label="Previous station">‹</button><span class="cd"></span><button class="n" aria-label="Next station">›</button></div></div>
- <div class="everyrow"><span class="t">Every instrument</span>{every}</div>
+ <div class="bandhead"><h2>The stations</h2><span class="sub" style="color:#B9C7CE">Eight places around Saco Bay, twelve instruments</span></div>
+ <div class="car"><div class="cards4">{stations}</div><div class="carnav"><button class="p" aria-label="Previous station">‹</button><span class="cd"></span><button class="n" aria-label="Next station">›</button></div></div>
 </div></section>
 
 <section class="meet dots pad"><div class="inner">
- <div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h2>Meet the instruments</h2><span style="font-size:18px;opacity:.85">What each one is, and what it measures</span></div>
+ <div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h2>Meet the instruments</h2><span style="font-size:16px;opacity:.85">What each one is, and what it measures</span></div>
  <div class="car"><div class="instr">{instr}</div><div class="carnav"><button class="p" aria-label="Previous instrument">‹</button><span class="cd"></span><button class="n" aria-label="Next instrument">›</button></div></div>
 </div></section>
 

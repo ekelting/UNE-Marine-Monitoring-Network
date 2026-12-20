@@ -430,22 +430,22 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
                  f'<div class="tablewrap"><table class="mtable"><thead><tr>{mhead}</tr></thead><tbody>{mrows}</tbody></table></div>', wide=True) + '</div>'))
     dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
     DATA = (f'<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
-            f'<span class="sub">Every reading since {st["first"]:%B %-d, %Y}</span><span class="r">{dl_links}</span></div>'
+            f'<span class="sub">Every reading since {st["first"]:%B %-d, %Y}</span><span class="r">{theme.dl_menu(dl_links)}</span></div>'
             + theme.tabs('data', tabs) + '</div></section>')
     # buoy health: current readings, history on hover
     df_ = S['df']
     htiles = ''
-    if 'hull_rh' in df_ and df_['hull_rh'].notna().any():
-        d = df_['hull_rh'].resample('1D').mean().iloc[-120:]
-        v = float(df_['hull_rh'].dropna().iloc[-1])
-        htiles += theme.health_tile(f'{v:.0f}%', 'Dry' if v < 50 else 'Damp' if v < 70 else 'Wet', '' if v < 50 else 'w' if v < 70 else 'b',
-                                    'Humidity inside the hull', theme.spark([None if pd.isna(x) else float(x) for x in d], [f'{d.index[0]:%b %-d}', f'{d.index[-1]:%b %-d}'], '#3BA3E0', '%'))
     if 'volt_v' in df_ and df_['volt_v'].notna().any():
         d = df_['volt_v'].resample('1D').max().iloc[-120:]
         v = float(d.dropna().iloc[-1]) if d.notna().any() else float('nan')
         htiles += theme.health_tile(f'{v:.1f} V', '', '', 'Solar charge, daily peak',
                                     theme.spark([None if pd.isna(x) else float(x) for x in d], [f'{d.index[0]:%b %-d}', f'{d.index[-1]:%b %-d}'], '#2FB67C', ' V',
                                                 note='Drops to 0 every night and climbs with the sun.'))
+    if 'hull_rh' in df_ and df_['hull_rh'].notna().any():
+        d = df_['hull_rh'].resample('1D').mean().iloc[-120:]
+        v = float(df_['hull_rh'].dropna().iloc[-1])
+        htiles += theme.health_tile(f'{v:.0f}%', 'Dry' if v < 50 else 'Damp' if v < 70 else 'Wet', '' if v < 50 else 'w' if v < 70 else 'b',
+                                    'Humidity inside the hull', theme.spark([None if pd.isna(x) else float(x) for x in d], [f'{d.index[0]:%b %-d}', f'{d.index[-1]:%b %-d}'], '#3BA3E0', '%'))
     health = (f'<h3 style="font-size:18px;margin:16px 0 4px">Buoy health</h3><div class="health">{htiles}</div>'
               '<p class="t-sub" style="font-size:14px;margin-top:8px">Humidity creeping upward can mean moisture is getting in.</p>') if htiles else ''
     how = ('<p>The BlueSonde is a round float, about 30 cm across, with a solar panel on top and a sensor compartment underneath. '
@@ -455,7 +455,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
     data_html = (f'<ul>{howto}</ul><p><b>Data quality:</b> what was cleaned and why.</p><ul>{qc}</ul>' + theme.CREDITS
                  + f'<p class="gen">Page built {now:%b %d, %Y %I:%M %p %Z} from <a href="{bc.REPO_URL}">{bc.GITHUB_USER}/{bc.GITHUB_REPO}</a>.</p>')
     ABOUT = theme.about('wq', how, theme.glossary(exp_keys, here), data_html)
-    BODY = theme.strip_emoji(theme.header('../') + '<main id="main">' + HERO + DATA + ABOUT + theme.nearby(slug, '../') + '</main>' + theme.footer())
+    BODY = theme.strip_emoji(theme.header('../') + f'<main id="main" style="{theme.kind_style("wq")}">' + HERO + DATA + ABOUT + theme.nearby(slug, '../') + '</main>' + theme.footer())
     page = TEMPLATE.replace('%%BODY%%', BODY)
     for k, v in {
         '%%PLOTLY_TAG%%': f'<script src="{plotly_src}"></script>', '%%FIGS%%': json.dumps(figs, default=str, ensure_ascii=False),

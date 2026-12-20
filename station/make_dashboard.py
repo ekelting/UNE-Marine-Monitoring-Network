@@ -395,7 +395,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                  f'<div class="tablewrap"><table><thead><tr>{mhead}</tr></thead><tbody>{mrows}</tbody></table></div>', wide=True) + '</div>'))
     dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
     DATA = (f'<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
-            f'<span class="sub">Every reading since {st["first"]:%B %-d, %Y}</span><span class="r">{dl_links}</span></div>'
+            f'<span class="sub">Every reading since {st["first"]:%B %-d, %Y}</span><span class="r">{theme.dl_menu(dl_links)}</span></div>'
             + theme.tabs('data', tabs) + '</div></section>')
     HOW = {'wx': '<p>A weather station on a mast: a wind vane and cup anemometer on top, a rain gauge, a shielded sensor for air temperature and humidity, '
                  'and a light sensor for sunlight. A solar-powered logger records every 5 minutes and sends the readings over the cell network.</p>',
@@ -411,7 +411,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     data_html = (f'<ul>{howto}</ul>' + theme.CREDITS
                  + f'<p class="gen">Page built {now:%b %d, %Y %I:%M %p %Z} from <a href="{bc.REPO_URL}">{bc.GITHUB_USER}/{bc.GITHUB_REPO}</a>.</p>')
     ABOUT = theme.about(tkind, HOW, theme.glossary(exp_keys, here), data_html, title='About this station')
-    BODY = theme.strip_emoji(theme.header('../') + '<main id="main">' + HERO + DATA + ABOUT + theme.nearby(slug, '../') + '</main>' + theme.footer())
+    BODY = theme.strip_emoji(theme.header('../') + f'<main id="main" style="{theme.kind_style(tkind)}">' + HERO + DATA + ABOUT + theme.nearby(slug, '../') + '</main>' + theme.footer())
     page = TEMPLATE.replace('%%BODY%%', BODY)
 
     for k, val in {
