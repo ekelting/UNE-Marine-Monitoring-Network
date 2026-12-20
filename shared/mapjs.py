@@ -21,7 +21,7 @@ CSS = r"""
 @media (prefers-reduced-motion:reduce){.buoy-ic.me svg,.buoy-ic.me .ring{animation:none}}
 .leaflet-tooltip.blabel{background:rgba(255,255,255,.94);color:#16181a;border:1px solid rgba(0,0,0,.18);border-radius:7px;
   padding:1px 7px;font:600 12px/1.5 Figtree,system-ui,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.25)}
-.leaflet-tooltip.blabel.me{background:#1B2A33;color:#fff;border-color:#1B2A33;font-size:13px}
+.leaflet-tooltip.blabel.me{background:#231F20;color:#fff;border-color:#231F20;font-size:13px}
 .leaflet-tooltip.blabel:before{display:none}
 .leaflet-popup-content{font:14px/1.45 Figtree,system-ui,sans-serif;margin:10px 14px}
 .leaflet-popup-content b{font-size:15px}
@@ -89,7 +89,7 @@ function renderMap(){
     LMAP = L.map(el, {scrollWheelZoom:false, zoomControl:true, attributionControl:true}).setView([MAPDATA.center[0], MAPDATA.center[1]], MAPDATA.zoom);
     el.addEventListener('click', ()=>LMAP.scrollWheelZoom.enable(), {once:true});
     if (MAPDATA.track && MAPDATA.track.length > 1)
-      L.polyline(MAPDATA.track, {color:'#1F6FB2', weight:2.5, opacity:.85}).addTo(LMAP).bindTooltip('Last 7 days of drift around the anchor');
+      L.polyline(MAPDATA.track, {color:'#163E70', weight:2.5, opacity:.85}).addTo(LMAP).bindTooltip('Last 7 days of drift around the anchor');
     if (MAPDATA.anchor)
       L.marker(MAPDATA.anchor, {icon:L.divIcon({className:'buoy-ic', html:'<div style="font-size:16px;line-height:16px">⚓</div>', iconSize:[16,16], iconAnchor:[8,8]})})
         .addTo(LMAP).bindTooltip('Mooring (anchor)');
@@ -125,11 +125,11 @@ JS = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'web', 
 
 
 LEGEND = ('<div class="maplegend">'
-          '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#FFC145"></i>Wave buoy</span>'
-          '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#FF6B57"></i>Water-quality buoy</span>'
-          '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#3BA3E0"></i>Weather station</span>'
-          '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2FB67C"></i>Marsh / pond station</span>'
-          '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#8A6CE0"></i>Wave radar</span>'
+          '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#FFC425"></i>Wave buoy</span>'
+          '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#F26649"></i>Water-quality buoy</span>'
+          '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#0096D6"></i>Weather station</span>'
+          '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2E9B80"></i>Marsh / pond station</span>'
+          '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#675894"></i>Wave radar</span>'
           '<span>The ring is this station. Hover over a dot for its name; click to visit its page.</span></div>')
 
 

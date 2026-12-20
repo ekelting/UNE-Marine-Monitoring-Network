@@ -20,8 +20,8 @@ import theme  # noqa: E402
 # palette (validated reference palette from the dataviz method)
 # Coastal modern chart colours: bright blues (no teal), the page's sun yellow and coral for accents
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
-    '#1F6FB2', '#FF6B57', '#3BA3E0', '#E0A21C', '#e87ba4', '#2FB67C', '#8A6CE0', '#e34948')
-SEQ = ['#E3F1FB', '#B8DDF4', '#7FC4EC', '#3BA3E0', '#1F88CC', '#1F6FB2', '#174F80']
+    '#163E70', '#F26649', '#0096D6', '#F79026', '#e87ba4', '#2E9B80', '#675894', '#e34948')
+SEQ = ['#E3F1FB', '#B8DDF4', '#7DB7D2', '#0096D6', '#0096D6', '#163E70', '#163E70']
 
 VIBES = bc.VIBES
 
@@ -244,7 +244,7 @@ def build_figs(S, bd):
     return figs
 
 
-CAT = [BLUE, AQUA, '#174F80', '#7FC4EC', ORANGE, GREEN, VIOLET, RED]
+CAT = [BLUE, AQUA, '#163E70', '#7DB7D2', ORANGE, GREEN, VIOLET, RED]
 
 
 def build_sensor_figs(SS):
@@ -579,11 +579,11 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     health += theme.health_tile(f'{b_:.2f} V' if np.isfinite(b_) else '—',
                                 ('Good' if b_ >= 3.8 else 'Mid' if b_ >= 3.6 else 'Low') if np.isfinite(b_) else '',
                                 '' if (np.isfinite(b_) and b_ >= 3.8) else 'w' if (np.isfinite(b_) and b_ >= 3.6) else 'b', 'Battery',
-                                theme.spark([None if pd.isna(v) else float(v) for v in Mh['batt']] if len(Mh) else [], labs, '#2FB67C', ' V'))
+                                theme.spark([None if pd.isna(v) else float(v) for v in Mh['batt']] if len(Mh) else [], labs, '#2E9B80', ' V'))
     health += theme.health_tile(f'{h_:.0f}%' if np.isfinite(h_) else '—',
                                 ('Dry' if h_ < 50 else 'Damp' if h_ < 70 else 'Wet') if np.isfinite(h_) else '',
                                 '' if (np.isfinite(h_) and h_ < 50) else 'w' if (np.isfinite(h_) and h_ < 70) else 'b', 'Humidity inside the hull',
-                                theme.spark([None if pd.isna(v) else float(v) for v in Mh['humid']] if len(Mh) else [], labs, '#3BA3E0', '%'))
+                                theme.spark([None if pd.isna(v) else float(v) for v in Mh['humid']] if len(Mh) else [], labs, '#0096D6', '%'))
     health += ('</div><p class="t-sub" style="font-size:14px;margin-top:8px">Battery should stay above 3.7 V. Humidity creeping upward can mean '
                f'moisture is getting in.{health_note}</p>')
     how = ('<p>The Spotter is a small solar-powered float, about the width of a beach ball. As waves lift and drop it, its GPS tracks '

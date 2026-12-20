@@ -14,17 +14,17 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # ---------------- palette ----------------
-PAPER, INK, INK2, MUTED = '#F7F7F2', '#1B2A33', '#4E5E66', '#5B6B73'
-BAND = '#309C9D'          # "The data" band on station pages (10% darker than #35ADAE)
-DEEP = '#1F5F6E'          # deep teal: "The stations" / "Nearby" bands
-LIVE_TEAL = '#1F7A8C'     # "Saco Bay · Live"
-ACC = {'wave': '#FFC145', 'wq': '#FF6B57', 'wx': '#3BA3E0', 'marsh': '#2FB67C', 'pond': '#2FB67C', 'radar': '#8A6CE0'}
-LABEL = {'wave': '#9F823D', 'wq': '#9F5048', 'wx': '#2E7097', 'marsh': '#277B5D', 'pond': '#277B5D', 'radar': '#5B5097'}
+PAPER, INK, INK2, MUTED = '#F7F7F2', '#231F20', '#4E5E66', '#5B6B73'
+BAND = "#0097A0"          # fallback data band (pages use their instrument colour)
+DEEP = "#163E70"          # UNE navy: "The stations" / "Nearby" bands
+LIVE_TEAL = '#0097A0'     # "Saco Bay · Live"
+ACC = {'wave': '#FFC425', 'wq': '#F26649', 'wx': '#0096D6', 'marsh': '#2E9B80', 'pond': '#2E9B80', 'radar': '#675894'}
+LABEL = {'wave': '#A07612', 'wq': '#B04530', 'wx': '#00669A', 'marsh': '#1F6E5B', 'pond': '#1F6E5B', 'radar': '#4E4170'}
 NAMES = {'wave': 'Wave buoy', 'wq': 'Water-quality buoy', 'wx': 'Weather station', 'marsh': 'Salt marsh station',
          'pond': 'Pond station', 'radar': 'Wave radar'}
-GOOD, WARN, BAD = '#2FB67C', '#FFC145', '#FF6B57'
+GOOD, WARN, BAD = '#2E9B80', '#FFC425', '#F26649'
 # bright chart blues (no teal), darkest first
-BLUES = ['#1F6FB2', '#3BA3E0', '#7FC4EC', '#B8DDF4']
+BLUES = ['#163E70', '#0096D6', '#7DB7D2', '#B8DDF4']
 
 
 import re as _re
@@ -168,10 +168,10 @@ def footer(extra=''):
 
 
 CSS = r"""
-:root{--paper:#F7F7F2;--ink:#1B2A33;--ink2:#4E5E66;--muted:#5B6B73;--band:#309C9D;--deep:#1F5F6E;
---bg:#F7F7F2;--card:#FFFFFF;--line:#E1E6E8;--grid:#E4E8E9;--accent:#1F6FB2;--chip:#EEF1EF;--chip2:#B8DDF4;
---good:#2FB67C;--warnc:#E0A21C;--bad:#FF6B57;--warn:#FFF3D6;--warnline:#FFC145;--sel:#FFF6E3;--hero1:#1F5F6E;--hero2:#309C9D;
---tint:#F8EFDA;--lab:#9F823D;--acc:#FFC145}
+:root{--paper:#F7F7F2;--ink:#231F20;--ink2:#4E5E66;--muted:#5B6B73;--band:#0097A0;--deep:#163E70;
+--bg:#F7F7F2;--card:#FFFFFF;--line:#E1E6E8;--grid:#E4E8E9;--accent:#163E70;--chip:#EEF1EF;--chip2:#B8DDF4;
+--good:#2E9B80;--warnc:#F79026;--bad:#F26649;--warn:#FFF3D6;--warnline:#FFC425;--sel:#FFF6E3;--hero1:#163E70;--hero2:#0097A0;
+--tint:#FDF2D4;--lab:#A07612;--acc:#FFC425}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
@@ -198,7 +198,7 @@ footer.site a{color:var(--ink2)}
 /* layout */
 .pad{padding-left:clamp(16px,3vw,40px);padding-right:clamp(16px,3vw,40px)}
 .inner{max-width:1180px;margin:0 auto}
-.dots{background-color:var(--paper);background-image:radial-gradient(rgba(27,42,51,.13) 1px,transparent 1.2px);background-size:9px 9px}
+.dots{background-color:var(--paper);background-image:radial-gradient(rgba(35,31,32,.13) 1px,transparent 1.2px);background-size:9px 9px}
 .bandhead{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 18px;border-bottom:3px solid currentColor;padding-bottom:10px;margin-bottom:18px}
 .bandhead h2{margin:0;font-weight:800;font-size:clamp(24px,2.1vw,32px);line-height:1;letter-spacing:-.01em}
 .bandhead .sub{font-size:15px}
@@ -254,13 +254,13 @@ footer.site a{color:var(--ink2)}
 /* the data band */
 .databand{background:var(--bandc,var(--band));color:var(--ink);padding-top:44px;padding-bottom:52px}
 .databand .bandhead a{color:var(--ink)}
-.databand .tabbar button{background:rgba(27,42,51,.09);color:var(--ink)}
+.databand .tabbar button{background:rgba(35,31,32,.09);color:var(--ink)}
 .databand .tabbar button[aria-selected="true"]{background:var(--ink);color:#fff}
 .databand .tabbar button:focus-visible{outline-color:var(--ink)}
 .databand .panel{background:#FFFFFF}
 .tabbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px}
 .tabbar button{cursor:pointer;font:700 13.5px Figtree,sans-serif;padding:7px 14px;border-radius:999px;border:0;background:rgba(255,255,255,.18);color:#fff}
-.tabbar button[aria-selected="true"]{background:var(--acc,#FFC145);color:var(--ink)}
+.tabbar button[aria-selected="true"]{background:var(--acc,#FFC425);color:var(--ink)}
 .tabbar button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .tabset{position:relative}
 .tabpanel{display:block}
@@ -307,8 +307,8 @@ tr.hidden{display:none}
 .drawcard{border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.12);background:#fff}
 .drawcard img,.drawcard svg{display:block;width:100%;height:auto}
 .about h2{margin:0 0 12px;font-weight:800;font-size:clamp(24px,2.1vw,32px);line-height:1}
-.about .tabbar button{background:rgba(27,42,51,.08);color:var(--ink)}
-.about .tabbar button[aria-selected="true"]{background:var(--acc,#FFC145)}
+.about .tabbar button{background:rgba(35,31,32,.08);color:var(--ink)}
+.about .tabbar button[aria-selected="true"]{background:var(--acc,#FFC425)}
 .about .tabpanel{font-size:15px;line-height:1.6;color:#33434B;max-width:820px}
 .about .tabpanel p{margin:0 0 12px}
 .about ul{padding-left:20px;margin:0 0 12px}.about li{margin:6px 0}
@@ -597,7 +597,7 @@ def live_pill(last_time, stale, fmt='%b %d, %I:%M %p'):
     return (f'<span class="pill stale">Last reading {t}</span>' if stale else f'<span class="pill live">Live · updated {t}</span>')
 
 
-def spark(values, labels=None, color='#1F6FB2', unit='', w=300, h=90, lo=None, hi=None, note=''):
+def spark(values, labels=None, color='#163E70', unit='', w=300, h=90, lo=None, hi=None, note=''):
     """A small history chart (inline SVG) for the 'hover for history' health tiles. values: list of numbers/None."""
     vs = [v for v in values if v is not None and v == v]
     if len(vs) < 2:

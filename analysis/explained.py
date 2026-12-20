@@ -289,8 +289,8 @@ page = f'''<!doctype html>
 <style>{CSS}
 {theme.CHROME_CSS}
 /* Coastal modern overrides */
-:root,:root[data-theme]{{--f-display:Figtree,system-ui,sans-serif;--f-body:Figtree,system-ui,sans-serif;--bg:#F7F7F2;--ink:#1B2A33;--ink2:#4E5E66;--muted:#5B6B73;
- --accent:#FF6B57;--sea:#1F6FB2;--ce:#1F6FB2;--bp:#8A6CE0;--wi:#2FB67C;color-scheme:light}}
+:root,:root[data-theme]{{--f-display:Figtree,system-ui,sans-serif;--f-body:Figtree,system-ui,sans-serif;--bg:#F7F7F2;--ink:#231F20;--ink2:#4E5E66;--muted:#5B6B73;
+ --accent:#F26649;--sea:#163E70;--ce:#163E70;--bp:#675894;--wi:#2E9B80;color-scheme:light}}
 h1,h2,h3{{font-weight:800}}
 .wrap{{max-width:1344px;padding-inline:clamp(16px,3.4vw,48px)}}
 footer.site{{margin-top:30px}}

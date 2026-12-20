@@ -17,9 +17,9 @@ import explain  # noqa: E402
 import theme  # noqa: E402
 
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
-    '#1F6FB2', '#FF6B57', '#3BA3E0', '#E0A21C', '#e87ba4', '#2FB67C', '#8A6CE0', '#e34948')
-SEQ = ['#E3F1FB', '#B8DDF4', '#7FC4EC', '#3BA3E0', '#1F88CC', '#1F6FB2', '#174F80']
-WARM = ['#1F6FB2', '#6da7ec', '#cde2fb', '#fde3b5', '#f6a86c', '#eb6834', '#b8381a']   # cold → warm
+    '#163E70', '#F26649', '#0096D6', '#F79026', '#e87ba4', '#2E9B80', '#675894', '#e34948')
+SEQ = ['#E3F1FB', '#B8DDF4', '#7DB7D2', '#0096D6', '#0096D6', '#163E70', '#163E70']
+WARM = ['#163E70', '#6da7ec', '#cde2fb', '#fde3b5', '#f6a86c', '#eb6834', '#b8381a']   # cold → warm
 GRNS = ['#e6f4ea', '#bfe3c7', '#8fcf9e', '#5cb877', '#2f9a52', '#137a37', '#065a25']
 esc = html.escape
 
@@ -460,13 +460,13 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
         d = df_['volt_v'].resample('1D').max().iloc[-120:]
         v = float(d.dropna().iloc[-1]) if d.notna().any() else float('nan')
         htiles += theme.health_tile(f'{v:.1f} V', '', '', 'Solar charge, daily peak',
-                                    theme.spark([None if pd.isna(x) else float(x) for x in d], [f'{d.index[0]:%b %-d}', f'{d.index[-1]:%b %-d}'], '#2FB67C', ' V',
+                                    theme.spark([None if pd.isna(x) else float(x) for x in d], [f'{d.index[0]:%b %-d}', f'{d.index[-1]:%b %-d}'], '#2E9B80', ' V',
                                                 note='Drops to 0 every night and climbs with the sun.'))
     if 'hull_rh' in df_ and df_['hull_rh'].notna().any():
         d = df_['hull_rh'].resample('1D').mean().iloc[-120:]
         v = float(df_['hull_rh'].dropna().iloc[-1])
         htiles += theme.health_tile(f'{v:.0f}%', 'Dry' if v < 50 else 'Damp' if v < 70 else 'Wet', '' if v < 50 else 'w' if v < 70 else 'b',
-                                    'Humidity inside the hull', theme.spark([None if pd.isna(x) else float(x) for x in d], [f'{d.index[0]:%b %-d}', f'{d.index[-1]:%b %-d}'], '#3BA3E0', '%'))
+                                    'Humidity inside the hull', theme.spark([None if pd.isna(x) else float(x) for x in d], [f'{d.index[0]:%b %-d}', f'{d.index[-1]:%b %-d}'], '#0096D6', '%'))
     health = (f'<h3 style="font-size:18px;margin:16px 0 4px">Buoy health</h3><div class="health">{htiles}</div>'
               '<p class="t-sub" style="font-size:14px;margin-top:8px">Humidity creeping upward can mean moisture is getting in.</p>') if htiles else ''
     how = ('<p>The BlueSonde is a round float, about 30 cm across, with a solar panel on top and a sensor compartment underneath. '

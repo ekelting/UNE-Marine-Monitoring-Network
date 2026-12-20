@@ -19,9 +19,9 @@ import mapjs  # noqa: E402
 import chartfit  # noqa: E402
 
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
-    '#1F6FB2', '#FF6B57', '#3BA3E0', '#E0A21C', '#e87ba4', '#2FB67C', '#8A6CE0', '#e34948')
+    '#163E70', '#F26649', '#0096D6', '#F79026', '#e87ba4', '#2E9B80', '#675894', '#e34948')
 CAT = [ORANGE, BLUE, AQUA, VIOLET, YELLOW, MAGENTA, GREEN, RED]
-SEQ = ['#E3F1FB', '#B8DDF4', '#7FC4EC', '#3BA3E0', '#1F88CC', '#1F6FB2', '#174F80']
+SEQ = ['#E3F1FB', '#B8DDF4', '#7DB7D2', '#0096D6', '#0096D6', '#163E70', '#163E70']
 UNITPH = {'temp': 'TUNIT', 'speed': 'SUNIT', 'rain': 'RUNIT', 'len': 'LUNIT'}
 esc = html.escape
 
@@ -228,7 +228,7 @@ def build_figs(S):
                     customdata=_clean(dd['s'].round(2).values),
                     text=[f"{t.strftime('%a %b %d')}: from the {c16[int((f + 11.25) // 22.5) % 16]}" for t, f in zip(dd.index, frm)],
                     marker=dict(symbol='arrow-wide', angle=_clean(((frm + 180) % 360).round(0).values),
-                                size=_clean((15 * (0.25 + rel)).round(1)), color='#1F6FB2', line=dict(width=0)),
+                                size=_clean((15 * (0.25 + rel)).round(1)), color='#163E70', line=dict(width=0)),
                     hovertemplate='%{text}, %{customdata:.0f} SUNIT average<extra></extra>')],
                     layout=dict(height=max(260, 36 * len(months) + 70), margin=dict(l=80, r=20, t=10, b=44), showlegend=False,
                                 hovermode='closest', meta=dict(months=months, cap=round(cap, 2)),

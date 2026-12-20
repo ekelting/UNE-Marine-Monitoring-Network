@@ -140,12 +140,12 @@ def page(R, plotly_src):
 .hdr-nav a{{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:5px 13px;font-size:14px;text-decoration:none}}
 {theme.CHROME_CSS}
 /* Coastal modern overrides */
-:root,:root[data-theme]{{--bg:#F7F7F2;--card:#FFFFFF;--ink:#1B2A33;--ink2:#4E5E66;--muted:#5B6B73;--line:#E1E6E8;--accent:#1F6FB2;--chip:#EEF1EF;--chip2:#B8DDF4;--grid:#E4E8E9;
- --ce:#1F6FB2;--bp:#8A6CE0;--wi:#2FB67C;--seq0:#E3F1FB;--seq1:#3BA3E0;--seq2:#174F80;color-scheme:light}}
+:root,:root[data-theme]{{--bg:#F7F7F2;--card:#FFFFFF;--ink:#231F20;--ink2:#4E5E66;--muted:#5B6B73;--line:#E1E6E8;--accent:#163E70;--chip:#EEF1EF;--chip2:#B8DDF4;--grid:#E4E8E9;
+ --ce:#163E70;--bp:#675894;--wi:#2E9B80;--seq0:#E3F1FB;--seq1:#0096D6;--seq2:#163E70;color-scheme:light}}
 body{{font-family:Figtree,system-ui,sans-serif;font-size:16px}}
 .wrap{{max-width:1344px;padding-inline:clamp(16px,3.4vw,48px)}}
 .opt{{border:0;border-radius:16px}}.opt h3{{font-size:21px;font-weight:800}}
-h2.group{{font-size:14px;letter-spacing:.12em;color:#9F823D;font-weight:700}}
+h2.group{{font-size:14px;letter-spacing:.12em;color:#A07612;font-weight:700}}
 .overview h2{{font-weight:800}}
 footer.site{{margin-top:30px}}
 </style></head><body>

@@ -75,10 +75,10 @@ def build(out):
 <script src="./tripcheck.js"></script>
 <style>
 .hero{{position:relative;height:clamp(440px,40vw,640px);overflow:hidden;background:#E9F2F0}}
-#heromap{{position:absolute;inset:0;width:100%;height:100%;display:block;background:linear-gradient(90deg,#E9F2F0 0 52%,#86CFE3 52%)}}
+#heromap{{position:absolute;inset:0;width:100%;height:100%;display:block;background:linear-gradient(90deg,#E9F2F0 0 52%,#7DB7D2 52%)}}
 #heromap a.mk{{cursor:pointer}}#heromap a.mk:hover circle,#heromap a.mk:focus circle{{stroke-width:6}}
 .hbox{{position:absolute;left:clamp(16px,3vw,40px);top:28px;width:min(430px,calc(100% - 32px));background:rgba(247,247,242,.93);padding:16px 18px}}
-.hbox .kick{{font-weight:700;font-size:13px;letter-spacing:.2em;color:var(--live,#1F7A8C);text-transform:uppercase}}
+.hbox .kick{{font-weight:700;font-size:13px;letter-spacing:.2em;color:var(--live,#0097A0);text-transform:uppercase}}
 .hbox h1{{margin:6px 0 12px;font-weight:800;font-size:clamp(32px,3.3vw,50px);line-height:.98;letter-spacing:-.02em;color:var(--ink)}}
 .hbox h1 span{{display:block;white-space:nowrap}}
 .htide{{border-top:3px solid #525D63;padding:10px 14px 0;margin-top:2px}}
@@ -96,7 +96,7 @@ def build(out):
 .hcell .l{{font-weight:700;font-size:11.5px;letter-spacing:.1em;color:#525D63;margin-top:6px;text-transform:uppercase}}
 .hcell a{{text-decoration:none}}
 .trip{{display:inline-block;font-weight:800;font-size:clamp(16px,1.4vw,20px);line-height:1;color:var(--ink);background:#D9DEE0;padding:7px 14px 9px;border-radius:999px;white-space:nowrap;margin-top:4px}}
-.trip.l0{{background:#2FB67C}}.trip.l1{{background:#FFC145}}.trip.l2{{background:#FF6B57}}
+.trip.l0{{background:#2E9B80}}.trip.l1{{background:#FFC425}}.trip.l2{{background:#F26649}}
 .stband{{background:var(--deep);color:var(--paper);padding-top:48px;padding-bottom:52px}}
 .everyrow{{margin-top:30px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}}
 .everyrow .t{{font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#B9C7CE;margin-right:6px}}
@@ -153,8 +153,8 @@ def build(out):
 </div></section>
 
 <section class="duo">
- <a href="./saco-bay/" style="background:#98D6E7"><span class="k">SACO BAY, EXPLAINED</span><span class="h">How fast is the sea rising?</span><span class="s">Seven questions about our coast →</span></a>
- <a href="./analysis/" style="background:#FFC145"><span class="k">DATA ANALYSES</span><span class="h">Where's the sand going?</span><span class="s">Twenty-plus short analyses →</span></a>
+ <a href="./saco-bay/" style="background:#7DB7D2"><span class="k">SACO BAY, EXPLAINED</span><span class="h">How fast is the sea rising?</span><span class="s">Seven questions about our coast →</span></a>
+ <a href="./analysis/" style="background:#FFC425"><span class="k">DATA ANALYSES</span><span class="h">Where's the sand going?</span><span class="s">Twenty-plus short analyses →</span></a>
 </section>
 </div>
 </main>
@@ -257,13 +257,13 @@ HOME_JS = r"""
     const lo=Math.min(...pts.map(p=>p[1])), hi=Math.max(...pts.map(p=>p[1])), pad=(hi-lo)*.18+.1;
     const X=t=>(t-t0)/(t1-t0)*W, Y=v=>H-14-(v-lo+pad)/(hi-lo+2*pad)*(H-34);
     const line=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
-    let g=`<path d="${line} L${W} ${H-14} L0 ${H-14}Z" fill="#86CFE3" opacity=".55"/><path d="${line}" fill="none" stroke="#1F6FB2" stroke-width="2.2"/>`;
-    for(const h of [6,12,18]){ const x=X(+t0+h*36e5); g+=`<line x1="${x}" x2="${x}" y1="0" y2="${H-14}" stroke="#1B2A33" stroke-opacity=".12"/><text x="${x}" y="${H-2}" font-size="10.5" fill="#525D63" text-anchor="middle" font-family="Figtree,sans-serif">${h===12?'noon':(h%12)+(h<12?' am':' pm')}</text>`; }
+    let g=`<path d="${line} L${W} ${H-14} L0 ${H-14}Z" fill="#7DB7D2" opacity=".55"/><path d="${line}" fill="none" stroke="#163E70" stroke-width="2.2"/>`;
+    for(const h of [6,12,18]){ const x=X(+t0+h*36e5); g+=`<line x1="${x}" x2="${x}" y1="0" y2="${H-14}" stroke="#231F20" stroke-opacity=".12"/><text x="${x}" y="${H-2}" font-size="10.5" fill="#525D63" text-anchor="middle" font-family="Figtree,sans-serif">${h===12?'noon':(h%12)+(h<12?' am':' pm')}</text>`; }
     for(const e of TIDES.filter(e=>e.t>=t0&&e.t<=t1)){ const x=X(+e.t), y=Y(e.v*k);
       const lab=(e.type==='H'?'High tide ':'Low tide ')+tm(e.t)+' · '+(e.v*k).toFixed(1)+u;
-      g+=`<g class="tev" data-x="${x}" data-y="${y}" data-l="${lab}"><circle cx="${x}" cy="${y}" r="3.2" fill="#1F6FB2"/><circle cx="${x}" cy="${y}" r="11" fill="transparent"><title>${lab}</title></circle></g>`; }
+      g+=`<g class="tev" data-x="${x}" data-y="${y}" data-l="${lab}"><circle cx="${x}" cy="${y}" r="3.2" fill="#163E70"/><circle cx="${x}" cy="${y}" r="11" fill="transparent"><title>${lab}</title></circle></g>`; }
     const c=at(now);
-    if(c){ const x=X(+now), y=Y(c.v*k); g+=`<line x1="${x}" x2="${x}" y1="0" y2="${H-14}" stroke="#FF6B57" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="5.5" fill="#FF6B57" stroke="#fff" stroke-width="2"/>`;
+    if(c){ const x=X(+now), y=Y(c.v*k); g+=`<line x1="${x}" x2="${x}" y1="0" y2="${H-14}" stroke="#F26649" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="5.5" fill="#F26649" stroke="#fff" stroke-width="2"/>`;
       $('t-now').textContent=(c.v*k).toFixed(1)+u+(c.rising?' · rising':' · falling'); }
     svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.innerHTML=g;
     const tip=$('t-tip');

@@ -476,7 +476,7 @@ def coastal_modern(page, CFG, latest, here, keys):
     data_html = '<ul id="about"></ul>' + theme.CREDITS + '<p class="gen" id="foot"></p>'
     about = theme.about('radar', how, theme.glossary(keys, here), data_html, title='About this radar')
     body = theme.strip_emoji(theme.header('../') + f'<main id="main" style="{theme.kind_style("radar")}">' + hero + data + about + theme.nearby('ram-island-radar', '../') + '</main>' + theme.footer())
-    radar_vars = ':root{--radar:#8A6CE0;--sparkle:#8A6CE0;--wave:#1F6FB2;--wind:#3BA3E0;--tide:#5B6B73;--onaccent:#fff}'
+    radar_vars = ':root{--radar:#675894;--sparkle:#675894;--wave:#163E70;--wind:#0096D6;--tide:#5B6B73;--onaccent:#fff}'
     radar_css = ('#map{height:min(68vh,540px)}#boatmap{height:min(60vh,440px)}.thumb{font-family:Figtree,sans-serif}'
                  '')
     return ('<!doctype html>\n<html lang="en" data-theme="light"><head>' + theme.head(f'{short} wave radar · UNE Marine Monitoring Network')
