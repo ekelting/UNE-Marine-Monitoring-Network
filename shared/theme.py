@@ -341,6 +341,7 @@ tr.hidden{display:none}
 .scard .val.old{background:rgba(247,242,231,.82)}
 .scard .txt{padding:4px 6px 0;display:flex;flex-direction:column;gap:5px}
 .scard .nm{font-weight:800;font-size:18px;letter-spacing:-.01em;line-height:1.15}
+.scard .dt,.scard .lab,.scard .nm{white-space:nowrap;overflow:hidden}
 .scard .dt{font-size:13.5px;color:var(--ink2)}
 /* home: four across */
 .cards4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;align-items:stretch}
@@ -404,6 +405,20 @@ JS = r"""
     track.addEventListener('scroll',()=>requestAnimationFrame(sync)); sync();
   });
   document.querySelectorAll('.hl').forEach(h=>{ h.tabIndex=0; h.onclick=()=>h.classList.toggle('open'); });
+  // station cards: description, type label and name each stay on one line; the text shrinks (the same for every card in a row of cards)
+  function fitCards(){
+    document.querySelectorAll('.cards3,.cards4').forEach(grid=>{
+      for(const sel of ['.dt','.lab','.nm']){
+        const els=[...grid.querySelectorAll('.scard '+sel)]; if(!els.length) continue;
+        els.forEach(e=>e.style.fontSize='');
+        const base=parseFloat(getComputedStyle(els[0]).fontSize); let size=base;
+        const over=()=>els.some(e=>e.scrollWidth>e.clientWidth+1);
+        while(over() && size>9.5){ size-=.5; els.forEach(e=>e.style.fontSize=size+'px'); }
+      }
+    });
+  }
+  fitCards(); addEventListener('resize', fitCards); if(document.fonts) document.fonts.ready.then(fitCards);
+  window.fitCards=fitCards;
   const hd=document.querySelector('header.site'), setH=()=>hd&&document.documentElement.style.setProperty('--hh', hd.offsetHeight+'px');
   setH(); addEventListener('resize', setH);
 })();

@@ -17,14 +17,14 @@ sys.path.insert(0, os.path.join(HERE, '..', 'shared'))
 import theme  # noqa: E402
 
 # the six places on the home page, with the reading chosen for each photo's pill
-PLACES = [('camp-ellis', 'camp-ellis', 'hs_m', 'wave height', 'len', 'Waves, and the Fathom plankton buoy nearby'),
-          ('wood-island', 'wood-island', 'water_temp_c', 'water', 'temp', 'Water quality at the mouth of Saco Bay'),
-          ('jordan-point', 'jordan-point', 'sal_psu', 'salinity', 'psu', 'Water quality in the Saco River estuary'),
-          ('ferry-beach', 'ferry-beach', 'water_temp_c', 'water', 'temp', 'Water quality off the northern beaches'),
-          ('goose-rocks-beach', 'goose-rocks-beach', 'water_temp_c', 'water', 'temp', 'Water quality off Goose Rocks Beach'),
-          ('ram-island', 'ram-island', 'wind_ms', 'wind', 'wind', 'Weather on the island, and the wave radar'),
+PLACES = [('camp-ellis', 'camp-ellis', 'hs_m', 'wave height', 'len', 'Waves, plus the Fathom buoy'),
+          ('wood-island', 'wood-island', 'water_temp_c', 'water', 'temp', 'Water quality, mouth of the bay'),
+          ('jordan-point', 'jordan-point', 'sal_psu', 'salinity', 'psu', 'Water quality, Saco River'),
+          ('ferry-beach', 'ferry-beach', 'water_temp_c', 'water', 'temp', 'Water quality, northern bay'),
+          ('goose-rocks-beach', 'goose-rocks-beach', 'water_temp_c', 'water', 'temp', 'Water quality off the beach'),
+          ('ram-island', 'ram-island', 'wind_ms', 'wind', 'wind', 'Weather and the wave radar'),
           ('une-363-woods', 'une-363-woods', 'air_temp_c', 'air', 'temp', 'Weather and soil in the woods'),
-          ('biddeford-pool', 'biddeford-pool-marsh', 'water_level_m', 'marsh level', 'len', 'Waves off the Pool, the marsh, and Great Pond')]
+          ('biddeford-pool', 'biddeford-pool-marsh', 'water_level_m', 'marsh level', 'len', 'Waves, the marsh, and Great Pond')]
 PLACES.sort(key=lambda p: next((x['name'] for x in theme.buoys() if x['slug'] == p[0]), p[0]).lower())   # alphabetical on the page
 
 
@@ -329,8 +329,9 @@ HOME_JS = r"""
     const cell=ics.length? ics[0].parentElement.clientWidth : 0;
     const w=Math.max(120, Math.min(cell, avail*220/314));
     ics.forEach(ic=>ic.style.width=w+'px');
+    if(window.fitCards) fitCards();
   }
-  fit(); bands(); addEventListener('resize',()=>{ fit(); bands(); drawTide(); }); if(document.fonts) document.fonts.ready.then(()=>{ labelsDone=false; fit(); bands(); });
+  fit(); bands(); addEventListener('resize',()=>{ fit(); bands(); drawTide(); if(window.fitCards) fitCards(); }); if(document.fonts) document.fonts.ready.then(()=>{ labelsDone=false; fit(); bands(); });
   refresh(); setInterval(refresh, 10*60e3); setInterval(drawTide, 60e3);
 })();
 """
