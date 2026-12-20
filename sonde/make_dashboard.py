@@ -407,31 +407,52 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
                       + theme.insight_list(cards) + '<p class="t-sub" style="margin:8px 0 0">Written automatically from the numbers; it changes as new data arrives.</p>'
                       f'<h3 style="font-size:18px;margin:18px 0 6px">How salty is it?</h3><div class="chips">{vibes}</div>')
           + theme.panel('Where is the buoy?', f'{esc(bc.SITE_SHORT)} is the ring. Dots are the other instruments, in their colours.', where_map))
+    # tabs sorted by the question a visitor asks
+    if 'timeline' in figs:
+        theme.recent_range(figs['timeline'])
     tabs = [('overview', 'overview', f'<div class="panels">{ov}</div>'),
-            ('every-reading', 'every reading', '<div class="panels">' + theme.panel('Every reading',
-                'All the measurements on one shared timeline, with the tide on top. Use the buttons to zoom to the last day, week or month, or drag across any panel. '
+            ('recent', 'recent', '<div class="panels">' + theme.panel('Every reading',
+                'The last 30 days, with the tide on top. Use the buttons to zoom to the last day or week, or "All" for everything since the buoy went in. '
                 'Dashed lines on the oxygen panel mark the 5 mg/L stress and 2 mg/L hypoxia levels.', '<div id="timeline" class="chart"></div>', wide=True) + '</div>')]
     tide_txt = esc(f"{tide_st} ({bc.CFG.get('tide_station_name', '')})" if tide_st else 'n/a')
-    rh = ''
+    pat = ''
     if 'tidephase' in figs:
-        rh += theme.panel('The water breathes with the tide', 'The typical value across every tide so far, lined up by hours before (−) and after (+) high tide; '
-                          'the shaded band holds the middle half of readings.',
-                          f'<div id="tidephase" class="chart"></div><p class="t-sub" style="margin:6px 0 0">High-tide times from NOAA predictions for station '
-                          f'{tide_txt}.</p>')
+        pat += theme.panel('The water breathes with the tide', 'The typical value across every tide so far, lined up by hours before (−) and after (+) high tide; '
+                           'the shaded band holds the middle half of readings.',
+                           f'<div id="tidephase" class="chart"></div><p class="t-sub" style="margin:6px 0 0">High-tide times from NOAA predictions for station {tide_txt}.</p>')
     if 'diel' in figs:
-        rh += theme.panel('The daily rhythm', 'The typical value for each hour of the day, with the middle half of readings shaded. Algae make oxygen in sunlight '
-                          'and everything uses it up overnight; the water warms through the afternoon.', '<div id="diel" class="chart"></div>')
-    if rh:
-        tabs.append(('tide-rhythm', 'tide + daily rhythm', f'<div class="panels">{rh}</div>'))
+        pat += theme.panel('The daily rhythm', 'The typical value for each hour of the day, with the middle half of readings shaded. Algae make oxygen in sunlight '
+                           'and everything uses it up overnight; the water warms through the afternoon.', '<div id="diel" class="chart"></div>')
     if cal_btns:
-        tabs.append(('water-calendar', 'water calendar', '<div class="panels">' + theme.panel('The water calendar', 'Each square is one day. Pick what to colour by. Blank squares = no data.',
-                     f'<div class="maptools">{cal_btns}</div><div id="calendar" class="chart"></div>', wide=True) + '</div>'))
-    tabs.append(('month-by-month', 'month by month', '<div class="panels">' + theme.panel('Month by month', 'Averages, lows and highs for each month (newest first).',
-                 f'<div class="tablewrap"><table class="mtable"><thead><tr>{mhead}</tr></thead><tbody>{mrows}</tbody></table></div>', wide=True) + '</div>'))
+        pat += theme.panel('The water calendar', 'Each square is one day. Pick what to colour by. Blank squares = no data.',
+                           f'<div class="maptools">{cal_btns}</div><div id="calendar" class="chart"></div>', wide=True)
+    if pat:
+        tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
+    # big events: the days that stood out
+    dfd = S['df']
+    ev_rows = []
+    for col, label, how, fmt, unit in [('temp_c', 'Warmest water', 'max', None, ''), ('temp_c', 'Coldest water', 'min', None, ''),
+                                       ('sal_psu', 'Freshest water (lowest salinity)', 'min', '{:.1f}', ' PSU'),
+                                       ('do_mgl', 'Lowest oxygen', 'min', '{:.1f}', ' mg/L'), ('chl_ugl', 'Most algae (chlorophyll)', 'max', '{:.1f}', ' µg/L'),
+                                       ('turb_ntu', 'Cloudiest water', 'max', '{:.0f}', ' NTU')]:
+        if col not in dfd or not dfd[col].notna().any():
+            continue
+        d = getattr(dfd[col].dropna().resample('1D'), how)().dropna()
+        top = (d.nsmallest(3) if how == 'min' else d.nlargest(3))
+        for i, (t, v) in enumerate(top.items()):
+            val = T(v) if fmt is None else fmt.format(v) + unit
+            ev_rows.append([f'<b>{esc(label)}</b>' if i == 0 else '', f'{t:%b %-d, %Y}', val])
+    big = theme.events_table('Days that stood out', 'The three most extreme days for each measurement since the buoy went in (daily lows and highs).',
+                             ['', 'Day', 'Reading'], ev_rows)
+    if big:
+        tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
+    full = theme.dl_panel(downloads) + theme.panel('Month by month', 'Averages, lows and highs for each month (newest first).',
+                 f'<div class="tablewrap"><table class="mtable"><thead><tr>{mhead}</tr></thead><tbody>{mrows}</tbody></table></div>', wide=True)
+    tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
     dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
     DATA = (f'<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
             f'<span class="sub">Every reading since {st["first"]:%B %-d, %Y}</span><span class="r">{theme.dl_menu(dl_links)}</span></div>'
-            + theme.tabs('data', tabs) + '</div></section>')
+            + theme.TAB_HELP + theme.tabs('data', tabs) + '</div></section>')
     # buoy health: current readings, history on hover
     df_ = S['df']
     htiles = ''

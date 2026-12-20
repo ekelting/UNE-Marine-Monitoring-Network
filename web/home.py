@@ -191,27 +191,44 @@ HOME_JS = r"""
       t.setAttribute('text-anchor','middle'); t.setAttribute('x',(nx+nw/2).toFixed(1)); });
     labelsDone=true;
   }
+  // station markers keep about the same size on screen however far the map is zoomed
+  function markScale(k){
+    map.querySelectorAll('a.mk').forEach(a=>{ const g=a.querySelector('g[transform^="translate"]'); if(!g) return;
+      const m=g.getAttribute('transform').match(/translate\(([-\d.]+)[ ,]+([-\d.]+)\)/); if(!m) return;
+      const cx=+m[1], cy=+m[2]; a.setAttribute('transform',`translate(${cx} ${cy}) scale(${k.toFixed(3)}) translate(${-cx} ${-cy})`); });
+  }
   // map size follows the window width; it is just tall enough to reach from above Ferry Beach to below Goose Rocks Beach
-  function fit(){
+  let MK=1;
+  function fit(pass){
     if(!map) return;
     if(!labelsDone) tidyLabels();
+    markScale(MK);
     const over = innerWidth>760;
     const marks=[...map.querySelectorAll('a.mk')]; if(!marks.length) return;
     let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;
-    marks.forEach(m=>{ const b=m.getBBox(); x1=Math.min(x1,b.x); y1=Math.min(y1,b.y); x2=Math.max(x2,b.x+b.width); y2=Math.max(y2,b.y+b.height); });
+    marks.forEach(m=>{ const b=m.getBBox(), t=m.transform.baseVal.consolidate(), k=t?t.matrix.a:1, e=t?t.matrix.e:0, f=t?t.matrix.f:0;
+      const bx=b.x*k+e, by=b.y*k+f, bw=b.width*k, bh=b.height*k;
+      x1=Math.min(x1,bx); y1=Math.min(y1,by); x2=Math.max(x2,bx+bw); y2=Math.max(y2,by+bh); });
     const PX=16, PY=12; x1-=PX; x2+=PX; y1-=PY; y2+=PY;
     const W=map.getBoundingClientRect().width || innerWidth;
     const clamp=(lo,hi,v)=>Math.min(hi,Math.max(lo,v));
     let s, H, x0, y0;
     if(over){
       const q=box.getBoundingClientRect(), left=q.right-hero.getBoundingClientRect().left+20;
-      s=Math.min(W/1440, (W-12-left)/(x2-x1));              // the 1440-wide drawing fills the width, unless the stations would slip under the box
-      H=Math.max((y2-y1)*s, box.offsetHeight+56);
+      // first screen = header + map: fill the window's height unless the window is tall, then the map follows the width
+      const head=document.querySelector('header.site'), Hmax=Math.max(box.offsetHeight+56, innerHeight-(head?head.offsetHeight:0));
+      const tall = innerHeight/innerWidth > .8;                // portrait or near-square window
+      if(!tall){                                                // fill the first screen; stations span its height where they can
+        s=Math.min((W-12-left)/(x2-x1), Hmax/(y2-y1)); H=Hmax;
+      } else {                                                  // tall window: map follows the width, the stations band shows below
+        s=Math.min(W/1440, (W-12-left)/(x2-x1)); H=Math.max((y2-y1)*s, box.offsetHeight+56);
+      }
       const vw=W/s, vh=H/s;
-      x0=clamp(x2-(W-12)/s, x1-left/s, 0);
+      x0=clamp(x2-(W-12)/s, x1-left/s, (x1+x2)/2-(left+W-12)/(2*s));
       y0=(y1+y2)/2-vh/2;
       hero.style.height=H+'px'; map.style.height=H+'px';
       map.setAttribute('viewBox', `${x0.toFixed(1)} ${y0.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
+      const nk=Math.min(1.35,Math.max(.8,1/s)); if(!pass && Math.abs(nk-MK)>.02){ MK=nk; fit(1); }
     } else {
       hero.style.height=''; s=(W-24)/(x2-x1); H=(y2-y1)*s; map.style.height=H+'px';
       const vw=W/s; x0=(x1+x2)/2-vw/2;

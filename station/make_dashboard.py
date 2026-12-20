@@ -373,28 +373,50 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                  f'<div id="map" style="height:380px;border-radius:12px;overflow:hidden"></div>{mapjs.LEGEND}<div style="margin-top:10px">{where}</div>')
     ov = (theme.panel('What the data says', 'Written automatically from the numbers; it changes as new data arrives.', theme.insight_list(cards, 5))
           + theme.panel('Where is the station?', f'{esc(bc.SITE_SHORT)} is the ring. Dots are the other instruments, in their colours.', where_map))
+    # tabs sorted by the question a visitor asks
+    if 'timeline' in figs:
+        theme.recent_range(figs['timeline'])
     tabs = [('overview', 'overview', f'<div class="panels">{ov}</div>'),
-            ('every-reading', 'every reading', '<div class="panels">' + theme.panel('Every reading',
-                'All measurements on one shared timeline. Zoomed out, most lines are daily averages with a light band from that day\'s low to its high; '
-                'gusts and sunlight show each day\'s peak, and rain shows daily totals. Zoom in for every reading.', '<div id="timeline" class="chart"></div>', wide=True) + '</div>')]
-    dd = ''
+            ('recent', 'recent', '<div class="panels">' + theme.panel('Every reading',
+                'The last 30 days, every reading. Zoom out (double-click) for the whole record as daily averages, with a light band from each day\'s low to its high; '
+                'gusts and sunlight show each day\'s peak, and rain shows daily totals.', '<div id="timeline" class="chart"></div>', wide=True) + '</div>')]
+    pat = ''
     if has('windcal'):
-        dd += theme.panel('Wind, day by day', 'One arrow per day, newest month at the top. Each arrow points the way the wind blew, and the bigger the arrow, the windier the day: '
-                          f'calm days shrink to a dot, and the biggest arrows are days averaging <span class="cv" data-v="{figs["windcal"]["layout"]["meta"]["cap"]}" data-c="speed" data-d="0" data-u="m/s"></span> or more.',
-                          '<div id="windcal" class="chart"></div><button type="button" class="seg" id="wc-all" hidden style="margin-top:8px"></button>', wide=True)
-    if has('days'):
-        dd += theme.panel('Day by day', "Each day's range (shaded) and average (line); bars are daily totals.", '<div id="days" class="chart"></div>', wide=True)
-    if dd:
-        tabs.append(('day-by-day', 'day by day', f'<div class="panels">{dd}</div>'))
+        pat += theme.panel('Wind, day by day', 'One arrow per day, newest month at the top. Each arrow points the way the wind blew, and the bigger the arrow, the windier the day: '
+                           f'calm days shrink to a dot, and the biggest arrows are days averaging <span class="cv" data-v="{figs["windcal"]["layout"]["meta"]["cap"]}" data-c="speed" data-d="0" data-u="m/s"></span> or more.',
+                           '<div id="windcal" class="chart"></div><button type="button" class="seg" id="wc-all" hidden style="margin-top:8px"></button>', wide=True)
     if has('rose'):
-        tabs.append(('wind', 'wind', '<div class="panels">' + theme.panel('Where the wind comes from', 'Each wedge shows how often the wind blows from that direction; '
-                     'colours show how strong. Distance from the centre = % of the time.', '<div id="rose" class="chart"></div>', wide=True) + '</div>'))
-    tabs.append(('month-by-month', 'month by month', '<div class="panels">' + theme.panel('Month by month', 'Averages, lows and highs for each month (newest first).',
-                 f'<div class="tablewrap"><table><thead><tr>{mhead}</tr></thead><tbody>{mrows}</tbody></table></div>', wide=True) + '</div>'))
+        pat += theme.panel('Where the wind comes from', 'Each wedge shows how often the wind blows from that direction; colours show how strong. '
+                           'Distance from the centre = % of the time.', '<div id="rose" class="chart"></div>', wide=True)
+    if pat:
+        tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
+    # big events: the days that stood out
+    ev_rows = []
+    for key, label, how in [('air_temp_c', 'Hottest days', 'max'), ('air_temp_c', 'Coldest days', 'min'), ('rain_mm', 'Wettest days', 'sum'),
+                            ('gust_ms', 'Strongest gusts', 'max'), ('water_level_m', 'Highest water', 'max'), ('water_temp_c', 'Warmest water', 'max'),
+                            ('do_mgl', 'Lowest oxygen', 'min')]:
+        v = bc.VBY.get(key)
+        if v is None or key not in df or not df[key].notna().any():
+            continue
+        d = getattr(df[key].dropna().resample('1D'), how)().dropna()
+        top = d.nsmallest(3) if how == 'min' else d.nlargest(3)
+        for i, (t, x) in enumerate(top.items()):
+            ev_rows.append([f'<b>{esc(label)}</b>' if i == 0 else '', f'{t:%b %-d, %Y}', cv(x, v, 2) if how == 'sum' else cv(x, v)])
+    big = theme.events_table('Days that stood out', 'The three most extreme days for each measurement since the station started (daily highs, lows and totals).',
+                             ['', 'Day', 'Reading'], ev_rows)
+    if big:
+        tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
+    full = theme.dl_panel(downloads)
+    if has('days'):
+        full += theme.panel('Day by day', "Every day since the station started: each day's range (shaded) and average (line); bars are daily totals.",
+                            '<div id="days" class="chart"></div>', wide=True)
+    full += theme.panel('Month by month', 'Averages, lows and highs for each month (newest first).',
+                        f'<div class="tablewrap"><table><thead><tr>{mhead}</tr></thead><tbody>{mrows}</tbody></table></div>', wide=True)
+    tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
     dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
     DATA = (f'<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
             f'<span class="sub">Every reading since {st["first"]:%B %-d, %Y}</span><span class="r">{theme.dl_menu(dl_links)}</span></div>'
-            + theme.tabs('data', tabs) + '</div></section>')
+            + theme.TAB_HELP + theme.tabs('data', tabs) + '</div></section>')
     HOW = {'wx': '<p>A weather station on a mast: a wind vane and cup anemometer on top, a rain gauge, a shielded sensor for air temperature and humidity, '
                  'and a light sensor for sunlight. A solar-powered logger records every 5 minutes and sends the readings over the cell network.</p>',
            'marsh': '<p>A post driven into the marsh holds a pipe with a pressure sensor inside. The weight of the water above it tells us how deep the water is, '

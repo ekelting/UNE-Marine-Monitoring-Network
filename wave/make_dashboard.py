@@ -533,36 +533,41 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
                       f'<h3 style="font-size:18px;margin:18px 0 8px">What the data says</h3>' + theme.insight_list(cards)
                       + '<p class="t-sub" style="margin:8px 0 0">Written automatically from the numbers; it changes as new data arrives.</p>')
           + theme.panel('Where is the buoy?', f'{esc(bc.SITE_SHORT)} is the ring; the blue line is where it drifted around its anchor over the last week. Dots are the other instruments, in their colours.', where_map))
-    ww = (theme.panel('The wave calendar', 'Each square is one day. Darker = bigger waves. Blank = no data.', '<div id="calendar" class="chart"></div>', wide=True)
-          + theme.panel('Where the waves come from', 'Each wedge shows how often waves arrive from that direction. Distance from the centre = % of all readings.',
-                        '<div id="rose" class="chart"></div>')
-          + theme.panel('Storms leave a fingerprint', 'When air pressure (top) drops, the wind (middle) picks up and the waves (bottom) jump: a storm passing. Wind is estimated by the buoy from the waves.',
-                        '<div id="pressure" class="chart"></div>'))
-    tabs = [('overview', 'overview', f'<div class="panels">{ov}</div>'), ('waves-weather', 'waves + weather', f'<div class="panels">{ww}</div>')]
-    wc = ''.join(gparts.get('temp', []) + gparts.get('cur_speed', []) + gparts.get('other', []))
-    if wc:
-        tabs.append(('water-column', 'water column', f'<div class="panels">{wc}</div>'))
-    ox = ''.join(gparts.get('do_conc', []) + gparts.get('do_sat', []))
-    if ox:
-        ox += theme.panel('What to look for', '', '<div class="says">Oxygen is usually highest in cold, well-mixed water and lowest in late summer, '
-                          'when the water is warm and still. A sudden drop near the bottom can mean the water has stopped mixing. Readings above '
-                          '5 mg/L are healthy; 2–5 mg/L is stressful for many species; below 2 mg/L is hypoxic.</div>')
-        tabs.append(('oxygen-life', 'oxygen + life', f'<div class="panels">{ox}</div>'))
-    dd = ''
+    # tabs sorted by the question a visitor asks
+    if 'pressure' in figs:
+        theme.recent_range(figs['pressure'])
+    rec = theme.panel('Storms leave a fingerprint', 'The last 30 days. When air pressure (top) drops, the wind (middle) picks up and the waves (bottom) jump: '
+                      'a storm passing. Drag to look further back; double-click to see everything. Wind is estimated by the buoy from the waves.',
+                      '<div id="pressure" class="chart"></div>', wide=True)
+    tabs = [('overview', 'overview', f'<div class="panels">{ov}</div>'), ('recent', 'recent', f'<div class="panels">{rec}</div>')]
+    below = ''.join(gparts.get('temp', []) + gparts.get('cur_speed', []) + gparts.get('other', []) + gparts.get('do_conc', []) + gparts.get('do_sat', []))
+    if gparts.get('do_conc') or gparts.get('do_sat'):
+        below += theme.panel('What to look for', '', '<div class="says">Oxygen is usually highest in cold, well-mixed water and lowest in late summer, '
+                             'when the water is warm and still. A sudden drop near the bottom can mean the water has stopped mixing. Readings above '
+                             '5 mg/L are healthy; 2–5 mg/L is stressful for many species; below 2 mg/L is hypoxic.</div>')
+    if below:
+        tabs.append(('below-the-surface', 'below the surface', f'<div class="panels">{below}</div>'))
+    pat = (theme.panel('The wave calendar', 'Each square is one day. Darker = bigger waves. Blank = no data.', '<div id="calendar" class="chart"></div>', wide=True)
+           + theme.panel('Where the waves come from', 'Each wedge shows how often waves arrive from that direction. Distance from the centre = % of all readings.',
+                         '<div id="rose" class="chart"></div>'))
     if 'spectrum' in figs:
-        dd += theme.panel("The ocean's playlist", 'Which wave rhythms carry the most energy each season. Peaks on the right = long, powerful swell from far away.',
-                          '<div id="spectrum" class="chart"></div>')
-    dd += theme.panel('Storm leaderboard', storm_lede,
+        pat += theme.panel("The ocean's playlist", 'Which wave rhythms carry the most energy each season. Peaks on the right = long, powerful swell from far away.',
+                           '<div id="spectrum" class="chart"></div>')
+    tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
+    big = theme.panel('Storm leaderboard', storm_lede,
                       '<div class="tablewrap"><table><thead><tr><th>Rank</th><th>Started</th><th>Lasted</th><th>Peak waves</th><th>Period</th><th>From</th>'
-                      f'<th>Lowest pressure (hPa)</th><th>Energy (kWh/m)</th></tr></thead><tbody>{srows}</tbody></table></div>{storm_btn}', wide='spectrum' not in figs)
+                      f'<th>Lowest pressure (hPa)</th><th>Energy (kWh/m)</th></tr></thead><tbody>{srows}</tbody></table></div>{storm_btn}', wide=True)
+    tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
+    full = theme.dl_panel(downloads)
     if SS and SS.get('has'):
-        dd += theme.panel('Every sensor channel', 'Every measurement the Smart Mooring sends, with simple statistics.', sensor_block, wide=True)
-    tabs.append(('deeper-dive', 'deeper dive', f'<div class="panels">{dd}</div>'))
+        full += theme.panel('Every sensor channel', 'Every measurement the Smart Mooring sends, with simple statistics.', sensor_block, wide=True)
+    if full:
+        tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
     dl_links = ''.join(f'<a href="{esc(href)}" download>{esc(lbl)} ↓</a>' for lbl, href in (downloads or []))
     first_day = pd.Timestamp(bc.CFG.get('deployed_utc', st['first'])).tz_convert(bc.LOCAL_TZ)
     DATA = (f'<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
             f'<span class="sub">Every reading since the buoy went in the water on {first_day:%B %-d, %Y}</span><span class="r">{theme.dl_menu(dl_links)}</span></div>'
-            + theme.tabs('data', tabs) + '</div></section>')
+            + theme.TAB_HELP + theme.tabs('data', tabs) + '</div></section>')
     # buoy health: two current readings, history on hover
     Mh = bd.met[['humid', 'batt']].resample('1D').mean()
     Mh = Mh.loc[Mh.index[-1] - pd.Timedelta(days=120):] if len(Mh) else Mh

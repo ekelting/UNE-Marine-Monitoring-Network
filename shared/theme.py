@@ -669,3 +669,38 @@ def title_block(kicker, title, lede, crumb, units=True, kicker_color=LABEL['wave
             f'<div class="lab" style="color:{kicker_color}">{kicker}</div>'
             f'<h1 style="margin:6px 0 10px;font-weight:800;font-size:clamp(30px,2.9vw,42px);line-height:1;letter-spacing:-.02em;color:var(--ink)">{title}</h1>'
             f'<p style="font-size:17px;color:var(--ink2);max-width:780px;margin:0">{lede}</p>{u}</div></section>')
+
+
+def recent_range(fig, days=30, axes=('xaxis',)):
+    """Open a time chart on the last few weeks (the rest stays one drag or double-click away)."""
+    import pandas as pd
+    try:
+        xs = [x for t in fig['data'] for x in (t.get('x') or []) if x]
+        last = pd.Timestamp(max(xs))
+        for ax in axes:
+            fig['layout'].setdefault(ax, {})
+            fig['layout'][ax]['range'] = [(last - pd.Timedelta(days=days)).strftime('%Y-%m-%d %H:%M'), last.strftime('%Y-%m-%d %H:%M')]
+            fig['layout'][ax].setdefault('type', 'date')
+    except Exception:
+        pass
+
+
+def dl_panel(downloads, note=''):
+    """'The full record' tab: every download, in words."""
+    if not downloads:
+        return ''
+    items = ''.join(f'<li><a href="{html.escape(h)}" download>{html.escape(strip_emoji(l))}</a></li>' for l, h in downloads)
+    return panel('Download the data', 'Every reading, ready for a spreadsheet. Times are US Eastern.', f'<ul style="margin:0;padding-left:20px;line-height:1.9">{items}</ul>{note}')
+
+
+def events_table(title, lede, headers, rows):
+    if not rows:
+        return ''
+    th = ''.join(f'<th>{html.escape(h)}</th>' for h in headers)
+    tr = ''.join('<tr>' + ''.join(f'<td>{c}</td>' for c in r) + '</tr>' for r in rows)
+    return panel(title, lede, f'<div class="tablewrap"><table><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table></div>', wide=True)
+
+
+TAB_HELP = ('<p class="t-sub tabhelp" style="color:inherit;opacity:.8;margin:-8px 0 16px">'
+            '<b>recent</b>: the last few weeks · <b>patterns</b>: what usually happens · <b>big events</b>: the days that stood out · '
+            '<b>full record</b>: everything since day one</p>')
