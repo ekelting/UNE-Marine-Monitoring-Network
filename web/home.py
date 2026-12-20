@@ -163,8 +163,8 @@ body.fitbands .instr figure{{display:flex;justify-content:center}}
 </div></section>
 
 <section class="duo">
- <a href="./saco-bay/" style="background:#7DB7D2"><span class="k">SACO BAY, EXPLAINED</span><span class="h">How fast is the sea rising?</span><span class="s">Seven questions about our coast →</span></a>
- <a href="./analysis/" style="background:#FFC425"><span class="k">DATA ANALYSES</span><span class="h">Where's the sand going?</span><span class="s">Twenty-plus short analyses →</span></a>
+ <a href="./saco-bay/" style="background:#8ECFD2"><span class="k">SACO BAY, EXPLAINED</span><span class="h">How fast is the sea rising?</span><span class="s">Seven questions about our coast →</span></a>
+ <a href="./analysis/" style="background:#F1E7D3"><span class="k">DATA ANALYSES</span><span class="h">Where's the sand going?</span><span class="s">Twenty-plus short analyses →</span></a>
 </section>
 </main>
 {theme.footer('<span id="foot"></span>')}
