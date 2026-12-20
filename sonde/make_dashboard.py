@@ -429,24 +429,37 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
         tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
     # big events: the days that stood out
     dfd = S['df']
-    ev_rows = []
+    groups = []
     for col, label, how, fmt, unit in [('temp_c', 'Warmest water', 'max', None, ''), ('temp_c', 'Coldest water', 'min', None, ''),
-                                       ('sal_psu', 'Freshest water (lowest salinity)', 'min', '{:.1f}', ' PSU'),
-                                       ('do_mgl', 'Lowest oxygen', 'min', '{:.1f}', ' mg/L'), ('chl_ugl', 'Most algae (chlorophyll)', 'max', '{:.1f}', ' µg/L'),
+                                       ('sal_psu', 'Freshest water', 'min', '{:.1f}', ' PSU'),
+                                       ('do_mgl', 'Lowest oxygen', 'min', '{:.1f}', ' mg/L'), ('chl_ugl', 'Most algae', 'max', '{:.1f}', ' µg/L'),
                                        ('turb_ntu', 'Cloudiest water', 'max', '{:.0f}', ' NTU')]:
         if col not in dfd or not dfd[col].notna().any():
             continue
         d = getattr(dfd[col].dropna().resample('1D'), how)().dropna()
         top = (d.nsmallest(3) if how == 'min' else d.nlargest(3))
-        for i, (t, v) in enumerate(top.items()):
-            val = T(v) if fmt is None else fmt.format(v) + unit
-            ev_rows.append([f'<b>{esc(label)}</b>' if i == 0 else '', f'{t:%b %-d, %Y}', val])
-    big = theme.events_table('Days that stood out', 'The three most extreme days for each measurement since the buoy went in (daily lows and highs).',
-                             ['', 'Day', 'Reading'], ev_rows)
+        groups.append((label, [(f'{t:%b %-d, %Y}', T(v) if fmt is None else fmt.format(v) + unit) for t, v in top.items()]))
+    big = theme.record_cards('Days that stood out', 'The most extreme day for each measurement since the buoy went in, with the next two underneath (daily lows and highs).', groups)
     if big:
         tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
-    full = theme.panel('Month by month', 'Averages, lows, and highs for each month (newest first).',
-                 f'<div class="tablewrap"><table class="mtable"><thead><tr>{mhead}</tr></thead><tbody>{mrows}</tbody></table></div>', wide=True)
+    mmeas = []
+    for key, name, f, unit, temp in [('temp_c', 'Water temp', '{:.1f}', '', True), ('sal_psu', 'Salinity', '{:.1f}', ' PSU', False),
+                                     ('do_mgl', 'Oxygen', '{:.1f}', ' mg/L', False), ('chl_ugl', 'Chlorophyll', '{:.2f}', ' µg/L', False),
+                                     ('trp_ppb', 'Tryptophan', '{:.0f}', ' ppb', False), ('turb_ntu', 'Turbidity', '{:.1f}', ' NTU', False)]:
+        if f'{key}_mean' not in mo:
+            continue
+        fm = (lambda v: T(v)) if temp else (lambda v, f=f, unit=unit: f.format(v) + unit)
+        rows = []
+        for r in mo.to_dict('records')[::-1]:
+            m_, lo_, hi_ = r.get(f'{key}_mean'), r.get(f'{key}_min'), r.get(f'{key}_max')
+            if m_ is None or pd.isna(m_):
+                continue
+            rng = f' <small>({fm(lo_)} to {fm(hi_)})</small>' if not (pd.isna(lo_) or pd.isna(hi_)) else ''
+            rows.append(dict(month=r['label'], days=f'{int(r["days_with_data"])} of {int(r["days_in_month"])} days',
+                             lo=None if pd.isna(lo_) else float(lo_), mean=float(m_), hi=None if pd.isna(hi_) else float(hi_),
+                             text_html=f'<b>{fm(m_)}</b> avg{rng}'))
+        mmeas.append(dict(name=name, rows=rows, note='Bar = lowest to highest reading that month; dot = monthly average.'))
+    full = theme.panel('Month by month', 'Pick a measurement to see each month, newest first.', theme.month_picker('mo', mmeas), wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
     dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
     DATA = (f'<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'

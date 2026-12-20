@@ -387,27 +387,49 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     if pat:
         tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
     # big events: the days that stood out
-    ev_rows = []
-    for key, label, how in [('air_temp_c', 'Hottest days', 'max'), ('air_temp_c', 'Coldest days', 'min'), ('rain_mm', 'Wettest days', 'sum'),
-                            ('gust_ms', 'Strongest gusts', 'max'), ('water_level_m', 'Highest water', 'max'), ('water_temp_c', 'Warmest water', 'max'),
+    groups = []
+    for key, label, how in [('air_temp_c', 'Hottest day', 'max'), ('air_temp_c', 'Coldest day', 'min'), ('rain_mm', 'Wettest day', 'sum'),
+                            ('gust_ms', 'Strongest gust', 'max'), ('water_level_m', 'Highest water', 'max'), ('water_temp_c', 'Warmest water', 'max'),
                             ('do_mgl', 'Lowest oxygen', 'min')]:
         v = bc.VBY.get(key)
         if v is None or key not in df or not df[key].notna().any():
             continue
         d = getattr(df[key].dropna().resample('1D'), how)().dropna()
         top = d.nsmallest(3) if how == 'min' else d.nlargest(3)
-        for i, (t, x) in enumerate(top.items()):
-            ev_rows.append([f'<b>{esc(label)}</b>' if i == 0 else '', f'{t:%b %-d, %Y}', cv(x, v, 2) if how == 'sum' else cv(x, v)])
-    big = theme.events_table('Days that stood out', 'The three most extreme days for each measurement since the station started (daily highs, lows, and totals).',
-                             ['', 'Day', 'Reading'], ev_rows)
+        groups.append((label, [(f'{t:%b %-d, %Y}', cv(x, v, 2) if how == 'sum' else cv(x, v)) for t, x in top.items()]))
+    big = theme.record_cards('Days that stood out', 'The most extreme day for each measurement since the station started, with the next two underneath (daily highs, lows, and totals).', groups)
     if big:
         tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
     full = ''
     if has('days'):
         full += theme.panel('Day by day', "Every day since the station started: each day's range (shaded) and average (line); bars are daily totals.",
                             '<div id="days" class="chart"></div>', wide=True)
-    full += theme.panel('Month by month', 'Averages, lows, and highs for each month (newest first).',
-                        f'<div class="tablewrap"><table><thead><tr>{mhead}</tr></thead><tbody>{mrows}</tbody></table></div>', wide=True)
+    mmeas = []
+    for v in mvars:
+        k = v['key']; tot = v.get('agg') == 'sum'
+        if (f'{k}_total' if tot else f'{k}_mean') not in mo:
+            continue
+        rows = []
+        for r in mo.to_dict('records')[::-1]:
+            if tot:
+                x = r.get(f'{k}_total')
+                if x is None or pd.isna(x):
+                    continue
+                rows.append(dict(month=r['label'], days=f'{int(r["days_with_data"])} of {int(r["days_in_month"])} days', lo=0, mean=None, hi=float(x),
+                                 text_html=f'<b>{cv(x, v, 2)}</b> total'))
+            else:
+                m_, lo_, hi_ = r.get(f'{k}_mean'), r.get(f'{k}_min'), r.get(f'{k}_max')
+                if m_ is None or pd.isna(m_):
+                    continue
+                rng = (f' <small>({cv(lo_, v)} to {cv(hi_, v)})</small>'
+                       if v.get('month_range', True) and lo_ is not None and hi_ is not None and not (pd.isna(lo_) or pd.isna(hi_)) else '')
+                lo_ = None if (lo_ is None or pd.isna(lo_) or not v.get('month_range', True)) else float(lo_)
+                hi_ = None if (hi_ is None or pd.isna(hi_) or not v.get('month_range', True)) else float(hi_)
+                rows.append(dict(month=r['label'], days=f'{int(r["days_with_data"])} of {int(r["days_in_month"])} days',
+                                 lo=lo_, mean=float(m_), hi=hi_, text_html=f'<b>{cv(m_, v)}</b> avg{rng}'))
+        mmeas.append(dict(name=v['label'], rows=rows, total=tot,
+                          note='Bar = that month\'s total.' if tot else 'Bar = lowest to highest reading that month; dot = monthly average.'))
+    full += theme.panel('Month by month', 'Pick a measurement to see each month, newest first.', theme.month_picker('mo', mmeas), wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
     dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
     DATA = (f'<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'

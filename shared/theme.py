@@ -296,6 +296,7 @@ tr.hidden{display:none}
 .seg[aria-pressed="true"]{background:var(--ink);color:#fff}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .kv:last-child{border-bottom:0}.kv span{color:var(--ink2)}.kv b{text-align:right}
+.rcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.rcard{background:var(--paper,#F6F5F0);border-radius:12px;padding:12px 14px}.rk{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--lab,#00669A)}.rv{font-size:26px;font-weight:800;margin:4px 0 0;line-height:1.15}.rd{font-size:13px;color:var(--ink2);margin-bottom:6px}.rr{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}.rr span{color:var(--ink2)}.rmore{margin-top:12px}.rmore summary{cursor:pointer;display:inline-block;background:var(--tint,#EAE9E4);border-radius:999px;padding:6px 13px;font-weight:700;font-size:13px;margin-bottom:10px}.mpills-b{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.mpills-b button{font:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:6px 13px;background:#EAE9E4;color:var(--ink);cursor:pointer}.mpills-b button[aria-pressed="true"]{background:var(--ink);color:#fff}.mblock{display:none}.mblock.on{display:block}.mrow{display:grid;grid-template-columns:86px 104px minmax(0,1fr) minmax(170px,auto);gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.mm{font-weight:700}.md{color:var(--ink2);font-size:13px;white-space:nowrap}.mt{text-align:right}.mt small{color:var(--ink2);font-size:12.5px}.mbar{position:relative;height:14px}.mbar i{position:absolute;top:4px;height:6px;border-radius:3px;background:var(--acc,#F26649);opacity:.35}.mbar i.tot{opacity:.8}.mbar b{position:absolute;top:0;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--acc,#F26649);box-shadow:0 0 0 2px #fff}.mnote{font-size:12.5px;color:var(--ink2);margin:8px 0 0}@media (max-width:640px){.mrow{grid-template-columns:70px minmax(0,1fr);gap:4px 10px}.md{display:none}.mt{grid-column:1/-1;text-align:left}}
 .kv.kvm{flex-direction:column;gap:8px;align-items:stretch}.mpills{display:flex;flex-wrap:wrap;gap:6px}.kv span.mpill{background:#EAE9E4;color:var(--ink);font-weight:600;font-size:13px;line-height:1;padding:6px 11px;border-radius:999px;white-space:nowrap}
 .mapcard{display:flex;flex-direction:column}
 .t-sub{color:var(--muted);font-size:13px}
@@ -382,6 +383,9 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;font-size:15p
 
 # tab bars (data band and "About" both use this) and phone carousels
 JS = r"""
+document.addEventListener('click',function(e){var b=e.target.closest('.mpills-b button');if(!b)return;var w=b.closest('.mpick');
+  w.querySelectorAll('.mpills-b button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+  w.querySelectorAll('.mblock').forEach(function(x){x.classList.toggle('on',x.dataset.m===b.dataset.m)});});
 (function(){
   function show(set, btn){
     set.querySelectorAll(':scope > .tabbar button').forEach(b=>b.setAttribute('aria-selected', b===btn));
@@ -747,6 +751,69 @@ def events_table(title, lede, headers, rows):
     th = ''.join(f'<th>{html.escape(h)}</th>' for h in headers)
     tr = ''.join('<tr>' + ''.join(f'<td>{c}</td>' for c in r) + '</tr>' for r in rows)
     return panel(title, lede, f'<div class="tablewrap"><table><thead><tr>{th}</tr></thead><tbody>{tr}</tbody></table></div>', wide=True)
+
+
+def record_cards(title, lede, groups):
+    """Big events: one card per measurement; the record day big, the next two underneath.
+    groups = [(label, [(date_text, value_html), ...]), ...]"""
+    if not groups:
+        return ''
+    cards = ''
+    for label, items in groups:
+        if not items:
+            continue
+        (d0, v0), rest = items[0], items[1:]
+        cards += (f'<div class="rcard"><div class="rk">{html.escape(label)}</div><div class="rv">{v0}</div><div class="rd">{html.escape(d0)}</div>'
+                  + ''.join(f'<div class="rr"><span>{html.escape(d)}</span><b>{v}</b></div>' for d, v in rest) + '</div>')
+    return panel(title, lede, f'<div class="rcards">{cards}</div>', wide=True)
+
+
+def storm_cards(title, lede, storms, show=10):
+    """Wave-buoy storm leaderboard as record cards. storms = [dict(date, peak_html, sub, lines=[(k, v)])], biggest first."""
+    if not storms:
+        return panel(title, lede, '<p>No storm events yet.</p>', wide=True)
+    def card(i, s):
+        return (f'<div class="rcard"><div class="rk">#{i + 1} · {html.escape(s["date"])}</div><div class="rv">{s["peak_html"]}</div>'
+                f'<div class="rd">{html.escape(s["sub"])}</div>'
+                + ''.join(f'<div class="rr"><span>{html.escape(k)}</span><b>{v}</b></div>' for k, v in s['lines']) + '</div>')
+    top = ''.join(card(i, s) for i, s in enumerate(storms[:show]))
+    more = ''
+    if len(storms) > show:
+        more = (f'<details class="rmore"><summary>Show all {len(storms)} storms</summary><div class="rcards">'
+                + ''.join(card(i + show, s) for i, s in enumerate(storms[show:])) + '</div></details>')
+    return panel(title, lede, f'<div class="rcards">{top}</div>{more}', wide=True)
+
+
+def month_picker(group, measures):
+    """Month by month: pick a measurement, then one row per month with a low-to-high bar (dot = average).
+    measures = [dict(name, unit_note, rows=[dict(month, days, lo, mean, hi, text_html)], total=bool)] ; rows newest first."""
+    measures = [m for m in measures if m['rows']]
+    if not measures:
+        return ''
+    pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(m["name"])}</button>'
+                    for i, m in enumerate(measures))
+    blocks = ''
+    for i, m in enumerate(measures):
+        vals = [x for r in m['rows'] for x in ((0, r['hi']) if m.get('total') else (r['lo'], r['hi'], r['mean'])) if x is not None and x == x]
+        lo, hi = (min(vals), max(vals)) if vals else (0, 1)
+        span = (hi - lo) or 1
+        pos = lambda x: max(0.0, min(100.0, (x - lo) / span * 100))
+        rows = ''
+        for r in m['rows']:
+            bar = ''
+            if m.get('total'):
+                if r['hi'] is not None and r['hi'] == r['hi']:
+                    bar = f'<i class="tot" style="left:0;width:{pos(r["hi"]):.1f}%"></i>'
+            else:
+                if r['lo'] is not None and r['lo'] == r['lo'] and r['hi'] == r['hi']:
+                    bar = f'<i style="left:{pos(r["lo"]):.1f}%;width:{max(pos(r["hi"]) - pos(r["lo"]), 0.8):.1f}%"></i>'
+                if r['mean'] is not None and r['mean'] == r['mean']:
+                    bar += f'<b style="left:{pos(r["mean"]):.1f}%"></b>'
+            rows += (f'<div class="mrow"><span class="mm">{html.escape(r["month"])}</span><span class="md">{html.escape(r["days"])}</span>'
+                     f'<span class="mbar">{bar}</span><span class="mt">{r["text_html"]}</span></div>')
+        note = html.escape(m.get('note', ''))
+        blocks += f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}">{rows}<p class="mnote">{note}</p></div>'
+    return f'<div class="mpick" id="mp-{group}"><div class="mpills-b">{pills}</div>{blocks}</div>'
 
 
 TAB_HELP = ('<p class="t-sub tabhelp" style="color:inherit;opacity:.8;margin:-8px 0 16px">'

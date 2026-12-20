@@ -553,9 +553,15 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
         pat += theme.panel("The ocean's playlist", 'Which wave rhythms carry the most energy each season. Peaks on the right = long, powerful swell from far away.',
                            '<div id="spectrum" class="chart"></div>')
     tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
-    big = theme.panel('Storm leaderboard', storm_lede,
-                      '<div class="tablewrap"><table><thead><tr><th>Rank</th><th>Started</th><th>Lasted</th><th>Peak waves</th><th>Period</th><th>From</th>'
-                      f'<th>Lowest pressure (hPa)</th><th>Energy (kWh/m)</th></tr></thead><tbody>{srows}</tbody></table></div>{storm_btn}', wide=True)
+    scards = []
+    if len(ev):
+        for r in ev.sort_values('peak_hs', ascending=False).itertuples():
+            scards.append(dict(date=f'{r.start:%b %-d, %Y}', peak_html=f'<span class="len" data-m="{r.peak_hs}">{bc.ft(r.peak_hs):.1f} ft</span>',
+                               sub=f'{r.hours:.0f} hours · waves from {r.dir}',
+                               lines=[('Wave period', f'{r.tp_at_peak:.0f} s'), ('Lowest pressure', f'{r.min_pres:.0f} hPa'),
+                                      ('Wave energy', f'{r.energy_mj_m / 3.6:,.0f} kWh/m')]))
+    big = theme.storm_cards('Storm leaderboard', f'The biggest storm events, ranked by peak wave height ({n_ev} in total). '
+                            'A storm here means waves above 1 m (3.3 ft) for 6 hours or more.', scards)
     tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
     full = ''
     if 'timeline' in figs:
