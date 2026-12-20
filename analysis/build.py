@@ -140,7 +140,7 @@ def page(R, plotly_src):
 .hdr-nav a{{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:5px 13px;font-size:14px;text-decoration:none}}
 {theme.CHROME_CSS}
 /* Coastal modern overrides */
-:root,:root[data-theme]{{--bg:#F7F7F2;--card:#FFFFFF;--ink:#231F20;--ink2:#4E5E66;--muted:#5B6B73;--line:#E1E6E8;--accent:#163E70;--chip:#EEF1EF;--chip2:#B8DDF4;--grid:#E4E8E9;
+:root,:root[data-theme]{{--bg:#F8F4EA;--card:#FFFFFF;--ink:#231F20;--ink2:#4E5E66;--muted:#5B6B73;--line:#E1E6E8;--accent:#163E70;--chip:#EEF1EF;--chip2:#B8DDF4;--grid:#E4E8E9;
  --ce:#163E70;--bp:#675894;--wi:#2E9B80;--seq0:#E3F1FB;--seq1:#0096D6;--seq2:#163E70;color-scheme:light}}
 body{{font-family:Figtree,system-ui,sans-serif;font-size:16px}}
 .wrap{{max-width:1344px;padding-inline:clamp(16px,3.4vw,48px)}}
