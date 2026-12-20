@@ -38,7 +38,13 @@ def card(slug, src, key, lbl, kind, detail):
 def hero_map():
     svg = open(os.path.join(HERE, 'img', 'hero-map.svg'), encoding='utf-8').read()
     svg = svg.replace(' xmlns="http://www.w3.org/2000/svg"', '', 1)
-    svg = svg.replace('style="position:absolute;inset:0;width:100%;height:100%"', 'id="heromap" preserveAspectRatio="xMidYMid slice"', 1)
+    # land colour and dots reach past the drawn map, for very wide or tall windows
+    svg = svg.replace('<rect width="1440" height="720" fill="#E9F2F0"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="#E9F2F0"/>', 1)
+    svg = svg.replace('<rect width="1440" height="720" fill="url(#dots)"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="url(#dots)"/>'
+                      '<rect x="1440" y="-2000" width="3000" height="4720" fill="#86CFE3"/>'
+                      '<rect x="790" y="-2000" width="700" height="2000" fill="#86CFE3"/>'
+                      '<rect x="700" y="720" width="800" height="2000" fill="#86CFE3"/>', 1)
+    svg = svg.replace('style="position:absolute;inset:0;width:100%;height:100%"', 'id="heromap" preserveAspectRatio="xMidYMid meet"', 1)
     svg = svg.replace('aria-label="Map of the Saco Bay coastline with each instrument marked and its latest reading"',
                       'aria-label="Map of the Saco Bay coastline with each instrument marked. Select one to open its page."')
     names = {b['name']: b['slug'] for b in theme.buoys()}
@@ -64,7 +70,7 @@ def build(out):
 <script src="./tripcheck.js"></script>
 <style>
 .hero{{position:relative;height:clamp(480px,42vw,620px);overflow:hidden;background:#E9F2F0}}
-#heromap{{position:absolute;inset:0;width:100%;height:100%;display:block}}
+#heromap{{position:absolute;inset:0;width:100%;height:100%;display:block;background:linear-gradient(90deg,#E9F2F0 0 52%,#86CFE3 52%)}}
 #heromap a.mk{{cursor:pointer}}#heromap a.mk:hover circle,#heromap a.mk:focus circle{{stroke-width:6}}
 .hbox{{position:absolute;left:clamp(16px,3vw,40px);top:40px;width:min(500px,calc(100% - 32px));background:rgba(247,247,242,.92);padding:20px 22px}}
 .hbox .kick{{font-weight:700;font-size:13px;letter-spacing:.2em;color:var(--live,#1F7A8C);text-transform:uppercase}}
@@ -93,12 +99,13 @@ def build(out):
 .duo .k{{font-weight:700;letter-spacing:.14em;font-size:13px}}
 .duo .h{{font-weight:800;font-size:clamp(26px,2.5vw,38px);white-space:nowrap;line-height:1.05;margin:16px 0 4px}}
 .duo .s{{font-size:16px;margin-top:10px}}
-@media (max-width:760px){{
+@media (max-width:1000px){{
  .hero{{height:auto;background:transparent}}
- #heromap{{position:relative;height:360px}}
+ #heromap{{position:relative;height:clamp(360px,60vw,520px)}}
  .hbox{{position:relative;left:auto;top:auto;width:auto;margin:0;padding:20px 16px;background:var(--paper)}}
- .duo{{grid-template-columns:1fr}}.duo a{{min-height:0;padding:40px 16px}}.duo .h{{white-space:normal}}
+ .duo .h{{white-space:normal}}
 }}
+@media (max-width:760px){{.duo{{grid-template-columns:1fr}}.duo a{{min-height:0;padding:40px 16px}}}}
 </style></head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -155,9 +162,27 @@ HOME_JS = r"""
   const fresh=(d,h)=>d&&Date.now()-Date.parse(d.last_obs)<h*36e5;
   const get=s=>fetch('./'+s+'/data/latest.json?t='+Math.floor(Date.now()/300000),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{D[s]=j;}).catch(()=>{});
   // the narrow-screen crop of the map keeps the instruments in view
-  const map=document.getElementById('heromap');
-  const fit=()=>{ if(!map) return; map.setAttribute('viewBox', innerWidth<=760 ? '610 50 700 590' : '0 0 1440 720'); };
-  fit(); addEventListener('resize',fit);
+  // fit every station marker into the part of the map you can see (beside the headline box on wide screens), at any window size
+  const map=document.getElementById('heromap'), box=document.querySelector('.hbox');
+  function fit(){
+    if(!map) return;
+    const marks=[...map.querySelectorAll('a.mk')]; if(!marks.length) return;
+    let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;
+    marks.forEach(m=>{ const b=m.getBBox(); x1=Math.min(x1,b.x); y1=Math.min(y1,b.y); x2=Math.max(x2,b.x+b.width); y2=Math.max(y2,b.y+b.height); });
+    const P=18; x1-=P; y1-=P; x2+=P; y2+=P;                       // breathing room around the outermost labels
+    const r=map.getBoundingClientRect(), W=r.width, H=r.height; if(!W||!H) return;
+    let A={l:12,t:12,r:W-12,b:H-12};                               // free screen area, in pixels inside the map
+    if(innerWidth>1000 && box){ const q=box.getBoundingClientRect(); A.l=Math.min(q.right-r.left+24, W*0.62); }
+    const s=Math.min((A.r-A.l)/(x2-x1),(A.b-A.t)/(y2-y1), 2.2*Math.max(W/1440,H/720));
+    const vw=W/s, vh=H/s;
+    // keep the stations inside the free area; within that, stay on the drawn map where possible
+    const clamp=(lo,hi,v)=>Math.min(hi,Math.max(lo,v));
+    const xlo=x2-A.r/s, xhi=x1-A.l/s, ylo=y2-A.b/s, yhi=y1-A.t/s;
+    const x0=clamp(xlo,xhi, vw<=1440 ? clamp(0,1440-vw,(xlo+xhi)/2) : (1440-vw)/2);
+    const y0=clamp(ylo,yhi, vh<=720 ? clamp(0,720-vh,(ylo+yhi)/2) : (720-vh)/2);
+    map.setAttribute('viewBox', `${x0.toFixed(1)} ${y0.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
+  }
+  fit(); addEventListener('resize',fit); if(document.fonts) document.fonts.ready.then(fit);
   Promise.all(slugs.map(get)).then(()=>{
     let newest=0;
     const pick=(list,key,h=6)=>{ for(const s of list){ const d=D[s]; if(fresh(d,h)&&d.now&&fin(d.now[key])){ newest=Math.max(newest,Date.parse(d.last_obs)); return [d.now,s]; } } return [null,null]; };
