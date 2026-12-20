@@ -179,6 +179,27 @@ def attach_buoy(df, buoy):
     return m
 
 
+def whitewater_above_floor(df, days=30, q=0.10):
+    """The radar counts about 1 km² of 'whitewater' near the shore even on flat-calm days (rocks, ledges, and surf that
+    is always breaking on the islands), and storms only add a few tenths on top. So we report whitewater above a calm
+    day: each scan minus the quietest 10% of scans from the 30 days before it. The raw number is kept as whitewater_raw_m2."""
+    if 'whitewater_m2' not in df or not df['whitewater_m2'].notna().any():
+        return df
+    df = df.copy()
+    raw = df['whitewater_m2'].astype(float)
+    if 'active_pct' in df:   # over 30% of the whole circle 'active' = rain or sea clutter, not surf: leave those scans out
+        raw = raw.where(~(df['active_pct'].astype(float) > 30))
+    ok = df['status'] == 'ok' if 'status' in df else pd.Series(True, index=df.index)
+    s = pd.Series(raw.where(ok).values, index=pd.DatetimeIndex(df['t'])).sort_index()
+    floor = s.rolling(f'{days}D', min_periods=30).quantile(q)
+    floor = floor.fillna(s.quantile(q))                     # first weeks: the whole record's quiet level
+    df['whitewater_raw_m2'] = raw
+    floor = floor[~floor.index.duplicated()]
+    df['whitewater_floor_m2'] = floor.reindex(pd.DatetimeIndex(df['t'])).values
+    df['whitewater_m2'] = (raw - df['whitewater_floor_m2']).clip(lower=0).round()
+    return df
+
+
 def area_txt(m2):
     """'0.42 mi² (1.1 km²)'."""
     f = lambda v, u: f'{v:.2f} {u}' if v < 1 else f'{v:.1f} {u}'  # noqa: E731
@@ -251,7 +272,7 @@ def insights(df, tracks, buoy_ok):
     if 'whitewater_m2' in ok and ok['whitewater_m2'].notna().any():
         top = ok.loc[ok['whitewater_m2'].idxmax()]
         cards.append(('💥', 'Biggest whitewater day so far',
-                      f'{top["t"].tz_convert(TZ):%B %-d at %-I %p}: about {area_txt(top["whitewater_m2"])} of churning, breaking water along the shore.'))
+                      f'{top["t"].tz_convert(TZ):%B %-d at %-I %p}: about {area_txt(top["whitewater_m2"])} more churning, breaking water along the shore than on a calm day.'))
     if 'radar_period_q' in ok:
         good = ok[ok['radar_period_q'] >= 2.2]
         if len(good):
@@ -288,6 +309,7 @@ def main():
     tracks = load_tracks()
     buoy = load_buoy(a.offline)
     df = attach_buoy(df, buoy)
+    df = whitewater_above_floor(df)
     ok = df[df['status'] == 'ok'] if 'status' in df else df
     tide_h, tide_hilo = load_tides(a.offline)
 
@@ -371,7 +393,7 @@ def main():
             here['radar_rough'] = (f'a typical scan echoes from {q.iloc[1]:.1f}% of the nearby open water; the calmest 15% of scans are under '
                                    f'{q.iloc[0]:.1f}% and the roughest 10% are over {q.iloc[2]:.1f}%.')
         if 'whitewater_m2' in ok and ok['whitewater_m2'].notna().any():
-            here['radar_white'] = f'typically {area_txt(ok["whitewater_m2"].median())}; the most so far was {area_txt(ok["whitewater_m2"].max())}.'
+            here['radar_white'] = f'typically {area_txt(ok["whitewater_m2"].median())} above a calm day; the most so far was {area_txt(ok["whitewater_m2"].max())}.'
         if 'n_tracks' in ok and ok['n_tracks'].notna().any():
             here['radar_boats'] = f'about {ok["n_tracks"].mean():.0f} moving targets per scan on average; fastest so far {ok["max_speed_kn"].max():.0f} knots.' \
                 if 'max_speed_kn' in ok else f'about {ok["n_tracks"].mean():.0f} moving targets per scan on average.'
@@ -447,7 +469,7 @@ def coastal_modern(page, CFG, latest, here, keys):
     tl = theme.panel('Radar roughness vs. the waves and wind', 'Top: how much of the open water bounced the radar signal back (surface roughness). Middle and bottom: '
                      'waves and wind measured at the Camp Ellis buoy. When the wind picks up, the water gets rougher and more of it shows up on radar.',
                      '<div id="timeline" class="chart" style="min-height:520px"></div>', wide=True)
-    wh = theme.panel('Whitewater and the tide', 'How much breaking, churning water the radar sees along the shore, with the tide in the panel above on the same time axis.',
+    wh = theme.panel('Whitewater and the tide', 'Breaking, churning water along the shore, above what the radar sees on a calm day, with the tide in the panel above on the same time axis.',
                      '<div id="white" class="chart"></div>', wide=True)
     boats = theme.panel('Boat highways: the last 7 days', 'Every moving target the radar tracked this week, coloured by speed. Busy lanes show up as bundles of lines.',
                         '<div id="boatmap" role="img" aria-label="Map of boat tracks from the last week" style="border-radius:12px"></div>'

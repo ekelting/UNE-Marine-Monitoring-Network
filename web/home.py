@@ -19,7 +19,7 @@ import theme  # noqa: E402
 # the six places on the home page, with the reading chosen for each photo's pill
 PLACES = [('camp-ellis', 'camp-ellis', 'hs_m', 'wave height', 'len', 'Waves, plus the Fathom buoy'),
           ('wood-island', 'wood-island', 'water_temp_c', 'water', 'temp', 'Water quality, mouth of the bay'),
-          ('jordan-point', 'jordan-point', 'sal_psu', 'salinity', 'psu', 'Water quality, Saco River'),
+          ('jordan-point', 'jordan-point', 'sal_psu', 'salinity', 'psu', 'Water quality, Saco River Estuary'),
           ('ferry-beach', 'ferry-beach', 'water_temp_c', 'water', 'temp', 'Water quality, northern bay'),
           ('goose-rocks-beach', 'goose-rocks-beach', 'water_temp_c', 'water', 'temp', 'Water quality off the beach'),
           ('ram-island', 'ram-island', 'wind_ms', 'wind', 'wind', 'Weather and the wave radar'),
@@ -93,6 +93,7 @@ def build(out):
 .tnext{{font-size:13px;color:#525D63;margin-top:2px}}.tnext b{{color:var(--ink)}}
 @media (min-width:761px) and (max-width:1000px){{.hbox{{width:min(400px,48%);padding:16px 18px}}.hbox h1{{font-size:clamp(30px,4.2vw,40px)}}.hcell .v{{font-size:clamp(22px,2.8vw,28px)}}}}
 .hcells{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hcell .nl-long{{}}@media (max-width:1080px){{.hcell .nl-long{{display:none}}}}
 .hcell{{padding:10px 12px;border-top:3px solid #525D63;min-width:0}}
 .hcell .v{{font-weight:800;font-size:clamp(22px,2vw,30px);line-height:1;color:var(--ink);white-space:nowrap}}
 .hcell .l{{font-weight:700;font-size:11.5px;letter-spacing:.1em;color:#525D63;margin-top:6px;text-transform:uppercase}}
@@ -147,7 +148,7 @@ body.fitbands .instr figure{{display:flex;justify-content:center}}
   <div class="hcell"><div class="v" id="h-water">—</div><div class="l">Water</div></div>
   <div class="hcell"><div class="v" id="h-waves">—</div><div class="l" id="h-waves-l">Waves</div></div>
   <div class="hcell"><div class="v" id="h-wind">—</div><div class="l" id="h-wind-l">Wind</div></div>
-  <div class="hcell"><a href="./trip-check/"><span class="trip" id="h-trip">Checking…</span><div class="l">NOAA alerts · trip check →</div></a></div>
+  <div class="hcell"><a href="./trip-check/"><span class="trip" id="h-trip">Checking…</span><div class="l" style="white-space:nowrap;letter-spacing:.02em;font-size:10.5px"><span class="nl-long">NOAA alerts · </span>trip check →</div></a></div>
  </div>
  <div class="htide"><div class="htop"><span class="l">Tide at Camp Ellis</span><span class="tnow" id="t-now"></span></div>
   <div style="position:relative"><svg id="tide" role="img" aria-label="Tide today at Camp Ellis"></svg><div class="ttip" id="t-tip" hidden></div></div><div class="tnext" id="t-next">Loading NOAA tide predictions…</div></div>

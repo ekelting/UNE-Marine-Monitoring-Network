@@ -55,7 +55,7 @@ h3{font-size:17px;margin:14px 0 8px}
 .chip{background:var(--chip);border-radius:999px;padding:3px 10px;font-size:13px;color:var(--ink2)}
 .chip b{color:var(--ink)}
 .meter{position:relative;height:14px;border-radius:999px;margin:10px 0 4px;
-  background:linear-gradient(90deg,#bae6fd,#7dd3fc 25%,#a78bfa 55%,#F79026 85%,#F26649)}
+  background:linear-gradient(90deg,#BFE0EC,#0096D6 28%,#675894 55%,#F79026 82%,#F26649)}
 .meter i{position:absolute;top:-5px;width:4px;height:24px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--card)}
 .meter-l{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
 .insights{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
@@ -261,8 +261,8 @@ function renderTiles(){
   if(L.buoy_hs!=null) t.push(tile('🌊','Waves at the buoy', `${H(L.buoy_hs).toFixed(1)} ${Hu()}`, [L.buoy_tp?`every ${L.buoy_tp.toFixed(0)} s`:'', L.buoy_dm!=null?`from the ${compass(L.buoy_dm)}`:''].filter(Boolean).join(' · ')));
   if(L.buoy_wspd!=null) t.push(tile('🌬️','Wind at the buoy*', `${W(L.buoy_wspd).toFixed(0)} ${Wu()}`, '*estimated by the buoy'));
   t.push(tile('🚤','Moving targets', L.n_tracks==null?'—':String(L.n_tracks), L.max_speed_kn!=null?`fastest ${L.max_speed_kn.toFixed(0)} kn (${(L.max_speed_kn*1.15078).toFixed(0)} mph)`:'in the last scan'));
-  if(L.whitewater_m2!=null){ const a=A(L.whitewater_m2), small=L.whitewater_m2<2500;
-    t.push(tile('💥','Whitewater <a class="ti" href="#ex-radar_white" title="What is this?">ⓘ</a>', small?'barely any':Afmt(L.whitewater_m2), small?'calm along the shore':`of breaking water along the shore`)); }
+  if(L.whitewater_m2!=null){ const a=A(L.whitewater_m2), small=L.whitewater_m2<50000;
+    t.push(tile('💥','Whitewater <a class="ti" href="#ex-radar_white" title="What is this?">ⓘ</a>', small?'barely any':Afmt(L.whitewater_m2), small?'no more than a calm day':`more breaking water than a calm day`)); }
   const td=tide(); if(td){ const v= unit==='ft'? td.v : td.v/M2FT;
     t.push(tile(td.rising?'⬆️':'⬇️', `Tide (${td.rising?'rising':'falling'})`, `${v.toFixed(1)} ${Hu()}`, td.next?`${td.next.type==='H'?'high':'low'} at ${fmtTime(td.next.t,{month:undefined,day:undefined})}`:'')); }
   $('tiles').innerHTML=t.join('');
@@ -405,7 +405,7 @@ function drawWhite(){
     line:{color:css('--tide'),width:1.8},hovertemplate:`%{y:.1f} ${Hu()}<extra>🌙 tide</extra>`});
   const hasT=(D.tide||[]).length;   // two stacked panels on one time axis (tide on top), not two y-axes on one chart
   Plotly.react('white',tr,theme({height:hasT?380:330,margin:{l:56,r:20,t:16,b:44},xaxis:{type:'date',range:[start,end],anchor:'y'},
-    yaxis:{title:{text:'💥 whitewater ('+Au()+')'},rangemode:'tozero',domain:hasT?[0,0.64]:[0,1]},
+    yaxis:{title:{text:'whitewater above a calm day ('+Au()+')'},rangemode:'tozero',domain:hasT?[0,0.64]:[0,1]},
     yaxis2:{title:{text:`🌙 tide (${Hu()})`},domain:[0.72,1],anchor:'x'},showlegend:false}),CFGP);
 }
 function drawDiary(){
@@ -441,7 +441,7 @@ function initBoats(){
   const li=[
     `<b>Where the data comes from:</b> the public <a href="${esc(C.cumulus_url)}">CUMULUS page</a> for this ${esc(C.radar_model||'radar')}. SeaSignals Technology processes each scan into the snapshot, motion map, zones and boat tracks; this page measures them. It checks for new scans every hour.`,
     `<b>Surface roughness</b> ("sparkle_ring_pct" in the data) is the average share of open-water pixels (from the Zones map) that show any echo on each sweep, measured 300–1,500 m from the radar. Older scans were measured from 24 evenly spaced sweeps; new scans use all of them.`,
-    `<b>Whitewater</b> = "active" zone pixels within 150 m of "land" pixels, × pixel area. 1 km² = 0.386 mi².`,
+    `<b>Whitewater</b> = "active" zone pixels within 150 m of "land" pixels, × pixel area, minus the calm-day level (the quietest 10% of scans in the previous 30 days; about 1 km² of rocks, ledges, and always-breaking surf). Scans where more than 30% of the whole circle is active (rain or sea clutter) are left out. 1 km² = 0.386 mi².`,
     `<b>Boat tracks</b> are SeaSignals' automatic detections ("auto-derived · not a survey product"). Treat them as moving targets, not a vessel census.`,
     `<b>Buoy numbers</b> come from the <a href="${esc((C.buoy||{}).url)}">${esc((C.buoy||{}).label||'buoy')}</a>, matched to each scan within 75 minutes. The buoy's wind is estimated from its waves.`,
     `<b>Wave rhythm (experimental):</b> for patches of sea that light up often, the flicker of the echo over the 5 minutes is turned into a frequency spectrum. A peak between 4 and 16 s is shown only when it stands at least 2.2× above the flat background noise.`,

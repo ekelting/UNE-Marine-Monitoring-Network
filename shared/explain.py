@@ -124,8 +124,8 @@ E = {
                     'The zones decide which pixels count as "open water" for surface roughness and which count as breaking water near the shore.',
                     'Shadows are normal: radar travels in straight lines, so it cannot see behind Ram Island or headlands.'),
     'radar_white': ('💥', 'Whitewater',
-                    'The area of "active" water within 150 m (500 ft) of the shoreline — mostly breaking, churning surf. Shown in square metres or '
-                    'square feet.',
+                    'The extra area of "active" water within 150 m (500 ft) of the shoreline, compared with a calm day: mostly breaking, churning surf. '
+                    'Even on flat-calm days the radar sees about 1 km² there (rocks, ledges, and surf that always breaks on the islands), so we subtract that.',
                     'Breaking waves are what move sand and erode beaches and dunes, so more whitewater along the shore means more work being done on the coast. '
                     'It also tracks surf conditions.',
                     'Rises with wave height and changes with the tide: some sandbars and ledges only break at low water. Boat wakes near shore can add a little.'),
