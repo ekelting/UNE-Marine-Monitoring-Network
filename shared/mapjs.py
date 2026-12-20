@@ -14,17 +14,16 @@ CSS = r"""
 #map{height:100%;min-height:380px;background:var(--chip);z-index:0}
 .buoy-ic{background:none;border:0}
 .buoy-ic svg{display:block;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.45))}
-.buoy-ic.me svg{animation:bob 3s ease-in-out infinite}
 .buoy-ic.me .ring{position:absolute;left:50%;top:62%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;
   border:2px solid #eb6834;animation:ping 2.4s ease-out infinite;pointer-events:none}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-2px) rotate(3deg)}}
 @keyframes ping{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.5);opacity:0}}
 @media (prefers-reduced-motion:reduce){.buoy-ic.me svg,.buoy-ic.me .ring{animation:none}}
 .leaflet-tooltip.blabel{background:rgba(255,255,255,.94);color:#16181a;border:1px solid rgba(0,0,0,.18);border-radius:7px;
-  padding:1px 7px;font:600 12px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.25)}
-.leaflet-tooltip.blabel.me{background:#eb6834;color:#fff;border-color:#b8471d;font-size:13px}
+  padding:1px 7px;font:600 12px/1.5 Figtree,system-ui,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.leaflet-tooltip.blabel.me{background:#1B2A33;color:#fff;border-color:#1B2A33;font-size:13px}
 .leaflet-tooltip.blabel:before{display:none}
-.leaflet-popup-content{font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;margin:10px 14px}
+.leaflet-popup-content{font:14px/1.45 Figtree,system-ui,sans-serif;margin:10px 14px}
 .leaflet-popup-content b{font-size:15px}
 .maplegend{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--ink2);padding:6px 12px 0}
 .maplegend span{display:inline-flex;align-items:center;gap:5px}
@@ -69,9 +68,10 @@ BUOY_SVG.radar = s => `<svg width="${s}" height="${s*1.15}" viewBox="0 0 40 46" 
 const KIND_TXT = {radar:'📡 Wave radar (SeaSignals X-band)', wave:'🌊 Wave buoy (Sofar Spotter)', wq:'💧 Water-quality buoy (BlueSonde)', wx:'🌦️ Weather station', env:'🌿 Environmental station'};
 let LMAP=null, LBASE=null, LBASE_KEY='';
 function buoyIcon(kind, me){
-  const s = me? 40 : 28;
-  return L.divIcon({className:'buoy-ic'+(me?' me':''), html:(me?'<div class="ring"></div>':'')+BUOY_SVG[kind||'wq'](s),
-    iconSize:[s, s*1.15], iconAnchor:[s/2, s*0.87], tooltipAnchor:[0, -s*0.8], popupAnchor:[0, -s*0.75]});
+  const k = kind==='env' ? 'marsh' : (kind||'wq');
+  if (me) return L.divIcon({className:'buoy-ic me', html:RINGS[k]||RINGS.wq, iconSize:[46,46], iconAnchor:[23,23], tooltipAnchor:[0,-24], popupAnchor:[0,-22]});
+  return L.divIcon({className:'buoy-ic dot', html:`<span style="display:block;width:16px;height:16px;border-radius:50%;background:${DOTC[k]||DOTC.wq};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)"></span>`,
+    iconSize:[16,16], iconAnchor:[8,8], tooltipAnchor:[8,0], popupAnchor:[0,-8]});
 }
 function mapIsDark(){ return getComputedStyle(document.body).backgroundColor.match(/\d+/g).slice(0,3).reduce((a,c)=>a+ +c,0) < 300; }
 function esc(t){ return String(t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -89,7 +89,7 @@ function renderMap(){
     LMAP = L.map(el, {scrollWheelZoom:false, zoomControl:true, attributionControl:true}).setView([MAPDATA.center[0], MAPDATA.center[1]], MAPDATA.zoom);
     el.addEventListener('click', ()=>LMAP.scrollWheelZoom.enable(), {once:true});
     if (MAPDATA.track && MAPDATA.track.length > 1)
-      L.polyline(MAPDATA.track, {color:'#2a78d6', weight:2.5, opacity:.85}).addTo(LMAP).bindTooltip('Last 7 days of drift around the anchor');
+      L.polyline(MAPDATA.track, {color:'#1F6FB2', weight:2.5, opacity:.85}).addTo(LMAP).bindTooltip('Last 7 days of drift around the anchor');
     if (MAPDATA.anchor)
       L.marker(MAPDATA.anchor, {icon:L.divIcon({className:'buoy-ic', html:'<div style="font-size:16px;line-height:16px">⚓</div>', iconSize:[16,16], iconAnchor:[8,8]})})
         .addTo(LMAP).bindTooltip('Mooring (anchor)');
@@ -118,16 +118,19 @@ function renderMap(){
 
 # the map backgrounds (ocean map that turns into a street map when zoomed in, satellite, NOAA chart) come from
 # web/basemaps.js, shared with the main page and the trip check
+import theme as _theme  # noqa: E402
+_RINGS = {k: _theme.ring(k, 46) for k in ('wave', 'wq', 'wx', 'marsh', 'radar')}
+JS = ('const RINGS = ' + json.dumps(_RINGS) + ';\nconst DOTC = ' + json.dumps({k: _theme.ACC[k] for k in ('wave', 'wq', 'wx', 'marsh', 'radar')}) + ';\n' + JS)
 JS = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'web', 'basemaps.js'), encoding='utf-8').read() + JS
 
 
-LEGEND = ('<div class="maplegend"><span><svg width="18" height="20" viewBox="0 0 40 46"><path d="M4 25a16 16 0 0 0 32 0z" fill="#ffc915" stroke="#7a5d00"/>'
-          '<path d="M4 25a16 13 0 0 1 32 0z" fill="#1f2a3a"/></svg>Wave buoy</span>'
-          '<span><svg width="18" height="20" viewBox="0 0 40 46"><rect x="6" y="18" width="28" height="13" rx="6.5" fill="#ff7a1a" stroke="#9c3d00"/>'
-          '<path d="M10 18l3-7h14l3 7z" fill="#1f2a3a"/></svg>Water-quality buoy</span>'
-          '<span><svg width="16" height="18" viewBox="0 0 40 46"><path d="M20 12v31" stroke="#4d5966" stroke-width="3"/><circle cx="20" cy="6" r="5" fill="#2a78d6"/></svg>Weather station</span>'
-          '<span><svg width="16" height="18" viewBox="0 0 40 46"><path d="M20 8v36" stroke="#4d5966" stroke-width="3"/><rect x="12" y="10" width="16" height="11" rx="2" fill="#1baf7a"/></svg>Marsh / pond station</span>'
-          '<span>Hover over an icon for its name; click to visit its page</span></div>')
+LEGEND = ('<div class="maplegend">'
+          '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#FFC145"></i>Wave buoy</span>'
+          '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#FF6B57"></i>Water-quality buoy</span>'
+          '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#3BA3E0"></i>Weather station</span>'
+          '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2FB67C"></i>Marsh / pond station</span>'
+          '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#8A6CE0"></i>Wave radar</span>'
+          '<span>The ring is this station. Hover over a dot for its name; click to visit its page.</span></div>')
 
 
 def kind_of(site):

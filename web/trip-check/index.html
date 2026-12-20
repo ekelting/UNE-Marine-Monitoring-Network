@@ -1,10 +1,9 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en" data-theme="light"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>UNE Trip Check</title>
+<title>Trip check · UNE Marine Monitoring Network</title>
 <meta name="robots" content="noindex,nofollow">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛵</text></svg>">
-<script>try{const t=localStorage.getItem('buoy-theme'); if(t) document.documentElement.dataset.theme=t;}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-22 -22 44 44'><circle r='18' fill='%23F7F7F2' stroke='%23309C9D' stroke-width='6'/></svg>"><link rel="stylesheet" href="../theme.css">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="../basemaps.js"></script>
@@ -18,13 +17,9 @@
 :root[data-theme="dark"]{--bg:#0f1112;--card:#1a1b1b;--ink:#fff;--ink2:#c3c2b7;--muted:#8f8e86;--line:#2c2d2e;--accent:#86b6ef;
 --hero1:#08213d;--hero2:#0f4f57;--chip:#23282e;--good:#4fc98a;--warnc:#f0b44a;--bad:#f07a6f;--goodbg:#13281d;--warnbg:#2b2312;--badbg:#2e1716;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif}
 a{color:var(--accent)}
 .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
-header{background:linear-gradient(120deg,var(--hero1),var(--hero2));color:#fff;padding:22px 0 26px}
-header a{color:#fff;opacity:.85;font-size:14px;text-decoration:none}
-header h1{margin:6px 0 0;font-size:clamp(24px,3.6vw,34px);letter-spacing:-.4px}
-header p{margin:6px 0 0;opacity:.92;max-width:760px}
 main{display:grid;gap:16px;padding-block:18px 40px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
 h2{font-size:19px;margin:0 0 8px}
@@ -61,13 +56,26 @@ input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid 
 .tc-lbl.tc-st{font-size:13px;padding:2px 10px 2px 8px;line-height:18px;border-radius:999px;background:#fff;color:#1d2a36;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .tc-st i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
 .viewbtns a{width:auto!important;padding:0 9px;font-size:12px;font-weight:600}
-footer{color:var(--muted);font-size:13px;padding-bottom:30px}
+footer.note{color:var(--muted);font-size:13px;padding-bottom:30px}
+/* Coastal modern */
+:root,:root[data-theme]{--bg:#F7F7F2;--card:#FFFFFF;--ink:#1B2A33;--ink2:#4E5E66;--muted:#5B6B73;--line:#E1E6E8;--accent:#1F6FB2;--chip:#EEF1EF;
+ --good:#1E8F5E;--warnc:#B07A00;--bad:#D94A38;--goodbg:#E3F5EC;--warnbg:#FFF3D6;--badbg:#FFE7E3;color-scheme:light}
+.wrap{max-width:1344px;padding:0 clamp(16px,3.4vw,48px)}
+.tchero{padding:36px 0 8px}.tchero .crumb{margin-bottom:12px}
+.tchero h1{margin:6px 0 10px;font-weight:800;font-size:clamp(40px,4.6vw,64px);line-height:1;letter-spacing:-.02em}
+.tchero p{font-size:18px;color:var(--ink2);max-width:820px;margin:0}
+.card{border:0;border-radius:16px;padding:20px 22px}
+h2{font-size:22px;font-weight:800}
+.trip{border-width:0;border-radius:14px}.trip .st{font-size:22px;font-weight:800}
+.btns button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink)}
+.capt{background:#F8EFDA}
 </style></head><body>
-<header><div class="wrap">
-  <a href="../">← UNE Marine Monitoring Network</a>
-  <h1>⛵ UNE trip check</h1>
-  <p>For boat captains and PIs planning a trip from the UNE boat launch. It rates each distance band from today's readings. The boat captain makes the final call.</p>
-</div></header>
+<header class="site"><a class="brand" href="../">UNE Marine Monitoring Network</a><button class="navbtn" aria-expanded="false" aria-controls="mainnav" onclick="this.setAttribute('aria-expanded',this.getAttribute('aria-expanded')!=='true')">Menu</button><nav id="mainnav" aria-label="Main"><a href="../#stations">Stations</a><a href="../trip-check/" aria-current=page>Trip check</a><a href="../saco-bay/">Saco Bay, explained</a><a href="../analysis/">Data analyses</a></nav></header>
+<div class="wrap tchero"><div class="crumb"><a href="../">Home</a> › Trip check</div>
+  <div class="lab" style="color:#9F823D">For boat captains and PIs</div>
+  <h1>Trip check</h1>
+  <p>For planning a trip from the UNE boat launch. It rates each distance band from today's readings. The boat captain makes the final call.</p>
+</div>
 <main class="wrap">
   <section class="card">
     <h2>Built from the following (in order)</h2>
@@ -113,8 +121,9 @@ footer{color:var(--muted);font-size:13px;padding-bottom:30px}
     <h2>Draft numbers to confirm</h2>
     <p class="note" style="margin-top:0">These are placeholders, not the captain's rules: captain's call from 15 kt of wind (12 kt from the east), stay ashore from 20 kt (25 kt for a west wind near shore); waves within half a foot of the PI's limit count as captain's call; the local buoy is used inside 3 nm and NOAA buoy 44007 beyond; an onshore wind on a falling tide is captain's call at the river mouth; a Dense Fog or Freezing Spray Advisory is captain's call; for the estuary, captain's call during any NOAA alert for our zone or from 20 kt, and stay ashore from 25 kt. River current after heavy rain isn't included yet.</p>
   </section>
-  <footer>Data: UNE Camp Ellis wave buoy and Ram Island weather station; NOAA NDBC buoy 44007; NOAA tide predictions for Camp Ellis (8418606); National Weather Service alerts. Not for navigation.</footer>
+  <footer class="note">Data: UNE Camp Ellis wave buoy and Ram Island weather station; NOAA NDBC buoy 44007; NOAA tide predictions for Camp Ellis (8418606); National Weather Service alerts. Not for navigation.</footer>
 </main>
+<footer class="site"><div><b>Monitoring network, weather, marsh &amp; pond stations</b><br><a href="mailto:wkochtitzky@une.edu">Dr. Will Kochtitzky</a></div><div><b>The Fathom buoy</b><br><a href="mailto:pthibodeau1@une.edu">Dr. Tricia Thibodeau</a></div><div><b>Website and dashboards</b><br><a href="mailto:ekelting@une.edu">Dr. Emily Kelting</a></div><div class="fr">University of New England · Biddeford, Maine</div></footer>
 <script>
 const $=id=>document.getElementById(id);
 const dark=()=>{ const t=document.documentElement.dataset.theme; return t? t==='dark' : matchMedia('(prefers-color-scheme: dark)').matches; };

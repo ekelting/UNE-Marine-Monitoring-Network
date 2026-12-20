@@ -11,12 +11,14 @@ build.py — turns data/ (+ the latest images from CUMULUS) into the website in 
 Usage:  python radar/build.py [--out site] [--offline]
 """
 import argparse
+import html
 import glob
 import json
 import os
 import sys
 import time
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -380,6 +382,7 @@ def main():
     page = page.replace('%%EXCSS%%', explain.CSS).replace('%%EXPLAIN%%', explain.SECTION.format(cards=explain.cards(keys, here)))
     page = page.replace('%%NAV%%', mapjs.nav_buttons(CFG.get('sister_sites', []), extra='<span id="sisters" style="display:contents"></span>'))
     page = page.replace('%%DATA%%', blob).replace('%%SHORT%%', CFG.get('title_name') or CFG.get('short_name', 'Radar'))
+    page = coastal_modern(page, CFG, latest, here, keys)
     with open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8') as fh:
         fh.write(page)
     # summary for the network home page (same shape as the buoy/station latest.json files)
@@ -399,6 +402,89 @@ def main():
         json.dump(lj, fh, default=str, separators=(',', ':'))
     open(os.path.join(a.out, '.nojekyll'), 'w').close()
     print(f'✅ site built in {time.time() - t0:.0f}s — {len(ok)} scans, latest {latest.get("time_utc")}')
+
+
+
+def coastal_modern(page, CFG, latest, here, keys):
+    """Dec 2026 redesign: same charts and maps (same element ids, same script), new page around them."""
+    import theme
+    head_end = page.index('</head>')
+    style = page[page.index('<style>'):head_end]
+    script = page[page.index('<script src="https://unpkg.com/leaflet'):]
+    short = html.escape(CFG.get('short_name', 'Ram Island'))
+    try:
+        t_last = datetime.fromisoformat(str(latest.get('time_utc')).replace('Z', '+00:00')).astimezone(ZoneInfo('America/New_York'))
+        age_h = (datetime.now(timezone.utc) - t_last).total_seconds() / 3600
+        pills = theme.live_pill(t_last, age_h > 3)
+    except Exception:
+        pills = ''
+    if CFG.get('cumulus_url'):
+        pills += f'<a class="pill" href="{html.escape(CFG["cumulus_url"])}">Live source: CUMULUS radar page ↗</a>'
+    meter = ('<div class="panel" style="background:var(--tint);margin-top:14px"><b>How rough does the sea look to the radar right now?</b>'
+             '<div class="meter" aria-hidden="true"><i id="needle" style="left:0"></i></div>'
+             '<div class="meter-l"><span>glassy</span><span>gentle</span><span>choppy</span><span>rough</span><span>wild</span></div>'
+             '<p class="t-sub" id="meter-txt" style="margin:6px 0 0"></p></div>')
+    extra = meter + f'<div style="margin-top:14px">{theme.units_ctl("u-m", "u-ft")}</div><div id="stale"></div><span id="sisters" hidden></span>'
+    intro = ('An X-band radar on Ram Island watching the sea surface in Saco Bay. Every hour it records a 5-minute movie of the water; '
+             'this page turns each movie into pictures and numbers anyone can read.')
+    hero = theme.hero('ram-island-radar', 'radar', short, f'Wave radar · {html.escape(CFG.get("radar_model") or "SeaSignals X-band")}',
+                      intro, pills, '', 4, extra).replace('<div class="grid tiles n4"></div>', '<div class="grid tiles n4" id="tiles"></div>')
+    sees = theme.panel('What the radar sees', 'The newest scan, laid over the map. The coloured image is what the radar picked up; the ring marks the radar and the dot the Camp Ellis wave buoy.',
+        '<div class="maptools" id="layerbtns">'
+        '<button class="seg" data-layer="composite" aria-pressed="true">Snapshot</button>'
+        '<button class="seg" data-layer="anim" aria-pressed="false">5-minute movie</button>'
+        '<button class="seg" data-layer="variability" aria-pressed="false">Motion</button>'
+        '<button class="seg" data-layer="zones" aria-pressed="false">Zones</button>'
+        '<button class="seg" data-layer="tracks" aria-pressed="false" data-toggle="1">Boat tracks</button><span class="sp"></span>'
+        '<button class="seg" data-base="sat" aria-pressed="true">Satellite</button><button class="seg" data-base="map" aria-pressed="false">Map</button></div>'
+        '<div id="map" role="img" aria-label="Map with the latest radar image" style="border-radius:12px"></div>'
+        '<div class="mapnote" style="padding:10px 0 0;border:0"><p id="layernote"></p><div><div class="legend" id="legend"></div>'
+        '<label class="opac" style="margin-top:6px">see-through <input type="range" id="opac" min="20" max="100" value="85" aria-label="Radar image opacity"></label></div></div>'
+        '<h3 style="font-size:18px;margin:14px 0 4px">The last day, scan by scan</h3><p class="lede" style="margin:0 0 6px">Tap a picture to put it on the map. Newest on the left.</p>'
+        '<div class="strip" id="strip"></div>', wide=True)
+    says = theme.panel('What the data says', 'Written automatically from the numbers. It changes as new scans arrive.', '<div class="insights" id="cards"></div>', wide=True)
+    tabs = [('overview', 'overview', f'<div class="panels">{sees}{says}</div>'),
+            ('roughness-waves', 'roughness + waves', '<div class="panels">'
+             + theme.panel('Radar roughness vs. the waves and wind', 'Top: how much of the open water bounced the radar signal back (surface roughness). Middle and bottom: '
+                           'waves and wind measured at the Camp Ellis buoy. When the wind picks up, the water gets rougher and more of it shows up on radar.',
+                           '<div id="timeline" class="chart" style="min-height:520px"></div>', wide=True)
+             + theme.panel('Does the radar agree with the buoy?', '<span id="corr-lede">Each dot is one hour. If the dots climb from left to right, the radar and the buoy agree.</span>',
+                           '<div class="maptools"><button class="seg" data-sc="buoy_wspd" aria-pressed="true">vs wind</button><button class="seg" data-sc="buoy_hs" aria-pressed="false">vs wave height</button></div>'
+                           '<div id="scatter" class="chart"></div>')
+             + theme.panel('Can radar hear the wave rhythm? <span class="chip">experiment</span>', 'When the sea is rough, each patch of water flickers on radar in time with the waves passing through. '
+                           'We time that flicker and compare it with the buoy\'s wave period. Dots on the dashed line mean a perfect match.', '<div id="rhythm" class="chart"></div>')
+             + '</div>'),
+            ('boats', 'boats', '<div class="panels">'
+             + theme.panel('Boat highways: the last 7 days', 'Every moving target the radar tracked this week, coloured by speed. Busy lanes show up as bundles of lines.',
+                           '<div id="boatmap" role="img" aria-label="Map of boat tracks from the last week" style="border-radius:12px"></div>'
+                           '<div class="mapnote" style="padding:10px 0 0;border:0"><p id="boatnote"></p><div class="legend">'
+                           '<span><i class="sw" style="background:#38bdf8"></i>drifting (0–3 kn)</span><span><i class="sw" style="background:#22c55e"></i>slow (3–8)</span>'
+                           '<span><i class="sw" style="background:#eab308"></i>cruising (8–15)</span><span><i class="sw" style="background:#f97316"></i>fast (15–25)</span>'
+                           '<span><i class="sw" style="background:#ef4444"></i>very fast (25+)</span></div></div>', wide=True)
+             + theme.panel('When are boats out?', 'The average number of moving targets the radar tracks in each scan, by time of day.', '<div id="hours" class="chart"></div>', wide=True)
+             + '</div>'),
+            ('whitewater-tide', 'whitewater + tide', '<div class="panels">'
+             + theme.panel('Whitewater and the tide', 'How much breaking, churning water the radar sees along the shore, with the tide in the panel above on the same time axis.',
+                           '<div id="white" class="chart"></div>')
+             + theme.panel('Radar diary', 'How many scans the radar delivered each day. Gaps mean it was offline or being serviced.', '<div id="diary" class="chart"></div>')
+             + '</div>')]
+    data = ('<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
+            '<span class="sub">Every scan since the radar started reporting</span><span class="r" id="downloads"></span></div>'
+            + theme.tabs('data', tabs) + '</div></section>')
+    how = ('<p><b>Spin and ping.</b> The antenna spins about once every 1.3 seconds, firing short microwave pulses. "X-band" means the microwaves are about 3 cm long, roughly the size of a wind ripple.</p>'
+           '<p><b>Ripples bounce it back.</b> Tiny wind ripples act like millions of little mirrors that send the pulse back to the radar. Bigger waves tilt and hide those ripples, which makes bright and dark stripes.</p>'
+           '<p><b>Make a movie.</b> Each hourly scan stacks about 229 sweeps into a 5-minute movie. Things that stay put (land, rocks, moorings) are land; things that move are water and boats.</p>'
+           '<p><b>Turn pictures into numbers.</b> This page measures every scan: how rough the water surface is, how much it moves, where water is breaking, and what is moving fast. Then it checks those numbers against the Camp Ellis buoy.</p>')
+    data_html = '<ul id="about"></ul>' + theme.CREDITS + '<p class="gen" id="foot"></p>'
+    about = theme.about('radar', how, theme.glossary(keys, here), data_html, title='About this radar')
+    body = theme.strip_emoji(theme.header('../') + '<main id="main">' + hero + data + about + theme.nearby('ram-island-radar', '../') + '</main>' + theme.footer())
+    radar_vars = ':root{--radar:#8A6CE0;--sparkle:#8A6CE0;--wave:#1F6FB2;--wind:#3BA3E0;--tide:#5B6B73;--onaccent:#fff}'
+    radar_css = ('#map{height:min(68vh,540px)}#boatmap{height:min(60vh,440px)}.thumb{font-family:Figtree,sans-serif}'
+                 '.databand .r a,.databand .r .chip{background:transparent!important;border:0!important;color:#fff!important;font-weight:700;text-decoration:underline;padding:0!important;font-size:16px}')
+    return ('<!doctype html>\n<html lang="en" data-theme="light"><head>' + theme.head(f'{short} wave radar · UNE Marine Monitoring Network')
+            + theme.FORCE_LIGHT + '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">'
+            + style.replace('</style>', '') + theme.CSS + radar_vars + radar_css + '</style></head>\n<body>' + body + '\n'
+            + theme.restyle_script(script).replace('</body>', '<script>' + theme.JS + theme.LIVE_JS + '</script></body>', 1))
 
 
 if __name__ == '__main__':

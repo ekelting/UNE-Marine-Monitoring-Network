@@ -14,13 +14,14 @@ import core as bc
 
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'shared'))
 import explain  # noqa: E402
+import theme  # noqa: E402
 import mapjs  # noqa: E402
 import chartfit  # noqa: E402
 
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
-    '#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#4a3aa7', '#e34948')
+    '#1F6FB2', '#FF6B57', '#3BA3E0', '#E0A21C', '#e87ba4', '#2FB67C', '#8A6CE0', '#e34948')
 CAT = [ORANGE, BLUE, AQUA, VIOLET, YELLOW, MAGENTA, GREEN, RED]
-SEQ = ['#cde2fb', '#9ec5f4', '#6da7ec', '#3987e5', '#256abf', '#184f95', '#0d366b']
+SEQ = ['#E3F1FB', '#B8DDF4', '#7FC4EC', '#3BA3E0', '#1F88CC', '#1F6FB2', '#174F80']
 UNITPH = {'temp': 'TUNIT', 'speed': 'SUNIT', 'rain': 'RUNIT', 'len': 'LUNIT'}
 esc = html.escape
 
@@ -227,7 +228,7 @@ def build_figs(S):
                     customdata=_clean(dd['s'].round(2).values),
                     text=[f"{t.strftime('%a %b %d')}: from the {c16[int((f + 11.25) // 22.5) % 16]}" for t, f in zip(dd.index, frm)],
                     marker=dict(symbol='arrow-wide', angle=_clean(((frm + 180) % 360).round(0).values),
-                                size=_clean((15 * (0.25 + rel)).round(1)), color='#3f7fd0', line=dict(width=0)),
+                                size=_clean((15 * (0.25 + rel)).round(1)), color='#1F6FB2', line=dict(width=0)),
                     hovertemplate='%{text}, %{customdata:.0f} SUNIT average<extra></extra>')],
                     layout=dict(height=max(260, 36 * len(months) + 70), margin=dict(l=80, r=20, t=10, b=44), showlegend=False,
                                 hovermode='closest', meta=dict(months=months, cap=round(cap, 2)),
@@ -351,8 +352,68 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     exp_keys = [explain.FOR_KEY[v['key']] for v in bc.VARS if v['key'] in df and v['key'] in explain.FOR_KEY]
     explain_html = explain.SECTION.format(cards=explain.cards(exp_keys, here))
     emoji = bc.CFG.get('emoji', '🌦️')
-    page = TEMPLATE
+
+    # ---------------- Coastal modern page body ----------------
     has = lambda k: k in figs  # noqa: E731
+    slug = _os.path.basename(_os.path.normpath(_os.environ.get('BUOY_DIR', ''))) or 'ram-island'
+    tkind = theme.KIND_OF.get(slug, 'wx')
+    n_tiles = sum(1 for v in bc.VARS if v.get('tile') and v['key'] in lt)
+    pills = theme.live_pill(st['last'], age_h > 3)
+    if source_url:
+        pills += f'<a class="pill" href="{esc(source_url)}">Live source: {esc(bc.CFG.get("source_label") or "LI-COR station dashboard")} ↗</a>'
+    hero_extra = (f'<p class="latest">Latest reading: <b>{st["last"]:%A, %b %d %Y at %I:%M %p}</b>.</p>'
+                  f'<div style="margin-top:14px">{theme.units_ctl("u-si", "u-us")}</div>{stale}')
+    sub_lab = {'wx': 'Weather station', 'marsh': 'Salt marsh station', 'pond': 'Pond station', 'wq': 'Water sensors + fish-tag receiver'}[tkind]
+    intro = esc(bc.CFG.get('intro') or bc.CFG.get('station_desc') or '')
+    if intro and not intro.endswith('.'):
+        intro += '.'
+    intro += ' ' + esc(f'Live conditions {bc.SITE_PHRASE}, every 5 minutes.')
+    HERO = theme.hero(slug, tkind, bc.SITE_SHORT, sub_lab, intro, pills, now_tiles, n_tiles, hero_extra)
+    where_map = ('<div class="maptools"><button class="seg" data-map="street" aria-pressed="true">Map</button>'
+                 '<button class="seg" data-map="satellite" aria-pressed="false">Satellite</button>'
+                 '<button class="seg" data-map="chart" aria-pressed="false">Nautical chart</button></div>'
+                 f'<div id="map" style="height:380px;border-radius:12px;overflow:hidden"></div>{mapjs.LEGEND}<div style="margin-top:10px">{where}</div>')
+    ov = (theme.panel('What the data says', 'Written automatically from the numbers; it changes as new data arrives.', theme.insight_list(cards, 5))
+          + theme.panel('Where is the station?', f'{esc(bc.SITE_SHORT)} is the ring. Dots are the other instruments, in their colours.', where_map))
+    tabs = [('overview', 'overview', f'<div class="panels">{ov}</div>'),
+            ('every-reading', 'every reading', '<div class="panels">' + theme.panel('Every reading',
+                'All measurements on one shared timeline. Zoomed out, most lines are daily averages with a light band from that day\'s low to its high; '
+                'gusts and sunlight show each day\'s peak, and rain shows daily totals. Zoom in for every reading.', '<div id="timeline" class="chart"></div>', wide=True) + '</div>')]
+    dd = ''
+    if has('windcal'):
+        dd += theme.panel('Wind, day by day', 'One arrow per day, newest month at the top. Each arrow points the way the wind blew, and the bigger the arrow, the windier the day: '
+                          f'calm days shrink to a dot, and the biggest arrows are days averaging <span class="cv" data-v="{figs["windcal"]["layout"]["meta"]["cap"]}" data-c="speed" data-d="0" data-u="m/s"></span> or more.',
+                          '<div id="windcal" class="chart"></div><button type="button" class="seg" id="wc-all" hidden style="margin-top:8px"></button>', wide=True)
+    if has('days'):
+        dd += theme.panel('Day by day', "Each day's range (shaded) and average (line); bars are daily totals.", '<div id="days" class="chart"></div>', wide=True)
+    if dd:
+        tabs.append(('day-by-day', 'day by day', f'<div class="panels">{dd}</div>'))
+    if has('rose'):
+        tabs.append(('wind', 'wind', '<div class="panels">' + theme.panel('Where the wind comes from', 'Each wedge shows how often the wind blows from that direction; '
+                     'colours show how strong. Distance from the centre = % of the time.', '<div id="rose" class="chart"></div>', wide=True) + '</div>'))
+    tabs.append(('month-by-month', 'month by month', '<div class="panels">' + theme.panel('Month by month', 'Averages, lows and highs for each month (newest first).',
+                 f'<div class="tablewrap"><table><thead><tr>{mhead}</tr></thead><tbody>{mrows}</tbody></table></div>', wide=True) + '</div>'))
+    dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
+    DATA = (f'<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
+            f'<span class="sub">Every reading since {st["first"]:%B %-d, %Y}</span><span class="r">{dl_links}</span></div>'
+            + theme.tabs('data', tabs) + '</div></section>')
+    HOW = {'wx': '<p>A weather station on a mast: a wind vane and cup anemometer on top, a rain gauge, a shielded sensor for air temperature and humidity, '
+                 'and a light sensor for sunlight. A solar-powered logger records every 5 minutes and sends the readings over the cell network.</p>',
+           'marsh': '<p>A post driven into the marsh holds a pipe with a pressure sensor inside. The weight of the water above it tells us how deep the water is, '
+                    'so we can watch the tide flood and drain the marsh. A solar-powered logger records every 5 minutes and sends the readings over the cell network.</p>',
+           'pond': '<p>Sensors in a pipe at the edge of Great Pond measure the water level and how much oxygen the water holds. A solar-powered logger records '
+                   'every 5 minutes and sends the readings over the cell network.</p>',
+           'wq': '<p>The Fathom buoy carries water sensors and an acoustic receiver that logs tagged fish swimming past.</p>'}[tkind]
+    howto = ('<li>This page updates itself <b>every hour</b> from the UNE monitoring data service. All times are US Eastern.</li>'
+             '<li>Use the download links above for CSV files and a spreadsheet. Google Sheets: <code>=IMPORTDATA("' + bc.SITE_URL + 'data/daily.csv")</code></li>'
+             + (f'<li>The complete raw archive (one file per day) is on <a href="{esc(archive_url)}">UNE Box</a>.</li>' if archive_url else '')
+             + ''.join(f'<li>{esc(n)}</li>' for n in bc.CFG.get('notes', [])))
+    data_html = (f'<ul>{howto}</ul>' + theme.CREDITS
+                 + f'<p class="gen">Page built {now:%b %d, %Y %I:%M %p %Z} from <a href="{bc.REPO_URL}">{bc.GITHUB_USER}/{bc.GITHUB_REPO}</a>.</p>')
+    ABOUT = theme.about(tkind, HOW, theme.glossary(exp_keys, here), data_html, title='About this station')
+    BODY = theme.strip_emoji(theme.header('../') + '<main id="main">' + HERO + DATA + ABOUT + theme.nearby(slug, '../') + '</main>' + theme.footer())
+    page = TEMPLATE.replace('%%BODY%%', BODY)
+
     for k, val in {
         '%%PLOTLY_TAG%%': f'<script src="{plotly_src}"></script>', '%%FIGS%%': json.dumps(figs, default=str, ensure_ascii=False),
         '%%MAPHEAD%%': mapjs.HEAD, '%%CHARTFIT%%': chartfit.JS, '%%MAPCSS%%': mapjs.CSS, '%%MAPJS%%': mapjs.JS.replace('%%MAPDATA%%', mapdata), '%%LEGEND%%': mapjs.LEGEND,
@@ -651,3 +712,13 @@ render();
 </script>
 </body></html>
 """
+
+
+# ---- Coastal modern (Dec 2026): new page head + body; the chart/map script is kept as it was ----
+_SCRIPT = TEMPLATE[TEMPLATE.index('%%PLOTLY_TAG%%'):]
+TEMPLATE = ('<!doctype html>\n<html lang="en" data-theme="light"><head>' + theme.head('%%SHORT%% · UNE Marine Monitoring Network')
+            + theme.FORCE_LIGHT +
+            """<script>try{const u=localStorage.getItem('une-units'); if(u){ const m=u==='metric'; localStorage.setItem('buoy-unit', m?'m':'ft'); localStorage.setItem('wq-unit', m?'si':'us'); localStorage.setItem('net-unit', m?'si':'us'); }}catch(e){}
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#u-si,#u-m,#u-us,#u-ft'); if(b){ try{localStorage.setItem('une-units',(b.id==='u-si'||b.id==='u-m')?'metric':'imperial')}catch(_){} } },true);</script>
+%%MAPHEAD%%<style>""" + theme.CSS + '%%MAPCSS%%' + '</style></head>\n<body>%%BODY%%\n'
+            + theme.restyle_script(_SCRIPT).replace('</body>', '<script>' + theme.JS + theme.LIVE_JS + '</script></body>', 1))

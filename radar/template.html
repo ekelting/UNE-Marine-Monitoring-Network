@@ -242,8 +242,8 @@ const speedColor = (s) => s==null?'#94a3b8': s<3?'#38bdf8': s<8?'#22c55e': s<15?
 (function(){
   $('sisters').innerHTML = '';
   // the live source sits with the downloads, like the "Live source" link on the buoy pages
-  $('downloads').innerHTML = (C.cumulus_url ? `<a class="chip" style="background:rgba(255,255,255,.14);color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35)" href="${esc(C.cumulus_url)}">🔗 Live source: CUMULUS radar page</a>` : '') + `<a class="chip" style="background:rgba(255,255,255,.14);color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35)" href="data/collects.csv">⬇️ Every scan (CSV)</a>`
-    + `<a class="chip" style="background:rgba(255,255,255,.14);color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35)" href="data/tracks.csv">⬇️ Every boat track (CSV)</a>`;
+  $('downloads').innerHTML = (C.cumulus_url ? `<a class="chip" style="background:rgba(255,255,255,.14);color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35)" href="${esc(C.cumulus_url)}">Live source: CUMULUS radar page ↗</a>` : '') + `<a class="chip" style="background:rgba(255,255,255,.14);color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35)" href="data/collects.csv">Every scan (CSV) ↓</a>`
+    + `<a class="chip" style="background:rgba(255,255,255,.14);color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35)" href="data/tracks.csv">Every boat track (CSV) ↓</a>`;
 })();
 
 /* ---------------- tiles ---------------- */

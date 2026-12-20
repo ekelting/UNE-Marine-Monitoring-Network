@@ -7,6 +7,8 @@ The drawings are in explained_illus.py and the styles in explained.css.
 """
 import json, math, os, sys
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "shared"))
+import theme  # noqa: E402
 
 def L(m): return f'<span data-len="{m:.3f}"></span>'
 def dT(c): return f'<span data-dtemp="{c:.2f}"></span>'
@@ -282,32 +284,27 @@ page = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Saco Bay, explained · UNE Marine Monitoring Network</title>
 <meta name="description" content="Seven questions about Saco Bay, Maine, answered with UNE's buoys, radar and weather stations and more than a century of NOAA and USGS records.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌊</text></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400&display=swap">
+{theme.FONTS}{theme.FAVICON}{theme.FORCE_LIGHT}
 <script src="{PLOTLY}"></script>
-<style>{CSS}</style></head><body>
-<header class="hero">
-  <svg class="hero-waves" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
-    <path class="hw1" d="M0 70 C150 40 300 100 450 70 C600 40 750 100 900 70 C1050 40 1150 90 1200 70 L1200 120 L0 120 Z"/>
-    <path class="hw2" d="M0 85 C200 60 350 110 600 85 C800 60 950 110 1200 85 L1200 120 L0 120 Z"/>
-  </svg>
-  <div class="wrap hero-in">
-    <a class="backlink" href="{HOME}" style="display:inline-block;color:#fff;opacity:.85;font-size:14px;text-decoration:none;margin-bottom:6px">← UNE Marine Monitoring Network</a>
-    <nav class="hnav"><a href="{HOME}">🗺️ All UNE stations</a><a href="{HOME}analysis/">📊 Full technical analyses</a></nav>
-    <p class="kicker">UNE Marine Monitoring Network</p>
-    <h1>Saco Bay, explained</h1>
-    <p class="lede">Seven questions about our coast, answered with UNE's buoys, radar and weather stations, plus more than a century of NOAA and USGS records.</p>
-    <div class="toolbar"><span>Units</span><div class="segctl" role="group" aria-label="Units"><button id="u-si" type="button">Metric</button><button id="u-us" type="button">Imperial</button></div>
-      <span>Theme</span><div class="segctl" role="group" aria-label="Theme"><button id="th-light" type="button">Light</button><button id="th-dark" type="button">Dark</button></div></div>
-  </div>
-</header>
+<style>{CSS}
+{theme.CHROME_CSS}
+/* Coastal modern overrides */
+:root,:root[data-theme]{{--f-display:Figtree,system-ui,sans-serif;--f-body:Figtree,system-ui,sans-serif;--bg:#F7F7F2;--ink:#1B2A33;--ink2:#4E5E66;--muted:#5B6B73;
+ --accent:#FF6B57;--sea:#1F6FB2;--ce:#1F6FB2;--bp:#8A6CE0;--wi:#2FB67C;color-scheme:light}}
+h1,h2,h3{{font-weight:800}}
+.wrap{{max-width:1344px;padding-inline:clamp(16px,3.4vw,48px)}}
+footer.site{{margin-top:30px}}
+.qgrid{{margin-top:8px}}
+</style></head><body>
+{theme.header('../', 'explained')}
+{theme.title_block('Saco Bay, explained', 'Seven questions about our coast', 'Answered with UNE\'s buoys, radar and weather stations, plus more than a century of NOAA and USGS records.', 'Saco Bay, explained', kicker_color=theme.LIVE_TEAL)}
 <main class="wrap">
   {ILL_DEFS}
   <nav class="qgrid" aria-label="Questions">{tiles}</nav>
   {''.join(chs)}
-  <section class="more-cta"><div><h2>Want every number?</h2><p>The full technical page has all {_NCARDS} analyses with their methods, assumptions and uncertainty.</p></div><a href="{HOME}analysis/">📊 See the full analyses</a></section>
+  <section class="more-cta"><div><h2>Want every number?</h2><p>The full technical page has all {_NCARDS} analyses with their methods, assumptions and uncertainty.</p></div><a href="{HOME}analysis/">See the full analyses</a></section>
   <footer>Data: UNE stations (updated hourly); NOAA tide gauge 8418150 (Portland, since 1912); NOAA buoy 44007; NOAA Portland Jetport weather; USGS Saco River at Cornish (since 1916); map © OpenStreetMap contributors. Recent NOAA/USGS values are provisional. Not for navigation. Updated {R["_built"]}. <a href="{HOME}">UNE Marine Monitoring Network</a></footer>
 </main>
+{theme.footer()}
 <script>{js}</script>
 </body></html>'''

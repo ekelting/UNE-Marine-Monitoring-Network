@@ -1,0 +1,604 @@
+"""
+theme.py — the "Coastal modern" look shared by every page of the site (Dec 2026 redesign).
+
+One place for the palette, the Figtree font, the cream header with its dark rule, the footer,
+the instrument ring icons, the tab bars and the "Nearby" cards. The station pages (wave, sonde,
+station, radar builders) and the static pages (home, trip check) all use these pieces, so a
+change here changes the whole site.
+"""
+import html
+import json
+import math
+import os
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# ---------------- palette ----------------
+PAPER, INK, INK2, MUTED = '#F7F7F2', '#1B2A33', '#4E5E66', '#5B6B73'
+BAND = '#309C9D'          # "The data" band on station pages (10% darker than #35ADAE)
+DEEP = '#1F5F6E'          # deep teal: "The stations" / "Nearby" bands
+LIVE_TEAL = '#1F7A8C'     # "Saco Bay · Live"
+ACC = {'wave': '#FFC145', 'wq': '#FF6B57', 'wx': '#3BA3E0', 'marsh': '#2FB67C', 'pond': '#2FB67C', 'radar': '#8A6CE0'}
+LABEL = {'wave': '#9F823D', 'wq': '#9F5048', 'wx': '#2E7097', 'marsh': '#277B5D', 'pond': '#277B5D', 'radar': '#5B5097'}
+NAMES = {'wave': 'Wave buoy', 'wq': 'Water-quality buoy', 'wx': 'Weather station', 'marsh': 'Salt marsh station',
+         'pond': 'Pond station', 'radar': 'Wave radar'}
+GOOD, WARN, BAD = '#2FB67C', '#FFC145', '#FF6B57'
+# bright chart blues (no teal), darkest first
+BLUES = ['#1F6FB2', '#3BA3E0', '#7FC4EC', '#B8DDF4']
+
+
+import re as _re
+_EMOJI = _re.compile('[\U0001F000-\U0001FAFF\u2600-\u26FF\u2700-\u27BF\u2B00-\u2BFF\uFE0F\u200D\u2B50\u231A-\u23FF]+ ?')
+
+
+def strip_emoji(t):
+    """The redesign uses no emoji in page text; charts and data are untouched."""
+    return _EMOJI.sub('', t)
+
+
+def mix(a, b, t):
+    """Blend colour a toward b by t (0..1)."""
+    pa = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
+    pb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
+    return '#%02X%02X%02X' % tuple(round(x + (y - x) * t) for x, y in zip(pa, pb))
+
+
+def tint(kind, t=.14):
+    """Very light tint of an instrument colour, for reading tiles."""
+    return mix(PAPER, ACC.get(kind, ACC['wave']), t)
+
+
+# ---------------- what is where ----------------
+# Which instruments share a place (one photo, several ring icons) and which photo each page uses.
+KIND_OF = {'camp-ellis': 'wave', 'biddeford-pool': 'wave', 'ram-island-radar': 'radar', 'wood-island': 'wq',
+           'jordan-point': 'wq', 'ferry-beach': 'wq', 'goose-rocks-beach': 'wq', 'fathom-buoy': 'wq',
+           'ram-island': 'wx', 'une-363-woods': 'wx', 'biddeford-pool-marsh': 'marsh', 'great-pond': 'pond'}
+PHOTO = {'camp-ellis': 'camp-ellis', 'wood-island': 'wood-island', 'jordan-point': 'jordan-point',
+         'ram-island': 'ram-island', 'ram-island-radar': 'ram-island', 'une-363-woods': 'une-363-woods',
+         'biddeford-pool': 'biddeford-pool', 'biddeford-pool-marsh': 'biddeford-pool', 'great-pond': 'biddeford-pool'}
+PHOTO_ALT = {'camp-ellis': 'Spotter wave buoy off Camp Ellis', 'wood-island': 'Wood Island lighthouse and boardwalk',
+             'jordan-point': 'Jordan Point on the Saco River estuary', 'ram-island': 'Ram Island keeper’s house and boardwalk',
+             'une-363-woods': 'Autumn canopy in the 363 Acre Woods', 'biddeford-pool': 'Aerial view of the Biddeford Pool salt marsh'}
+# the reading shown as a pill on each station photo: (latest.json key, label, kind of number)
+PILL = {'camp-ellis': ('hs_m', 'wave height', 'len'), 'biddeford-pool': ('hs_m', 'wave height', 'len'),
+        'wood-island': ('water_temp_c', 'water', 'temp'), 'jordan-point': ('sal_psu', 'salinity', 'psu'),
+        'ferry-beach': ('water_temp_c', 'water', 'temp'), 'goose-rocks-beach': ('water_temp_c', 'water', 'temp'),
+        'fathom-buoy': ('water_temp_c', 'water', 'temp'), 'ram-island': ('wind_ms', 'wind', 'wind'),
+        'une-363-woods': ('air_temp_c', 'air', 'temp'), 'biddeford-pool-marsh': ('water_level_m', 'marsh level', 'len'),
+        'great-pond': ('do_mgl', 'oxygen', 'do'), 'ram-island-radar': ('n_tracks', 'boats seen', 'count')}
+
+
+def buoys():
+    try:
+        return json.load(open(os.path.join(ROOT, 'buoys.json')))
+    except Exception:
+        return []
+
+
+# ---------------- icons ----------------
+def glyph(kind, ink=INK, acc=None):
+    acc = acc or ACC.get(kind, ACC['wave'])
+    if kind == 'wave':
+        return (f'<path d="M3 12.5 L5 18 C6.6 20.2 9 21 12 21 C15 21 17.4 20.2 19 18 L21 12.5Z" fill="{acc}"/>'
+                f'<path d="M3 12.5 L6.6 8.6 H17.4 L21 12.5Z" fill="{acc}"/>'
+                f'<path d="M4.8 12 L7.2 9.4 H10 L9.3 12Z M10.3 12 L10.8 9.4 H13.2 L13.7 12Z M14.7 12 L14 9.4 H16.8 L19.2 12Z" fill="{ink}"/>'
+                f'<path d="M9.8 8.6 C9.8 5.8 14.2 5.8 14.2 8.6Z" fill="#DCEBEC" stroke="{ink}" stroke-width=".7"/>')
+    if kind == 'wq':
+        return (f'<rect x="9.4" y="15.5" width="5.2" height="6" rx="1.2" fill="{ink}"/><ellipse cx="12" cy="13.6" rx="8.6" ry="4.6" fill="{acc}"/>'
+                f'<path d="M5.2 11.8 C6.8 9 9.4 8.2 12 8.2 C14.6 8.2 17.2 9 18.8 11.8 C15 13 9 13 5.2 11.8Z" fill="{ink}"/>')
+    if kind == 'wx':
+        return (f'<path d="M12 4 V21 M12 17 L8 21.5 M12 17 L16 21.5 M5.5 5 H18.5" stroke="{ink}" stroke-width="1.5" stroke-linecap="round" fill="none"/>'
+                f'<path d="M3 3.5 L6 4.6 V5.4 L3 6.5Z" fill="{ink}"/><circle cx="18.5" cy="3.4" r="1.6" fill="{acc}"/>'
+                f'<circle cx="21" cy="3.4" r="1.1" fill="{acc}"/><circle cx="16" cy="3.4" r="1.1" fill="{acc}"/>'
+                f'<path d="M13.6 8.8 H18.6 M13.6 10.4 H18.6 M13.6 12 H18.6" stroke="{acc}" stroke-width="1.2" stroke-linecap="round"/>'
+                f'<rect x="13.4" y="13.6" width="4.4" height="3.6" rx=".6" fill="{acc}"/>')
+    if kind in ('marsh', 'pond'):
+        return (f'<rect x="9.6" y="4" width="2.6" height="17.5" rx=".6" fill="{ink}"/><path d="M2.6 5.6 L9.6 4 V8.6 L2.6 10.2Z" fill="{acc}"/>'
+                f'<rect x="13" y="7" width="5" height="4.2" rx=".7" fill="{acc}"/><rect x="14.6" y="11.2" width="2.2" height="10.3" rx=".5" fill="{ink}"/>'
+                f'<path d="M2 21 l1 -4 l1 4 M4.5 21 l.8 -3 l.8 3 M18.5 21 l1 -4 l1 4" stroke="{acc}" stroke-width="1" fill="none" stroke-linejoin="round"/>')
+    # radar
+    return (f'<rect x="1.5" y="3.6" width="21" height="3" rx="1.5" fill="{acc}"/><rect x="9.4" y="6.6" width="5.2" height="3.4" rx=".7" fill="{ink}"/>'
+            f'<rect x="11.2" y="10" width="1.6" height="9" fill="{ink}"/><path d="M12 11 L6.5 19.5 M12 11 L17.5 19.5" stroke="{ink}" stroke-width=".7"/>'
+            f'<path d="M3.5 21.5 C6 17.8 18 17.8 20.5 21.5Z" fill="{acc}" fill-opacity=".75"/>')
+
+
+def ring(kind, size=40, title=None):
+    t = f'<title>{html.escape(title)}</title>' if title else ''
+    return (f'<svg class="ringic" width="{size}" height="{size}" viewBox="-22 -22 44 44" aria-hidden="{"false" if title else "true"}">{t}'
+            f'<circle r="18" fill="#FFFFFF" stroke="{ACC.get(kind, ACC["wave"])}" stroke-width="4"/>'
+            f'<g transform="translate(-12 -12)">{glyph(kind)}</g></svg>')
+
+
+def type_labels(kinds):
+    return '<span class="sep"> · </span>'.join(f'<span style="color:{LABEL[k]}">{NAMES[k]}</span>' for k in kinds)
+
+
+# ---------------- page chrome ----------------
+FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+         '<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">')
+FAVICON = ('<link rel="icon" href="data:image/svg+xml,' + ('<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'-22 -22 44 44\'>'
+           '<circle r=\'18\' fill=\'%23F7F7F2\' stroke=\'%23309C9D\' stroke-width=\'6\'/></svg>') + '">')
+
+NAV = [('stations', 'Stations', '#stations'), ('trip', 'Trip check', 'trip-check/'),
+       ('explained', 'Saco Bay, explained', 'saco-bay/'), ('analyses', 'Data analyses', 'analysis/')]
+
+
+def header(base='../', active=''):
+    def href(k, h):
+        if k == 'stations':
+            return '#stations' if base == './' else base + '#stations'
+        return base + h
+    links = ''.join(f'<a href="{href(k, h)}"{" aria-current=page" if k == active else ""}>{t}</a>' for k, t, h in NAV)
+    return (f'<header class="site"><a class="brand" href="{base}">UNE Marine Monitoring Network</a>'
+            f'<button class="navbtn" aria-expanded="false" aria-controls="mainnav" onclick="this.setAttribute(\'aria-expanded\',this.getAttribute(\'aria-expanded\')!==\'true\')">Menu</button>'
+            f'<nav id="mainnav" aria-label="Main">{links}</nav></header>')
+
+
+def footer(extra=''):
+    return ('<footer class="site"><div><b>Monitoring network, weather, marsh &amp; pond stations</b><br>'
+            '<a href="mailto:wkochtitzky@une.edu">Dr. Will Kochtitzky</a></div>'
+            '<div><b>The Fathom buoy</b><br><a href="mailto:pthibodeau1@une.edu">Dr. Tricia Thibodeau</a></div>'
+            '<div><b>Website and dashboards</b><br><a href="mailto:ekelting@une.edu">Dr. Emily Kelting</a></div>'
+            f'<div class="fr">University of New England · Biddeford, Maine{("<br>" + extra) if extra else ""}</div></footer>')
+
+
+CSS = r"""
+:root{--paper:#F7F7F2;--ink:#1B2A33;--ink2:#4E5E66;--muted:#5B6B73;--band:#309C9D;--deep:#1F5F6E;
+--bg:#F7F7F2;--card:#FFFFFF;--line:#E1E6E8;--grid:#E4E8E9;--accent:#1F6FB2;--chip:#EEF1EF;--chip2:#B8DDF4;
+--good:#2FB67C;--warnc:#E0A21C;--bad:#FF6B57;--warn:#FFF3D6;--warnline:#FFC145;--sel:#FFF6E3;--hero1:#1F5F6E;--hero2:#309C9D;
+--tint:#F8EFDA;--lab:#9F823D;--acc:#FFC145}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+a{color:inherit}
+a:hover{opacity:.85}
+h1,h2,h3,h4{font-family:Figtree,system-ui,sans-serif}
+img{max-width:100%}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;background:#fff;padding:8px 12px;z-index:99}
+/* header */
+header.site{display:flex;align-items:center;gap:28px;padding:18px clamp(16px,3.4vw,48px);background:var(--paper);color:var(--ink);border-bottom:2px solid var(--ink);position:relative;z-index:20}
+header.site a,footer.site a,.crumb a{color:inherit}
+header.site .brand{font-size:clamp(18px,1.8vw,24px);text-decoration:none;font-weight:500}
+header.site nav{margin-left:auto;display:flex;gap:clamp(14px,1.8vw,26px);font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase}
+header.site nav a{text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
+header.site nav a[aria-current]{border-bottom-color:var(--ink)}
+.navbtn{display:none;margin-left:auto;font:700 14px Figtree,sans-serif;letter-spacing:.08em;text-transform:uppercase;background:none;border:2px solid var(--ink);border-radius:999px;padding:6px 14px;color:var(--ink);cursor:pointer}
+@media (max-width:900px){.navbtn{display:block}header.site nav{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;gap:0;background:var(--paper);border-bottom:2px solid var(--ink);padding:6px 16px 12px}
+ header.site nav a{padding:10px 0;border-bottom:1px solid var(--line)}.navbtn[aria-expanded="true"]+nav{display:flex}}
+/* footer */
+footer.site{display:flex;flex-wrap:wrap;gap:20px 48px;padding:32px clamp(16px,3.4vw,48px);background:var(--paper);color:var(--ink2);font-size:15px;border-top:2px solid var(--ink)}
+footer.site b{color:var(--ink)}footer.site .fr{margin-left:auto}
+footer.site a{color:var(--ink2)}
+.gen{font-size:13px;color:var(--muted)}
+/* layout */
+.pad{padding-left:clamp(16px,3.4vw,48px);padding-right:clamp(16px,3.4vw,48px)}
+.inner{max-width:1344px;margin:0 auto}
+.dots{background-color:var(--paper);background-image:radial-gradient(rgba(27,42,51,.13) 1px,transparent 1.2px);background-size:9px 9px}
+.bandhead{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 20px;border-bottom:3px solid currentColor;padding-bottom:12px;margin-bottom:22px}
+.bandhead h2{margin:0;font-weight:800;font-size:clamp(32px,3.4vw,48px);line-height:1;letter-spacing:-.01em}
+.bandhead .sub{font-size:18px}
+.bandhead .r{margin-left:auto;font-weight:700;display:flex;gap:14px;flex-wrap:wrap}
+.lab{font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase}
+.lab .sep{opacity:.5}
+/* station hero */
+.crumb{font-size:15px;color:var(--muted);margin-bottom:18px}.crumb a{text-decoration:none}
+.shero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:start}
+@media (max-width:900px){.shero{grid-template-columns:1fr;gap:24px}}
+.photo{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:4/3;background:var(--tint)}
+.photo>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.photo .rings{position:absolute;top:14px;left:14px;display:flex;gap:8px}
+.photo.drawing{display:flex;align-items:center;justify-content:center;padding:18px}
+.photo.drawing>img{position:static;width:auto;height:100%;max-height:100%;object-fit:contain;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.shero h1{margin:6px 0 10px;font-weight:800;font-size:clamp(40px,4.6vw,64px);line-height:1;letter-spacing:-.02em}
+.intro{font-size:18px;color:var(--ink2);margin:0}
+.pills{display:flex;gap:10px;margin:18px 0 18px;flex-wrap:wrap;align-items:center}
+.pill{font-weight:700;font-size:15px;padding:6px 14px;border-radius:999px;text-decoration:none;color:var(--ink);background:var(--tint);display:inline-block}
+.pill.live{background:var(--good)}.pill.stale{background:var(--warnline)}.pill.off{background:#D9DEE0}
+.pill.dl{background:transparent;border:2px solid currentColor;padding:4px 12px}
+/* reading tiles */
+.grid{display:grid;gap:14px}
+.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:1200px){.shero .tiles.n3,.shero .tiles.n5,.shero .tiles.n6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{background:var(--tint);border-radius:14px;padding:16px 18px;border:0;min-width:0}
+.tile .t-emoji{display:none}
+.tile .t-value{font-weight:800;font-size:clamp(24px,2.3vw,36px);line-height:1.05;letter-spacing:-.01em;order:-1}
+.tile .t-label{font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--lab);margin-top:8px}
+.tile .t-sub{font-size:14px;color:var(--muted);margin-top:3px}
+.tile{display:flex;flex-direction:column}
+.tile .arrow{display:inline-block;font-size:.8em}
+.tile .info,.tile button.i,.tile .ti{display:none}
+.tiles.season .tile{background:var(--tint)}
+.latest{font-size:15px;color:var(--ink2);margin:14px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{background:var(--chip);border-radius:999px;padding:3px 10px;font-size:13px;color:var(--ink2)}
+.banner{background:var(--warn);border-left:4px solid var(--warnline);border-radius:10px;padding:10px 14px;margin-top:16px;color:var(--ink)}
+/* units control */
+.seggrp{display:inline-flex;align-items:center;gap:8px}
+.seglbl{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.segctl{position:relative;display:inline-flex;background:var(--chip);border-radius:999px;padding:3px}
+.segctl button{position:relative;z-index:1;background:none;border:0;color:var(--ink);font:600 14px Figtree,sans-serif;padding:4px 14px;border-radius:999px;cursor:pointer;opacity:.75}
+.segctl button[aria-pressed="true"]{opacity:1}
+.segctl .knob{position:absolute;z-index:0;top:3px;bottom:3px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .25s,width .25s}
+.themectl{display:none!important}
+/* the data band */
+.databand{background:var(--band);color:#fff;padding-top:56px;padding-bottom:64px}
+.databand .bandhead a{color:#fff}
+.tabbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.tabbar button{cursor:pointer;font:700 16px Figtree,sans-serif;padding:10px 18px;border-radius:999px;border:0;background:rgba(255,255,255,.18);color:#fff}
+.tabbar button[aria-selected="true"]{background:var(--acc,#FFC145);color:var(--ink)}
+.tabbar button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tabset{position:relative}
+.tabpanel{display:block}
+.tabpanel:not(.on){position:absolute;left:0;right:0;top:0;visibility:hidden;height:0;overflow:hidden;pointer-events:none}
+.panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+@media (max-width:900px){.panels{grid-template-columns:1fr}}
+.panel{background:var(--paper);color:var(--ink);border-radius:16px;padding:20px 22px 16px;min-width:0}
+.panel.wide{grid-column:1/-1}
+.panel h3{margin:0;font-weight:800;font-size:22px;line-height:1.2}
+.panel .lede{font-size:15px;color:var(--ink2);margin:4px 0 12px}
+.panel .tile{background:var(--tint)}
+.panel .tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.panel .tile .t-value{font-size:30px}
+.chart{width:100%;min-height:260px}
+.card{background:transparent}
+.says{font-size:16px;line-height:1.5;color:#33434B;background:var(--tint);border-radius:12px;padding:14px 16px}
+.insights{display:grid;gap:10px;grid-template-columns:1fr}
+.insight{display:block;background:var(--tint);border-radius:12px;padding:12px 16px;border:0}
+.insight .i-emoji{display:none}
+.insight h4{margin:0 0 2px;font-size:16px}.insight p{margin:0;font-size:15px;color:#33434B}
+.empty{color:var(--muted);font-size:15px}
+/* tables */
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--ink2);font-weight:700;font-size:13px}
+tr.hidden{display:none}
+.more-btn{margin-top:10px;background:var(--chip);color:var(--ink);border:0;border-radius:999px;padding:6px 14px;cursor:pointer;font:600 14px Figtree,sans-serif}
+/* maps and their tools */
+.maptools{display:flex;gap:6px;flex-wrap:wrap;padding:0 0 10px;align-items:center}
+.maptools .sp{flex:1}
+.seg{background:var(--chip);color:var(--ink);border:0;border-radius:999px;padding:5px 12px;cursor:pointer;font:600 13px Figtree,sans-serif}
+.seg[aria-pressed="true"]{background:var(--ink);color:#fff}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.kv:last-child{border-bottom:0}.kv span{color:var(--ink2)}.kv b{text-align:right}
+.mapcard{display:flex;flex-direction:column}
+.t-sub{color:var(--muted);font-size:13px}
+.tidebox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.tidebox h3{font-size:18px;margin:0 0 6px}
+.tidechart{min-height:250px}.tide-next{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--ink2)}.tide-next b{color:var(--ink)}
+/* about */
+.about{padding-top:56px;padding-bottom:64px}
+.aboutgrid{display:grid;grid-template-columns:320px minmax(0,1fr);gap:44px;align-items:start}
+@media (max-width:900px){.aboutgrid{grid-template-columns:1fr}.aboutgrid .drawcard{max-width:320px}}
+.drawcard{border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.12);background:#fff}
+.drawcard img,.drawcard svg{display:block;width:100%;height:auto}
+.about h2{margin:0 0 16px;font-weight:800;font-size:clamp(32px,3.2vw,44px);line-height:1}
+.about .tabbar button{background:rgba(27,42,51,.08);color:var(--ink)}
+.about .tabbar button[aria-selected="true"]{background:var(--acc,#FFC145)}
+.about .tabpanel{font-size:17px;line-height:1.6;color:#33434B;max-width:820px}
+.about .tabpanel p{margin:0 0 12px}
+.about ul{padding-left:20px;margin:0 0 12px}.about li{margin:6px 0}
+.gloss{display:grid;grid-template-columns:220px minmax(0,1fr);gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.gloss b{color:var(--ink)}.gloss p{margin:0 0 4px;font-size:15.5px}
+@media (max-width:640px){.gloss{grid-template-columns:1fr}}
+.health{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:8px}
+.hl{position:relative;background:var(--tint);border-radius:14px;padding:14px 16px;cursor:default}
+.hl .v{font-weight:800;font-size:30px;color:var(--ink)}
+.hl .st{font-weight:700;font-size:13px;background:#BFEBD6;color:var(--ink);padding:3px 10px;border-radius:999px;margin-left:10px;vertical-align:middle}
+.hl .st.w{background:#FFE3A3}.hl .st.b{background:#FFC9C0}
+.hl .what{font-size:14px;color:var(--ink2);margin-top:2px}
+.hl .what u{text-decoration:underline dotted}
+.hl .hist{display:none;position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:5;background:var(--paper);border-radius:12px;padding:10px 12px;box-shadow:0 10px 26px rgba(0,0,0,.18)}
+.hl:hover .hist,.hl:focus-within .hist,.hl.open .hist{display:block}
+/* nearby / station cards */
+.nearband{background:var(--deep);color:var(--paper);padding-top:56px;padding-bottom:64px}
+.cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;align-items:stretch}
+@media (max-width:900px){.cards3{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}}
+@media (max-width:600px){.cards3{grid-template-columns:1fr}}
+.scard{text-decoration:none;color:var(--ink);display:flex;flex-direction:column;gap:8px;background:var(--paper);padding:10px 10px 16px;border-radius:16px}
+.scard .ph{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:10px;background:var(--tint)}
+.scard .ph>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.scard .ph.drawing{display:flex;align-items:center;justify-content:center}
+.scard .ph.drawing>img{position:static;height:92%;width:auto;border-radius:8px}
+.scard .rings{position:absolute;top:10px;left:10px;display:flex;gap:6px}
+.scard .val{position:absolute;right:10px;bottom:10px;background:var(--paper);color:var(--ink);padding:6px 14px 8px;border-radius:999px;font-weight:800;font-size:24px;line-height:1}
+.scard .val small{font-weight:600;font-size:14px;margin-left:6px;color:var(--ink2)}
+.scard .val:empty{display:none}
+.scard .txt{padding:4px 6px 0;display:flex;flex-direction:column;gap:5px}
+.scard .nm{font-weight:800;font-size:24px;letter-spacing:-.01em;line-height:1.15}
+.scard .dt{font-size:15px;color:var(--ink2)}
+/* carousels on phones */
+.car{position:relative}
+.carnav{display:none;align-items:center;justify-content:center;gap:16px;margin-top:14px}
+.carnav button{width:44px;height:44px;border-radius:50%;border:0;background:var(--paper);color:var(--ink);font:800 22px Figtree,sans-serif;cursor:pointer}
+.carnav button:disabled{opacity:.3;cursor:default}
+.carnav .cd{display:flex;gap:7px}.carnav .cd i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.35}.carnav .cd i.on{opacity:1}
+@media (max-width:600px){.car .cards3,.car .instr{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;scrollbar-width:none}
+ .car .cards3::-webkit-scrollbar,.car .instr::-webkit-scrollbar{display:none}
+ .car .cards3>*,.car .instr>*{flex:0 0 100%;scroll-snap-align:center}
+ .car .carnav{display:flex}}
+details{margin-top:10px}summary{cursor:pointer;font-weight:700}
+code{background:var(--chip);padding:1px 5px;border-radius:5px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;font-size:15px}dt{font-weight:700}dd{margin:0;color:var(--ink2)}
+@media (max-width:560px){dl{grid-template-columns:1fr}}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+"""
+
+# tab bars (data band and "About" both use this) and phone carousels
+JS = r"""
+(function(){
+  function show(set, btn){
+    set.querySelectorAll(':scope > .tabbar button').forEach(b=>b.setAttribute('aria-selected', b===btn));
+    set.querySelectorAll(':scope > .tabpanels > .tabpanel').forEach(p=>p.classList.toggle('on', p.id===btn.getAttribute('aria-controls')));
+    try{ history.replaceState(null,'','#'+btn.dataset.tab); }catch(e){}
+    setTimeout(()=>{ window.dispatchEvent(new Event('resize'));
+      if (window.Plotly) document.querySelectorAll('#'+btn.getAttribute('aria-controls')+' .js-plotly-plot').forEach(el=>{ try{Plotly.Plots.resize(el);}catch(e){} }); }, 30);
+  }
+  document.querySelectorAll('.tabset').forEach(set=>{
+    const btns=[...set.querySelectorAll(':scope > .tabbar button')];
+    btns.forEach((b,i)=>{ b.onclick=()=>show(set,b);
+      b.onkeydown=e=>{ const k=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0; if(k){ e.preventDefault(); const n=btns[(i+k+btns.length)%btns.length]; n.focus(); show(set,n);} }; });
+    const want=location.hash.slice(1), hit=btns.find(b=>b.dataset.tab===want);
+    if (hit) show(set,hit);
+  });
+  document.querySelectorAll('.car').forEach(c=>{
+    const track=c.querySelector('.cards3,.instr'), prev=c.querySelector('.carnav .p'), next=c.querySelector('.carnav .n'), dots=c.querySelector('.carnav .cd');
+    if(!track||!prev) return; const n=track.children.length; dots.innerHTML='<i></i>'.repeat(n);
+    const idx=()=>Math.round(track.scrollLeft/Math.max(1,track.clientWidth));
+    const sync=()=>{ const i=idx(); prev.disabled=i<=0; next.disabled=i>=n-1; [...dots.children].forEach((d,k)=>d.classList.toggle('on',k===i)); };
+    prev.onclick=()=>track.scrollBy({left:-track.clientWidth,behavior:'smooth'}); next.onclick=()=>track.scrollBy({left:track.clientWidth,behavior:'smooth'});
+    track.addEventListener('scroll',()=>requestAnimationFrame(sync)); sync();
+  });
+  document.querySelectorAll('.hl').forEach(h=>{ h.tabIndex=0; h.onclick=()=>h.classList.toggle('open'); });
+})();
+"""
+
+# fills the reading pill on every station card from that station's latest.json
+LIVE_JS = r"""
+(function(){
+  const fin=v=>v!==null&&v!==undefined&&isFinite(v);
+  let si=false; try{ si=(localStorage.getItem('une-units')==='metric'); }catch(e){}
+  const COMP=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+  const fmt={len:v=>si?v.toFixed(2)+' m':(v*3.28084).toFixed(1)+' ft', temp:v=>si?v.toFixed(1)+'°C':(v*9/5+32).toFixed(1)+'°F',
+    psu:v=>v.toFixed(1)+' PSU', do:v=>v.toFixed(1)+' mg/L', count:v=>v.toFixed(0),
+    wind:(v,n)=>(si?v.toFixed(1)+' m/s':(v*2.23694).toFixed(0)+' mph')+(fin(n.wind_dir)?' '+COMP[Math.round(((n.wind_dir%360)+360)%360/22.5)%16]:'')};
+  document.querySelectorAll('[data-live]').forEach(async el=>{
+    const [slug,key,kind,base]=el.dataset.live.split('|');
+    try{ const r=await fetch(base+slug+'/data/latest.json?t='+Math.floor(Date.now()/300000),{cache:'no-store'}); if(!r.ok) return;
+      const d=await r.json(), n=d.now||{}, v=n[key]; if(!fin(v)) return;
+      if (Date.now()-Date.parse(d.last_obs) > 2*864e5) return;
+      el.innerHTML=fmt[kind](v,n)+'<small>'+el.dataset.lbl+'</small>'; }catch(e){}
+  });
+})();
+"""
+
+
+def photo_src(slug, base='../'):
+    p = PHOTO.get(slug)
+    return f'{base}img/{p}.jpg' if p else None
+
+
+def drawing_src(kind, base='../'):
+    k = 'marsh' if kind == 'pond' else kind
+    return f'{base}img/instr-{k}.svg'
+
+
+def kinds_at(slug):
+    """Ring icons to show on a photo: every instrument at that place."""
+    place = {'ram-island': ['wx', 'radar'], 'ram-island-radar': ['wx', 'radar'],
+             'biddeford-pool': ['wave', 'marsh', 'pond'], 'biddeford-pool-marsh': ['wave', 'marsh', 'pond'], 'great-pond': ['wave', 'marsh', 'pond']}
+    return place.get(slug, [KIND_OF.get(slug, 'wave')])
+
+
+def station_card(b, base='../', detail=''):
+    """One 'Nearby' / 'The stations' card for a buoys.json entry, with a live reading pill."""
+    slug, name = b['slug'], b['name']
+    kind = KIND_OF.get(slug, 'wave')
+    src = photo_src(slug, base)
+    rings = ''.join(ring(k, 40, NAMES[k]) for k in kinds_at(slug))
+    if src:
+        ph = f'<div class="ph"><img src="{src}" alt="{html.escape(PHOTO_ALT.get(PHOTO[slug], name))}"><div class="rings">{rings}</div>'
+    else:
+        ph = (f'<div class="ph drawing" style="background:{tint(kind, .22)}"><img src="{drawing_src(kind, base)}" alt="Drawing of a {NAMES[kind].lower()}">'
+              f'<div class="rings">{rings}</div>')
+    key, lbl, kk = PILL.get(slug, ('water_temp_c', 'water', 'temp'))
+    ph += f'<div class="val" data-live="{slug}|{key}|{kk}|{base}" data-lbl="{lbl}"></div></div>'
+    nm = name.replace(' Radar', '') if slug == 'ram-island-radar' else name
+    ks = kinds_at(slug)
+    labs = type_labels(ks) if len(ks) < 3 else (f'<span style="color:{LABEL["wave"]}">Wave buoy</span><span class="sep"> · </span>'
+                                                 f'<span style="color:{LABEL["marsh"]}">Salt marsh + pond station</span>')
+    return (f'<a class="scard" href="{base}{slug}/">{ph}<div class="txt"><div class="lab">{labs}</div>'
+            f'<div class="nm">{html.escape(nm)}</div><div class="dt">{html.escape(detail or b.get("detail", "") or "Open the page →")}</div></div></a>')
+
+
+DETAIL = {'camp-ellis': 'Spotter wave buoy · Saco Bay', 'biddeford-pool': 'Spotter wave buoy off the Pool',
+          'ram-island-radar': 'X-band radar watching the sea surface', 'wood-island': 'BlueSonde · mouth of Saco Bay',
+          'jordan-point': 'BlueSonde · Saco River estuary', 'ferry-beach': 'BlueSonde · northern Saco Bay',
+          'goose-rocks-beach': 'BlueSonde · Goose Rocks Beach', 'fathom-buoy': 'Water sensors + fish-tag receiver',
+          'ram-island': 'Wind, rain and sunlight on the island', 'une-363-woods': 'Weather and soil in the woods',
+          'biddeford-pool-marsh': 'Water level in the salt marsh', 'great-pond': 'Water level and oxygen in Great Pond'}
+
+
+def nearby(slug, base='../', n=3):
+    bs = buoys()
+    me = next((b for b in bs if b['slug'] == slug), None)
+    if not me:
+        return ''
+    k = math.cos(math.radians(me['lat']))
+    same = set(s for s in [slug] + ({'ram-island': ['ram-island-radar'], 'ram-island-radar': ['ram-island'],
+                                      'biddeford-pool-marsh': ['great-pond'], 'great-pond': ['biddeford-pool-marsh']}.get(slug, [])))
+    PLACE = {'ram-island-radar': 'ram-island', 'biddeford-pool-marsh': 'biddeford-pool', 'great-pond': 'biddeford-pool'}
+    mine = PLACE.get(slug, slug)
+    cand = sorted((b for b in bs if b['slug'] not in same and PLACE.get(b['slug'], b['slug']) != mine),
+                  key=lambda b: (b['lat'] - me['lat']) ** 2 + ((b['lon'] - me['lon']) * k) ** 2)
+    others, seen = [], set()
+    for b in cand:
+        pl = PLACE.get(b['slug'], b['slug'])
+        if pl in seen:
+            continue
+        seen.add(pl)
+        b = next((x for x in bs if x['slug'] == pl), b)      # show the place's main station
+        others.append(b)
+        if len(others) == n:
+            break
+    cards = ''.join(station_card(b, base, DETAIL.get(b['slug'], '')) for b in others)
+    return (f'<section class="nearband pad"><div class="inner"><div class="bandhead"><h2>Nearby</h2><span class="sub" style="color:#B9C7CE">Other instruments close to this one</span>'
+            f'<span class="r"><a href="{base}#stations">All stations →</a></span></div>'
+            f'<div class="car"><div class="cards3">{cards}</div><div class="carnav"><button class="p" aria-label="Previous">‹</button><span class="cd"></span><button class="n" aria-label="Next">›</button></div></div></div></section>')
+
+
+def tabs(group, items, cls=''):
+    """items = [(slug, label, html)] → a tab bar plus panels; first is open. Tab slugs show in the address bar."""
+    bar = ''.join(f'<button role="tab" id="t-{group}-{s}" data-tab="{s}" aria-controls="p-{group}-{s}" aria-selected="{"true" if i == 0 else "false"}">{lbl}</button>'
+                  for i, (s, lbl, _) in enumerate(items))
+    pan = ''.join(f'<div class="tabpanel{" on" if i == 0 else ""}" id="p-{group}-{s}" role="tabpanel" aria-labelledby="t-{group}-{s}">{h}</div>'
+                  for i, (s, lbl, h) in enumerate(items))
+    return f'<div class="tabset {cls}"><div class="tabbar" role="tablist">{bar}</div><div class="tabpanels">{pan}</div></div>'
+
+
+def panel(title, lede, body, wide=False, extra_cls=''):
+    l = f'<p class="lede">{lede}</p>' if lede else ''
+    return f'<div class="panel{" wide" if wide else ""} {extra_cls}"><h3>{title}</h3>{l}{body}</div>'
+
+
+def glossary(keys, here=None):
+    """'What the numbers mean' as plain rows (term · what it is, why it matters, how to read it)."""
+    import explain
+    here = here or {}
+    out, seen = [], set()
+    for k in keys:
+        if k not in explain.E or k in seen:
+            continue
+        seen.add(k)
+        _, name, what, why, read = explain.E[k]
+        h = f'<p><b>Here:</b> {html.escape(here[k])}</p>' if here.get(k) else ''
+        out.append(f'<div class="gloss" id="ex-{k}"><b>{html.escape(name)}</b><div><p>{html.escape(what)}</p><p>{html.escape(why)}</p>'
+                   f'<p><i>Reading it:</i> {html.escape(read)}</p>{h}</div></div>')
+    return ''.join(out)
+
+
+def about(kind, how_html, gloss_html, data_html, title='About this buoy'):
+    k = 'marsh' if kind == 'pond' else kind
+    return (f'<section class="about dots pad" id="about-this"><div class="inner aboutgrid">'
+            f'<div class="drawcard"><img src="../img/instr-{k}.svg" alt="Labelled drawing of a {NAMES[kind].lower()}" width="320" height="457"></div>'
+            f'<div><h2>{title}</h2>' + tabs('about', [('how-it-works', 'How it works', how_html),
+                                                     ('glossary', 'What the numbers mean', gloss_html),
+                                                     ('about-the-data', 'About the data', data_html)]) +
+            '</div></div></section>')
+
+
+CREDITS = ('<p><b>Questions:</b> Dr. Will Kochtitzky (monitoring network) · Dr. Emily Kelting (website + analysis).</p>')
+
+
+def hero(slug, kind, name, sub_label, intro, pills, tiles_html, n_tiles, extra='', base='../'):
+    src = photo_src(slug, base)
+    rings = ''.join(ring(k, 52, NAMES[k]) for k in kinds_at(slug))
+    if src:
+        ph = f'<div class="photo"><img src="{src}" alt="{html.escape(PHOTO_ALT.get(PHOTO[slug], name))}"><div class="rings">{rings}</div></div>'
+    else:
+        ph = (f'<div class="photo drawing" style="background:{tint(kind, .22)}"><img src="{drawing_src(kind, base)}" alt="Labelled drawing of a {NAMES[kind].lower()}">'
+              f'</div>')
+    return (f'<section class="pad" style="padding-top:36px;padding-bottom:56px"><div class="inner">'
+            f'<div class="crumb"><a href="{base}#stations">Stations</a> › {html.escape(name)}</div>'
+            f'<div class="shero">{ph}<div><div class="lab" style="color:{LABEL[kind]}">{sub_label}</div>'
+            f'<h1>{html.escape(name)}</h1><p class="intro">{intro}</p><div class="pills">{pills}</div>'
+            f'<div class="grid tiles n{n_tiles}">{tiles_html}</div>{extra}</div></div></div></section>')
+
+
+def units_ctl(si_id, us_id, si_label='Metric', us_label='Imperial'):
+    return (f'<div class="seggrp"><span class="seglbl">Units</span><div class="segctl" role="group" aria-label="Units"><span class="knob"></span>'
+            f'<button id="{si_id}" aria-pressed="false">{si_label}</button><button id="{us_id}" aria-pressed="true">{us_label}</button></div></div>'
+            '<span class="themectl" hidden><button id="th-light" aria-pressed="true"></button><button id="th-dark" aria-pressed="false"></button></span>')
+
+
+def live_pill(last_time, stale, fmt='%b %d, %I:%M %p'):
+    try:
+        t = last_time.strftime(fmt).replace(' 0', ' ')
+    except Exception:
+        t = str(last_time)
+    return (f'<span class="pill stale">Last reading {t}</span>' if stale else f'<span class="pill live">Live · updated {t}</span>')
+
+
+def spark(values, labels=None, color='#1F6FB2', unit='', w=300, h=90, lo=None, hi=None, note=''):
+    """A small history chart (inline SVG) for the 'hover for history' health tiles. values: list of numbers/None."""
+    vs = [v for v in values if v is not None and v == v]
+    if len(vs) < 2:
+        return '<div class="t-sub">No history yet.</div>'
+    a = min(vs) if lo is None else lo
+    b = max(vs) if hi is None else hi
+    if b - a < 1e-9:
+        b = a + 1
+    pad = (b - a) * .12
+    a, b = a - pad, b + pad
+    n = len(values)
+    pts, segs = [], []
+    for i, v in enumerate(values):
+        if v is None or v != v:
+            if pts:
+                segs.append(pts)
+            pts = []
+            continue
+        pts.append(f'{i * (w - 8) / max(1, n - 1) + 4:.1f},{(h - 18) - (v - a) / (b - a) * (h - 26):.1f}')
+    if pts:
+        segs.append(pts)
+    lines = ''.join(f'<polyline points="{" ".join(p)}" fill="none" stroke="{color}" stroke-width="2" stroke-linejoin="round"/>' for p in segs)
+    l0 = html.escape(labels[0]) if labels else ''
+    l1 = html.escape(labels[-1]) if labels else ''
+    return (f'<svg viewBox="0 0 {w} {h}" width="100%" role="img" aria-label="History">'
+            f'<line x1="4" x2="{w - 4}" y1="{h - 18}" y2="{h - 18}" stroke="#E1E6E8"/>{lines}'
+            f'<text x="4" y="{h - 4}" font-size="11" fill="#5B6B73" font-family="Figtree,sans-serif">{l0}</text>'
+            f'<text x="{w - 4}" y="{h - 4}" font-size="11" fill="#5B6B73" text-anchor="end" font-family="Figtree,sans-serif">{l1}</text>'
+            f'<text x="4" y="11" font-size="11" fill="#5B6B73" font-family="Figtree,sans-serif">{max(vs):.4g}{unit} max · {min(vs):.4g}{unit} min</text></svg>'
+            + (f'<div class="t-sub">{note}</div>' if note else ''))
+
+
+def health_tile(value_txt, status, status_cls, what, hist_svg):
+    st = f'<span class="st {status_cls}">{html.escape(status)}</span>' if status else ''
+    return (f'<div class="hl"><div><span class="v">{value_txt}</span>{st}</div>'
+            f'<div class="what">{what} · <u>hover for history</u></div><div class="hist">{hist_svg}</div></div>')
+
+
+def head(title, desc=''):
+    d = f'<meta name="description" content="{html.escape(desc)}">' if desc else ''
+    return (f'<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title>{d}'
+            f'{FONTS}{FAVICON}<meta name="theme-color" content="#F7F7F2">')
+
+
+# Plotly: Figtree everywhere, light grid
+PLOTLY_FONT = 'Figtree,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif'
+FORCE_LIGHT = "<script>try{localStorage.removeItem('buoy-theme');}catch(e){};document.documentElement.dataset.theme='light';</script>"
+
+
+def restyle_script(js):
+    """Small tweaks to a page's existing chart script: the Figtree font."""
+    return (js.replace("family:'system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif'", f"family:'{PLOTLY_FONT}'")
+              .replace('family:"system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif"', f"family:'{PLOTLY_FONT}'"))
+
+
+def write_static(out_dir):
+    """theme.css + theme.js for the static pages (home, trip check)."""
+    open(os.path.join(out_dir, 'theme.css'), 'w').write(CSS)
+    open(os.path.join(out_dir, 'theme.js'), 'w').write(JS + LIVE_JS)
+
+
+def insight_list(cards_html, show=3):
+    """'What the data says': the first few findings, the rest behind a 'more' toggle."""
+    import re as r
+    items = r.findall(r'<div class="card insight">.*?</div></div>', cards_html, flags=r.S)
+    if len(items) <= show:
+        return f'<div class="insights">{cards_html}</div>'
+    return (f'<div class="insights">{"".join(items[:show])}</div>'
+            f'<details><summary>{len(items) - show} more findings</summary><div class="insights" style="margin-top:10px">{"".join(items[show:])}</div></details>')
+
+
+# just the shared chrome (palette, font, header, footer, units switch) for pages that keep their own layout
+CHROME_CSS = CSS[:CSS.index('/* station hero */')] + CSS[CSS.index('/* units control */'):CSS.index('/* the data band */')]
+
+
+def title_block(kicker, title, lede, crumb, units=True, kicker_color=LABEL['wave'], base='../'):
+    """Cream title section used by the trip check, Saco Bay explained and Data analyses pages."""
+    u = f'<div style="margin-top:16px">{units_ctl("u-si", "u-us")}</div>' if units else ''
+    return (f'<section class="pad" style="padding-top:36px;padding-bottom:28px;background:var(--paper)"><div class="inner">'
+            f'<div class="crumb"><a href="{base}">Home</a> › {html.escape(crumb)}</div>'
+            f'<div class="lab" style="color:{kicker_color}">{kicker}</div>'
+            f'<h1 style="margin:6px 0 10px;font-weight:800;font-size:clamp(40px,4.6vw,64px);line-height:1;letter-spacing:-.02em;color:var(--ink)">{title}</h1>'
+            f'<p style="font-size:18px;color:var(--ink2);max-width:820px;margin:0">{lede}</p>{u}</div></section>')

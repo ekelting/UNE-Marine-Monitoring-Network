@@ -1,6 +1,6 @@
 """
 build_all.py — builds the whole website into site/:
-  site/index.html              the network overview (web/index.html, reads each buoy's data/latest.json live)
+  site/index.html              the network home page (web/home.py; reads each buoy's data/latest.json live)
   site/<slug>/index.html       each buoy's full dashboard, plus its spreadsheet and CSV downloads
 One buoy failing to build never stops the others.     Usage:  python tools/build_all.py [--out site] [--only slug]
 """
@@ -75,7 +75,14 @@ def main():
         r = subprocess.run([sys.executable, os.path.join(ROOT, 'analysis', 'build.py'), '--site', a.out])
         if r.returncode:
             print('::warning::the Analysis page failed to build; its previous version is not updated this hour')
-    shutil.copy(os.path.join(ROOT, 'web', 'index.html'), os.path.join(a.out, 'index.html'))
+    # Coastal modern theme: photos, instrument drawings, shared CSS/JS for the static pages
+    shutil.copytree(os.path.join(ROOT, 'web', 'img'), os.path.join(a.out, 'img'), dirs_exist_ok=True)
+    sys.path.insert(0, os.path.join(ROOT, 'shared'))
+    import theme
+    theme.write_static(a.out)
+    sys.path.insert(0, os.path.join(ROOT, 'web'))
+    import home                                  # the network home page (live numbers load in the browser)
+    home.build(a.out)
     for f in ('basemaps.js', 'tripcheck.js', 'river.json', 'bands.json'):                     # the "On the water today" panel and the trip-check page
         shutil.copy(os.path.join(ROOT, 'web', f), os.path.join(a.out, f))
     os.makedirs(os.path.join(a.out, 'trip-check'), exist_ok=True)

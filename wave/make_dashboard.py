@@ -15,11 +15,13 @@ _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 
 import mapjs  # noqa: E402
 import chartfit  # noqa: E402
 import explain  # noqa: E402
+import theme  # noqa: E402
 
 # palette (validated reference palette from the dataviz method)
+# Coastal modern chart colours: bright blues (no teal), the page's sun yellow and coral for accents
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
-    '#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#4a3aa7', '#e34948')
-SEQ = ['#cde2fb', '#9ec5f4', '#6da7ec', '#3987e5', '#256abf', '#184f95', '#0d366b']
+    '#1F6FB2', '#FF6B57', '#3BA3E0', '#E0A21C', '#e87ba4', '#2FB67C', '#8A6CE0', '#e34948')
+SEQ = ['#E3F1FB', '#B8DDF4', '#7FC4EC', '#3BA3E0', '#1F88CC', '#1F6FB2', '#174F80']
 
 VIBES = bc.VIBES
 
@@ -211,8 +213,8 @@ def build_figs(S, bd):
         sp.index = pd.DatetimeIndex(sp.index)
         f = np.array(sp.columns, float)
         keep = (f >= 0.04) & (f <= 0.5)
-        seasons = {'❄️ Winter (Dec–Feb)': [12, 1, 2], '🌱 Spring (Mar–May)': [3, 4, 5],
-                   '☀️ Summer (Jun–Aug)': [6, 7, 8], '🍂 Fall (Sep–Nov)': [9, 10, 11]}
+        seasons = {'Winter (Dec–Feb)': [12, 1, 2], 'Spring (Mar–May)': [3, 4, 5],
+                   'Summer (Jun–Aug)': [6, 7, 8], 'Fall (Sep–Nov)': [9, 10, 11]}
         cols = [BLUE, AQUA, ORANGE, YELLOW]
         tr = []
         for (name, ms), c in zip(seasons.items(), cols):
@@ -242,7 +244,7 @@ def build_figs(S, bd):
     return figs
 
 
-CAT = [BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED]
+CAT = [BLUE, AQUA, '#174F80', '#7FC4EC', ORANGE, GREEN, VIOLET, RED]
 
 
 def build_sensor_figs(SS):
@@ -252,8 +254,9 @@ def build_sensor_figs(SS):
     if not SS or not SS.get('has'):
         block = ('<div class="card"><p style="margin:0">🔌 No Smart Mooring sensor data has arrived yet. Once Sofar reports '
                  'subsurface temperature, dissolved oxygen or current readings for this buoy, charts appear here automatically.</p></div>')
-        return {}, block, []
+        return {}, block, [], {}
     figs, parts, tiles = {}, [], []
+    gparts = {}
     H = SS['hourly'].copy()
     H = bc.naive(H)
     x = _ts(H.index)
@@ -301,8 +304,15 @@ def build_sensor_figs(SS):
                                   xaxis=dict(type='date'), margin=dict(l=60, r=20, t=80, b=40),
                                   legend=dict(orientation='h', y=1.02, yanchor='bottom', x=1, xanchor='right'),
                                   height=380, showlegend=True))
-        parts.append(f'<div><h3>{emoji} {esc(name)}</h3><div class="card"><div id="{fid}" class="chart"></div>'
-                     '<p class="t-sub" style="margin:6px 0 0">Daily averages — click “hourly” in the legend for full detail.</p></div></div>')
+        LEDE = {'temp': 'Each line is a different depth on the mooring line. When the lines come together, the water has mixed from top to bottom.',
+                'do_conc': 'Oxygen that fish, crabs and clams breathe. Dashed lines: 5 mg/L (stressful for many species) and 2 mg/L (hypoxia).',
+                'do_sat': '100% means the water holds as much oxygen as it naturally can at its temperature and saltiness.',
+                'cur_speed': 'How fast the water moves past the sensors.'}
+        title = {'temp': 'Temperature at depth', 'do_conc': 'Dissolved oxygen', 'do_sat': 'Oxygen saturation',
+                 'cur_speed': 'Current speed'}.get(g, name[:1].upper() + name[1:])
+        gparts.setdefault(g, []).append(theme.panel(esc(title), LEDE.get(g, 'Daily averages from the Smart Mooring sensors.'),
+            f'<div id="{fid}" class="chart"></div><p class="t-sub" style="margin:6px 0 0">Daily averages. Click “hourly” in the legend for full detail.</p>'))
+        parts.append(gparts[g][-1])
         s0 = ser[0]
         if g == 'temp':
             tiles.append(('🌡️', f'Water temp ({s0["pos_txt"]})', f'{s0["latest"]:.1f} °C', f'{s0["latest"] * 9 / 5 + 32:.0f} °F'))
@@ -333,25 +343,27 @@ def build_sensor_figs(SS):
                 polar=dict(domain=dict(x=[0, 0.62]), angularaxis=dict(direction='clockwise', rotation=90),
                            radialaxis=dict(ticksuffix='%', angle=90)),
                 legend=dict(title=dict(text='Current speed'), x=0.72, y=0.5, yanchor='middle'), height=380))
-            parts.append('<div><h3>🧭 Which way the water flows</h3><div class="card"><div id="sens_rose" class="chart"></div>'
-                         '<p class="t-sub" style="margin:6px 0 0">Distance from the centre = % of hours. Direction as reported by the current sensor '
-                         '(most current meters report the direction the water flows <i>toward</i>).</p></div></div>')
+            gparts.setdefault('cur_speed', []).append(theme.panel('Current direction', 'Which way the water flows. Distance from the centre = % of hours.',
+                '<div id="sens_rose" class="chart"></div><p class="t-sub" style="margin:6px 0 0">Direction as reported by the current sensor '
+                '(most current meters report the direction the water flows <i>toward</i>).</p>'))
+            parts.append(gparts['cur_speed'][-1])
     rng = f"{bc.local(pd.DatetimeIndex([SS['first']]))[0]:%b %d, %Y} → {bc.local(pd.DatetimeIndex([SS['last']]))[0]:%b %d, %Y}"
     table = ''.join(f"<tr><td>{s['emoji']} {esc(s['name'])}</td><td>{esc(s['pos_txt'])}</td><td>{esc(s['units'])}</td>"
                     f"<td>{s['latest']:.2f}</td><td>{s['mean']:.2f}</td><td>{s['min']:.2f}</td><td>{s['max']:.2f}</td>"
                     f"<td>{s['n']:,}</td><td>{s['removed']:,}</td><td><small>{esc(s['dtype'])}</small></td></tr>" for s in SS['series'])
-    block = (f'<p class="lede">{SS["raw_n"]:,} sensor readings, {rng}. Hourly averages shown.</p>'
-             f'<div class="grid two">{"".join(parts)}</div>'
-             '<details><summary>📋 Every sensor channel</summary><div class="tablewrap"><table><thead><tr><th>Measures</th>'
+    block = (f'<p class="lede">{SS["raw_n"]:,} sensor readings, {rng}. Hourly averages behind the charts.</p>'
+             '<div class="tablewrap"><table><thead><tr><th>Measures</th>'
              '<th>Position</th><th>Units</th><th>Latest</th><th>Average</th><th>Min</th><th>Max</th><th>Readings</th><th>Outliers removed</th>'
-             f'<th>Sofar name</th></tr></thead><tbody>{table}</tbody></table></div></details>')
-    return figs, block, tiles
+             f'<th>Sofar name</th></tr></thead><tbody>{table}</tbody></table></div>')
+    return figs, block, tiles, gparts
 
 
 def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=None, downloads=None, notice='', tides=None):
     st, ev, lt = S['stats'], S['storms'], S['stats']['latest']
     figs = build_figs(S, bd)
-    sfigs, sensor_block, stiles = build_sensor_figs(SS)
+    sfigs, sensor_block, stiles, gparts = build_sensor_figs(SS)
+    for _k in ('timeline', 'monthly', 'energy'):      # charts dropped in the redesign
+        figs.pop(_k, None)
     figs.update(sfigs)
     e, vname, vdesc = vibe(lt['hs'])
     now = pd.Timestamp.now(tz=bc.LOCAL_TZ)
@@ -392,7 +404,7 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
                     for em, h, t in bc.insights(S) + (__import__('sensors').insights(SS, S) if SS else []))
     if len(ev):
         top = ev.sort_values('peak_hs', ascending=False).reset_index(drop=True)
-        medals = ['🥇', '🥈', '🥉']
+        medals = ['1', '2', '3']
         srows = ''.join(
             f'<tr{MORE_ROW if i >= 10 else ""}><td>{medals[i] if i < 3 else i + 1}</td><td>{r.start:%b %d, %Y}</td><td>{r.hours:.0f} h</td>'
             f'<td><b class="len" data-m="{r.peak_hs}">{bc.ft(r.peak_hs):.1f} ft</b></td>'
@@ -483,10 +495,109 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     else:
         plotly_tag = f'<script>{plotly_js}</script>'
 
+
+    # ---------------- Coastal modern page body ----------------
+    T_WH = tile(e, 'Wave height', f'{bc.ft(lt["hs"]):.1f} ft', 'typical size of the bigger waves', lt['hs'])
+    T_TP = tile('', 'Wave period', f'{lt["tp"]:.0f} s' if np.isfinite(lt['tp']) else '—',
+                'time between wave crests' + (' · long swell' if np.isfinite(lt['tp']) and lt['tp'] >= 10 else ''))
+    T_DIR = (tile('', 'Waves from', f'{lt["dir"]}', f'{lt["dm"]:.0f}° · heading toward {bc.compass((lt["dm"] + 180) % 360)}')
+             if np.isfinite(lt['dm']) else tile('', 'Waves from', '—'))
+    hero_tiles = [T_WH, T_TP, T_DIR]
+    temp_t = [t for t in stiles if t[1].startswith('Water temp')]
+    if temp_t:
+        _, lab, v, sub = temp_t[0]
+        try:
+            c = float(str(v).split()[0])
+            hero_tiles.append(tile('', 'Water temperature', f'{c * 9 / 5 + 32:.0f}°F', f'{c:.1f} °C · {esc(lab.split("(")[-1].rstrip(")"))}'))
+        except Exception:
+            hero_tiles.append(tile('', lab, v, sub))
+    if np.isfinite(lt.get('wspd', np.nan)):
+        hero_tiles.append(tile('', 'Wind (estimated)', f'{lt["wspd"] * 2.23694:.0f} mph', f'from the {bc.compass(lt["wdir"])} · {lt["wspd"]:.1f} m/s'))
+    if np.isfinite(lt['pres']):
+        hero_tiles.append(tile('', 'Air pressure', f'{lt["pres"]:.0f} hPa', f'{parrow.split(" ", 1)[-1]} over 3 h'))
+    pills = theme.live_pill(lt['time'], stale)
+    pills += f'<a class="pill" href="{html.escape(live)}">Live source: Sofar Spotter page ↗</a>'
+    hero_extra = (f'<p class="latest">Latest reading: <b>{lt["time"]:%A, %b %d %Y at %I:%M %p}</b>.</p>'
+                  f'<div style="margin-top:14px">{theme.units_ctl("u-m", "u-ft")}</div>{stale_banner}')
+    intro = esc(bc.CFG.get('intro') or f'A Sofar Spotter wave buoy off {st["site"]}. It measures the waves every half hour'
+                + (', and sensors on its mooring line measure the water below.' if SS and SS.get('has') else '.'))
+    HERO = theme.hero(_os.path.basename(_os.path.normpath(_os.environ.get('BUOY_DIR', ''))) or 'camp-ellis',
+                      'wave', bc.SITE_SHORT, 'Wave buoy · Sofar Spotter', intro, pills, ''.join(hero_tiles), len(hero_tiles), hero_extra)
+    where_map = ('<div class="maptools"><button class="seg" data-map="street" aria-pressed="true">Map</button>'
+                 '<button class="seg" data-map="satellite" aria-pressed="false">Satellite</button>'
+                 '<button class="seg" data-map="chart" aria-pressed="false">Nautical chart</button></div>'
+                 f'<div id="map" style="height:380px;border-radius:12px;overflow:hidden"></div>{mapjs.LEGEND}'
+                 f'<div style="margin-top:10px">{where}</div>')
+    ov = (theme.panel('The season so far', 'Big-picture numbers since the buoy went in the water.',
+                      f'<div class="grid tiles season">{season_tiles}</div>'
+                      f'<h3 style="font-size:18px;margin:18px 0 8px">What the data says</h3>' + theme.insight_list(cards)
+                      + '<p class="t-sub" style="margin:8px 0 0">Written automatically from the numbers; it changes as new data arrives.</p>')
+          + theme.panel('Where is the buoy?', f'{esc(bc.SITE_SHORT)} is the ring; the blue line is where it drifted around its anchor over the last week. Dots are the other instruments, in their colours.', where_map))
+    ww = (theme.panel('The wave calendar', 'Each square is one day. Darker = bigger waves. Blank = no data.', '<div id="calendar" class="chart"></div>', wide=True)
+          + theme.panel('Where the waves come from', 'Each wedge shows how often waves arrive from that direction. Distance from the centre = % of all readings.',
+                        '<div id="rose" class="chart"></div>')
+          + theme.panel('Storms leave a fingerprint', 'When air pressure (top) drops, the wind (middle) picks up and the waves (bottom) jump: a storm passing. Wind is estimated by the buoy from the waves.',
+                        '<div id="pressure" class="chart"></div>'))
+    tabs = [('overview', 'overview', f'<div class="panels">{ov}</div>'), ('waves-weather', 'waves + weather', f'<div class="panels">{ww}</div>')]
+    wc = ''.join(gparts.get('temp', []) + gparts.get('cur_speed', []) + gparts.get('other', []))
+    if wc:
+        tabs.append(('water-column', 'water column', f'<div class="panels">{wc}</div>'))
+    ox = ''.join(gparts.get('do_conc', []) + gparts.get('do_sat', []))
+    if ox:
+        ox += theme.panel('What to look for', '', '<div class="says">Oxygen is usually highest in cold, well-mixed water and lowest in late summer, '
+                          'when the water is warm and still. A sudden drop near the bottom can mean the water has stopped mixing. Readings above '
+                          '5 mg/L are healthy; 2–5 mg/L is stressful for many species; below 2 mg/L is hypoxic.</div>')
+        tabs.append(('oxygen-life', 'oxygen + life', f'<div class="panels">{ox}</div>'))
+    dd = ''
+    if 'spectrum' in figs:
+        dd += theme.panel("The ocean's playlist", 'Which wave rhythms carry the most energy each season. Peaks on the right = long, powerful swell from far away.',
+                          '<div id="spectrum" class="chart"></div>')
+    dd += theme.panel('Storm leaderboard', storm_lede,
+                      '<div class="tablewrap"><table><thead><tr><th>Rank</th><th>Started</th><th>Lasted</th><th>Peak waves</th><th>Period</th><th>From</th>'
+                      f'<th>Lowest pressure (hPa)</th><th>Energy (kWh/m)</th></tr></thead><tbody>{srows}</tbody></table></div>{storm_btn}', wide='spectrum' not in figs)
+    if SS and SS.get('has'):
+        dd += theme.panel('Every sensor channel', 'Every measurement the Smart Mooring sends, with simple statistics.', sensor_block, wide=True)
+    tabs.append(('deeper-dive', 'deeper dive', f'<div class="panels">{dd}</div>'))
+    dl_links = ''.join(f'<a href="{esc(href)}" download>{esc(lbl)} ↓</a>' for lbl, href in (downloads or []))
+    first_day = pd.Timestamp(bc.CFG.get('deployed_utc', st['first'])).tz_convert(bc.LOCAL_TZ)
+    DATA = (f'<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
+            f'<span class="sub">Every reading since the buoy went in the water on {first_day:%B %-d, %Y}</span><span class="r">{dl_links}</span></div>'
+            + theme.tabs('data', tabs) + '</div></section>')
+    # buoy health: two current readings, history on hover
+    Mh = bd.met[['humid', 'batt']].resample('1D').mean()
+    Mh = Mh.loc[Mh.index[-1] - pd.Timedelta(days=120):] if len(Mh) else Mh
+    labs = [Mh.index[0].strftime('%b %-d'), Mh.index[-1].strftime('%b %-d')] if len(Mh) else None
+    b_ = lt['batt']
+    h_ = bd.met['humid'].dropna()
+    h_ = float(h_.iloc[-1]) if len(h_) else float('nan')
+    health = '<div class="health">'
+    health += theme.health_tile(f'{b_:.2f} V' if np.isfinite(b_) else '—',
+                                ('Good' if b_ >= 3.8 else 'Mid' if b_ >= 3.6 else 'Low') if np.isfinite(b_) else '',
+                                '' if (np.isfinite(b_) and b_ >= 3.8) else 'w' if (np.isfinite(b_) and b_ >= 3.6) else 'b', 'Battery',
+                                theme.spark([None if pd.isna(v) else float(v) for v in Mh['batt']] if len(Mh) else [], labs, '#2FB67C', ' V'))
+    health += theme.health_tile(f'{h_:.0f}%' if np.isfinite(h_) else '—',
+                                ('Dry' if h_ < 50 else 'Damp' if h_ < 70 else 'Wet') if np.isfinite(h_) else '',
+                                '' if (np.isfinite(h_) and h_ < 50) else 'w' if (np.isfinite(h_) and h_ < 70) else 'b', 'Humidity inside the hull',
+                                theme.spark([None if pd.isna(v) else float(v) for v in Mh['humid']] if len(Mh) else [], labs, '#3BA3E0', '%'))
+    health += ('</div><p class="t-sub" style="font-size:14px;margin-top:8px">Battery should stay above 3.7 V. Humidity creeping upward can mean '
+               f'moisture is getting in.{health_note}</p>')
+    how = ('<p>The Spotter is a small solar-powered float, about the width of a beach ball. As waves lift and drop it, its GPS tracks '
+           'the movement many times a second. From that motion it works out how big the waves are, how often they come, and which way they travel.</p>'
+           + ('<p>A cable below it, the Smart Mooring, holds it in place and carries sensors at different depths. ' if SS and SS.get('has') else '<p>')
+           + 'Readings go out by cell signal, or by satellite when it is out of range.</p>'
+           f'<h3 style="font-size:18px;margin:16px 0 4px">Buoy health</h3>{health}')
+    data_html = (f'<ul>{howto}</ul><p><b>Data quality:</b> what was cleaned and why.</p><ul>{qc}</ul>'
+                 f'<p><b>Where it comes from:</b> Sofar Ocean Spotter <b>{esc(st["spotter"])}</b>, copied hourly. '
+                 f'Live source: <a href="{html.escape(live)}">Sofar Spotter page</a>.</p>' + theme.CREDITS
+                 + f'<p class="gen">Page built {pd.Timestamp.now(tz=bc.LOCAL_TZ):%b %d, %Y %I:%M %p %Z}.</p>')
+    gl = theme.glossary(exp_keys, here)
+    slug_here = _os.path.basename(_os.path.normpath(_os.environ.get('BUOY_DIR', ''))) or 'camp-ellis'
+    ABOUT = theme.about('wave', how, gl, data_html)
+    BODY = theme.strip_emoji(theme.header('../') + '<main id="main">' + HERO + DATA + ABOUT + theme.nearby(slug_here, '../') + '</main>' + theme.footer())
     mapdata = figs.pop('_mapdata', None) or mapjs.mapdata(dict(lat=bc.CFG.get('mooring_lat'), lon=bc.CFG.get('mooring_lon'), kind='wave',
                                                                label=bc.SITE_SHORT), bc.SISTER_SITES)
     fig_json = json.dumps(figs, default=str, ensure_ascii=False)
-    page = TEMPLATE
+    page = TEMPLATE.replace('%%BODY%%', BODY)
     for k, v in {
         '%%MAPHEAD%%': mapjs.HEAD, '%%CHARTFIT%%': chartfit.JS, '%%MAPCSS%%': mapjs.CSS, '%%MAPJS%%': mapjs.JS.replace('%%MAPDATA%%', mapdata), '%%LEGEND%%': mapjs.LEGEND, '%%EXCSS%%': explain.CSS, '%%EXPLAIN%%': explain_html,
         '%%PLOTLY_TAG%%': plotly_tag, '%%FIGS%%': fig_json, '%%SENSORS%%': sensor_block, '%%HOWTO%%': howto,
@@ -824,3 +935,13 @@ refreshTides(); setInterval(()=>{refreshTides(); renderTide();}, 10*60e3);
 </script>
 </body></html>
 """
+
+
+# ---- Coastal modern (Dec 2026): new page head + body; the chart/map script above is kept as it was ----
+_SCRIPT = TEMPLATE[TEMPLATE.index('%%PLOTLY_TAG%%'):]
+TEMPLATE = ('<!doctype html>\n<html lang="en" data-theme="light"><head>' + theme.head('%%SHORT%% wave buoy · UNE Marine Monitoring Network')
+            + theme.FORCE_LIGHT +
+            """<script>try{const u=localStorage.getItem('une-units'); if(u){ const m=u==='metric'; localStorage.setItem('buoy-unit', m?'m':'ft'); localStorage.setItem('wq-unit', m?'si':'us'); localStorage.setItem('net-unit', m?'si':'us'); }}catch(e){}
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#u-si,#u-m,#u-us,#u-ft'); if(b){ try{localStorage.setItem('une-units',(b.id==='u-si'||b.id==='u-m')?'metric':'imperial')}catch(_){} } },true);</script>
+%%MAPHEAD%%<style>""" + theme.CSS + '%%MAPCSS%%' + '</style></head>\n<body>%%BODY%%\n'
+            + theme.restyle_script(_SCRIPT).replace('</body>', '<script>' + theme.JS + theme.LIVE_JS + '</script></body>', 1))

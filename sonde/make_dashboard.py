@@ -14,11 +14,12 @@ _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 
 import mapjs  # noqa: E402
 import chartfit  # noqa: E402
 import explain  # noqa: E402
+import theme  # noqa: E402
 
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
-    '#2a78d6', '#eb6834', '#1baf7a', '#eda100', '#e87ba4', '#008300', '#4a3aa7', '#e34948')
-SEQ = ['#cde2fb', '#9ec5f4', '#6da7ec', '#3987e5', '#256abf', '#184f95', '#0d366b']
-WARM = ['#2a78d6', '#6da7ec', '#cde2fb', '#fde3b5', '#f6a86c', '#eb6834', '#b8381a']   # cold → warm
+    '#1F6FB2', '#FF6B57', '#3BA3E0', '#E0A21C', '#e87ba4', '#2FB67C', '#8A6CE0', '#e34948')
+SEQ = ['#E3F1FB', '#B8DDF4', '#7FC4EC', '#3BA3E0', '#1F88CC', '#1F6FB2', '#174F80']
+WARM = ['#1F6FB2', '#6da7ec', '#cde2fb', '#fde3b5', '#f6a86c', '#eb6834', '#b8381a']   # cold → warm
 GRNS = ['#e6f4ea', '#bfe3c7', '#8fcf9e', '#5cb877', '#2f9a52', '#137a37', '#065a25']
 esc = html.escape
 
@@ -388,7 +389,74 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
              '<li>Want the numbers? Use the download buttons at the top: a spreadsheet plus CSV files (every reading, hourly, daily, monthly).</li>'
              '<li>Tip: to keep a Google Sheet that stays current on its own, type this into any cell: '
              f'<code>=IMPORTDATA("{bc.SITE_URL}data/daily.csv")</code></li>')
-    page = TEMPLATE
+
+    # ---------------- Coastal modern page body ----------------
+    slug = _os.path.basename(_os.path.normpath(_os.environ.get('BUOY_DIR', ''))) or 'wood-island'
+    live_url = bc.CFG["cumulus_url"]
+    pills = theme.live_pill(st['last'], age_days > 0.5) + f'<a class="pill" href="{esc(live_url)}">Live source: CUMULUS sensor page ↗</a>'
+    hero_extra = (f'<p class="latest">Latest reading: <b>{st["last"]:%A, %b %d %Y at %I:%M %p}</b>.</p>'
+                  f'<div style="margin-top:14px">{theme.units_ctl("u-si", "u-us")}</div>{stale}')
+    intro = esc(bc.CFG.get('intro') or f'A BlueSonde water-quality buoy {bc.SITE_PHRASE}. It measures how warm, salty and oxygen-rich the water is, about every 15 minutes.')
+    HERO = theme.hero(slug, 'wq', bc.SITE_SHORT, f'Water-quality buoy · BlueSonde {esc(bc.DEV)}', intro, pills, now_tiles, len(tiles), hero_extra)
+    where_map = ('<div class="maptools"><button class="seg" data-map="street" aria-pressed="true">Map</button>'
+                 '<button class="seg" data-map="satellite" aria-pressed="false">Satellite</button>'
+                 '<button class="seg" data-map="chart" aria-pressed="false">Nautical chart</button></div>'
+                 f'<div id="map" style="height:380px;border-radius:12px;overflow:hidden"></div>{mapjs.LEGEND}<div style="margin-top:10px">{where}</div>')
+    ov = (theme.panel('Since the buoy went in', 'Big-picture numbers from every reading so far.',
+                      f'<div class="grid tiles season">{season_tiles}</div><h3 style="font-size:18px;margin:18px 0 8px">What the data says</h3>'
+                      + theme.insight_list(cards) + '<p class="t-sub" style="margin:8px 0 0">Written automatically from the numbers; it changes as new data arrives.</p>'
+                      f'<h3 style="font-size:18px;margin:18px 0 6px">How salty is it?</h3><div class="chips">{vibes}</div>')
+          + theme.panel('Where is the buoy?', f'{esc(bc.SITE_SHORT)} is the ring. Dots are the other instruments, in their colours.', where_map))
+    tabs = [('overview', 'overview', f'<div class="panels">{ov}</div>'),
+            ('every-reading', 'every reading', '<div class="panels">' + theme.panel('Every reading',
+                'All the measurements on one shared timeline, with the tide on top. Use the buttons to zoom to the last day, week or month, or drag across any panel. '
+                'Dashed lines on the oxygen panel mark the 5 mg/L stress and 2 mg/L hypoxia levels.', '<div id="timeline" class="chart"></div>', wide=True) + '</div>')]
+    tide_txt = esc(f"{tide_st} ({bc.CFG.get('tide_station_name', '')})" if tide_st else 'n/a')
+    rh = ''
+    if 'tidephase' in figs:
+        rh += theme.panel('The water breathes with the tide', 'The typical value across every tide so far, lined up by hours before (−) and after (+) high tide; '
+                          'the shaded band holds the middle half of readings.',
+                          f'<div id="tidephase" class="chart"></div><p class="t-sub" style="margin:6px 0 0">High-tide times from NOAA predictions for station '
+                          f'{tide_txt}.</p>')
+    if 'diel' in figs:
+        rh += theme.panel('The daily rhythm', 'The typical value for each hour of the day, with the middle half of readings shaded. Algae make oxygen in sunlight '
+                          'and everything uses it up overnight; the water warms through the afternoon.', '<div id="diel" class="chart"></div>')
+    if rh:
+        tabs.append(('tide-rhythm', 'tide + daily rhythm', f'<div class="panels">{rh}</div>'))
+    if cal_btns:
+        tabs.append(('water-calendar', 'water calendar', '<div class="panels">' + theme.panel('The water calendar', 'Each square is one day. Pick what to colour by. Blank squares = no data.',
+                     f'<div class="maptools">{cal_btns}</div><div id="calendar" class="chart"></div>', wide=True) + '</div>'))
+    tabs.append(('month-by-month', 'month by month', '<div class="panels">' + theme.panel('Month by month', 'Averages, lows and highs for each month (newest first).',
+                 f'<div class="tablewrap"><table class="mtable"><thead><tr>{mhead}</tr></thead><tbody>{mrows}</tbody></table></div>', wide=True) + '</div>'))
+    dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
+    DATA = (f'<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
+            f'<span class="sub">Every reading since {st["first"]:%B %-d, %Y}</span><span class="r">{dl_links}</span></div>'
+            + theme.tabs('data', tabs) + '</div></section>')
+    # buoy health: current readings, history on hover
+    df_ = S['df']
+    htiles = ''
+    if 'hull_rh' in df_ and df_['hull_rh'].notna().any():
+        d = df_['hull_rh'].resample('1D').mean().iloc[-120:]
+        v = float(df_['hull_rh'].dropna().iloc[-1])
+        htiles += theme.health_tile(f'{v:.0f}%', 'Dry' if v < 50 else 'Damp' if v < 70 else 'Wet', '' if v < 50 else 'w' if v < 70 else 'b',
+                                    'Humidity inside the hull', theme.spark([None if pd.isna(x) else float(x) for x in d], [f'{d.index[0]:%b %-d}', f'{d.index[-1]:%b %-d}'], '#3BA3E0', '%'))
+    if 'volt_v' in df_ and df_['volt_v'].notna().any():
+        d = df_['volt_v'].resample('1D').max().iloc[-120:]
+        v = float(d.dropna().iloc[-1]) if d.notna().any() else float('nan')
+        htiles += theme.health_tile(f'{v:.1f} V', '', '', 'Solar charge, daily peak',
+                                    theme.spark([None if pd.isna(x) else float(x) for x in d], [f'{d.index[0]:%b %-d}', f'{d.index[-1]:%b %-d}'], '#2FB67C', ' V',
+                                                note='Drops to 0 every night and climbs with the sun.'))
+    health = (f'<h3 style="font-size:18px;margin:16px 0 4px">Buoy health</h3><div class="health">{htiles}</div>'
+              '<p class="t-sub" style="font-size:14px;margin-top:8px">Humidity creeping upward can mean moisture is getting in.</p>') if htiles else ''
+    how = ('<p>The BlueSonde is a round float, about 30 cm across, with a solar panel on top and a sensor compartment underneath. '
+           'The sensors sit just below the surface and measure the water every 15 minutes: temperature, salinity, dissolved oxygen, '
+           'and light-based sensors for algae, tryptophan or cloudiness.</p><p>Readings go out over the cell network to the CUMULUS '
+           'data service, and this page copies them every hour.</p>' + health)
+    data_html = (f'<ul>{howto}</ul><p><b>Data quality:</b> what was cleaned and why.</p><ul>{qc}</ul>' + theme.CREDITS
+                 + f'<p class="gen">Page built {now:%b %d, %Y %I:%M %p %Z} from <a href="{bc.REPO_URL}">{bc.GITHUB_USER}/{bc.GITHUB_REPO}</a>.</p>')
+    ABOUT = theme.about('wq', how, theme.glossary(exp_keys, here), data_html)
+    BODY = theme.strip_emoji(theme.header('../') + '<main id="main">' + HERO + DATA + ABOUT + theme.nearby(slug, '../') + '</main>' + theme.footer())
+    page = TEMPLATE.replace('%%BODY%%', BODY)
     for k, v in {
         '%%PLOTLY_TAG%%': f'<script src="{plotly_src}"></script>', '%%FIGS%%': json.dumps(figs, default=str, ensure_ascii=False),
         '%%MAPHEAD%%': mapjs.HEAD, '%%CHARTFIT%%': chartfit.JS, '%%MAPCSS%%': mapjs.CSS, '%%MAPJS%%': mapjs.JS.replace('%%MAPDATA%%', mapdata), '%%LEGEND%%': mapjs.LEGEND, '%%EXCSS%%': explain.CSS, '%%EXPLAIN%%': explain_html,
@@ -707,3 +775,13 @@ refreshTides(); setInterval(()=>{refreshTides(); renderTide();}, 10*60e3);
 </script>
 </body></html>
 """
+
+
+# ---- Coastal modern (Dec 2026): new page head + body; the chart/map script is kept as it was ----
+_SCRIPT = TEMPLATE[TEMPLATE.index('%%PLOTLY_TAG%%'):]
+TEMPLATE = ('<!doctype html>\n<html lang="en" data-theme="light"><head>' + theme.head('%%SHORT%% water-quality buoy · UNE Marine Monitoring Network')
+            + theme.FORCE_LIGHT +
+            """<script>try{const u=localStorage.getItem('une-units'); if(u){ const m=u==='metric'; localStorage.setItem('buoy-unit', m?'m':'ft'); localStorage.setItem('wq-unit', m?'si':'us'); localStorage.setItem('net-unit', m?'si':'us'); }}catch(e){}
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#u-si,#u-m,#u-us,#u-ft'); if(b){ try{localStorage.setItem('une-units',(b.id==='u-si'||b.id==='u-m')?'metric':'imperial')}catch(_){} } },true);</script>
+%%MAPHEAD%%<style>""" + theme.CSS + '%%MAPCSS%%' + '</style></head>\n<body>%%BODY%%\n'
+            + theme.restyle_script(_SCRIPT).replace('</body>', '<script>' + theme.JS + theme.LIVE_JS + '</script></body>', 1))

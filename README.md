@@ -100,17 +100,19 @@ If one station has trouble, the others still update. The wave buoys need the `SO
 | [`station/`](station) | Weather, marsh, pond and Fathom pages; each station's measurements are listed in its `site.json` under `vars` |
 | [`shared/mapjs.py`](shared/mapjs.py) | The map, station icons and navigation buttons |
 | [`shared/explain.py`](shared/explain.py) | The "What do these numbers mean?" text |
-| [`web/index.html`](web/index.html) | The home page; it reads each station's `latest.json` in the browser |
+| [`web/home.py`](web/home.py) | Builds the home page; its live numbers load from each station's `latest.json` in the browser |
+| [`shared/theme.py`](shared/theme.py) | The site's look (Coastal modern): palette, Figtree font, header, footer, ring icons, tabs, station cards |
+| [`web/img/`](web/img) | Station photos and the instrument drawings |
 | [`analysis/`](analysis) | The "What the data say" page: `compute.py` runs every analysis, `cards.py` writes the text, `fetch_ext.py` refreshes the NOAA/USGS records daily (`analysis-data.yml`). `explained.py` builds "Saco Bay, explained" from the same results (drawings in `explained_illus.py`, map from OpenStreetMap via `sandmap.py`) |
 
 **Settings:** each station has its own `buoys/<station>/site.json` (device ID, names, location, links to the other stations). [`buoys.json`](buoys.json) lists every station.
 
 **Adding a station**
 1. Create `buoys/<new-name>/site.json`. Copy one from a station of the same kind and change the device ID, names and location.
-2. Add it to `buoys.json` and to `SITES` in `web/index.html`.
+2. Add it to `buoys.json`, and give it a type (and a photo, if it has one) in `KIND_OF` / `PHOTO` in `shared/theme.py`.
 3. Add it to `sister_sites` in the other stations' `site.json`, so maps and buttons show it.
 4. Commit. The next hourly run creates its data folder and page.
 
-**Renaming a station:** change the names in its `site.json` and in `web/index.html`. To change its web address as well, rename its folder, update the name in `buoys.json`, and add the old name to that station's `aliases` so old links keep working.
+**Renaming a station:** change the names in its `site.json` and in `buoys.json`. To change its web address as well, rename its folder, update the name in `buoys.json`, and add the old name to that station's `aliases` so old links keep working.
 
 **History:** the Camp Ellis and Biddeford Pool buoys first had their own repositories (`UNE-Camp-Ellis-SPOT-32787C`, `UNE-Biddeford-Pool-SPOT-32905C`). They are kept as archives, and their old web addresses forward here.

@@ -13,6 +13,8 @@ import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'shared'))
+import theme  # noqa: E402
 import cards as CARDS  # noqa: E402
 import compute  # noqa: E402
 
@@ -111,7 +113,7 @@ def page(R, plotly_src):
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Analysis · UNE Marine Monitoring Network</title>
 <meta name="description" content="Plain-language analyses of UNE's ocean, estuary, weather and soil stations in Saco Bay, compared with long NOAA and USGS records.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+{theme.FONTS}{theme.FAVICON}{theme.FORCE_LIGHT}
 <script src="{plotly_src}"></script>
 <style>{css}
 .overview{{display:grid;grid-template-columns:1fr;gap:14px}}
@@ -136,17 +138,19 @@ def page(R, plotly_src):
 @media (max-width:760px){{.ov-top{{grid-template-columns:1fr}}.secs{{columns:1}}.overview .audkey{{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}}.audkey li{{white-space:normal;display:flex;gap:4px;align-items:baseline}}.audkey .aud{{flex:none}}}}
 .hdr-nav{{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}}
 .hdr-nav a{{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:5px 13px;font-size:14px;text-decoration:none}}
+{theme.CHROME_CSS}
+/* Coastal modern overrides */
+:root,:root[data-theme]{{--bg:#F7F7F2;--card:#FFFFFF;--ink:#1B2A33;--ink2:#4E5E66;--muted:#5B6B73;--line:#E1E6E8;--accent:#1F6FB2;--chip:#EEF1EF;--chip2:#B8DDF4;--grid:#E4E8E9;
+ --ce:#1F6FB2;--bp:#8A6CE0;--wi:#2FB67C;--seq0:#E3F1FB;--seq1:#3BA3E0;--seq2:#174F80;color-scheme:light}}
+body{{font-family:Figtree,system-ui,sans-serif;font-size:16px}}
+.wrap{{max-width:1344px;padding-inline:clamp(16px,3.4vw,48px)}}
+.opt{{border:0;border-radius:16px}}.opt h3{{font-size:21px;font-weight:800}}
+h2.group{{font-size:14px;letter-spacing:.12em;color:#9F823D;font-weight:700}}
+.overview h2{{font-weight:800}}
+footer.site{{margin-top:30px}}
 </style></head><body>
-<header><div class="wrap">
-  <a class="backlink" href="{HOME}" style="display:inline-block;color:#fff;opacity:.85;font-size:14px;text-decoration:none;margin-bottom:6px">← UNE Marine Monitoring Network</a>
-  <nav class="hdr-nav"><a href="{HOME}">🗺️ All UNE stations</a><a href="{HOME}saco-bay/">🌊 Saco Bay, explained</a></nav>
-  <h1>📊 What the data say</h1>
-  <p>Analyses of the network's stations, side by side with long public records from NOAA and USGS. Every card starts in plain words, with a tip on how to read the chart; the math and its assumptions are under "Is this sound?". Updated daily.</p>
-  <div class="toolbar">
-    <span>Units:</span><div class="segctl" role="group" aria-label="Units"><button id="u-si" type="button">Metric</button><button id="u-us" type="button">Imperial</button></div>
-    <span>Theme:</span><div class="segctl" role="group" aria-label="Theme"><button id="th-light" type="button">Light</button><button id="th-dark" type="button">Dark</button></div>
-  </div>
-</div></header>
+{theme.header('../', 'analyses')}
+{theme.title_block('Data analyses', 'What the data say', 'Analyses of the network\'s stations, side by side with long public records from NOAA and USGS. Every card starts in plain words, with a tip on how to read the chart; the math and its assumptions are under "Is this sound?". Updated daily.', 'Data analyses')}
 <main class="wrap">
 <section class="overview">
  <div class="ov-top">
@@ -164,6 +168,7 @@ def page(R, plotly_src):
 <h2 class="group">Words used on this page</h2><div class="gloss">{gloss}</div>
 <footer>Updated {R.get("_built", "")} (US Eastern). Sources: UNE stations (this website); NOAA CO-OPS tide gauge 8418150 (Portland); NOAA NDBC buoy 44007; NOAA GHCN-Daily, Portland Jetport; USGS 01066000 (Saco River at Cornish). Recent NOAA and USGS values are provisional. Not for navigation.</footer>
 </main>
+{theme.footer()}
 <script>{js}</script>
 </body></html>'''
 
