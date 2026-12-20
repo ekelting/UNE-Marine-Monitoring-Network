@@ -104,15 +104,15 @@ def build(out):
 .ichip:hover{{background:rgba(247,247,242,.22);opacity:1}}
 .meet{{padding-top:48px;padding-bottom:56px}}
 .meet h2{{margin:0;font-weight:800;font-size:clamp(24px,2.1vw,32px);letter-spacing:-.02em;line-height:1}}
-.instr{{margin-top:22px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;align-items:start}}
+.instr{{margin-top:22px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start}}
 .instr figure{{margin:0}}.instr .ic{{border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(11,60,79,.16)}}.instr svg{{display:block;height:auto}}
 @media (max-width:1000px){{.instr{{grid-template-columns:repeat(3,minmax(0,1fr))}}}}
 .duo{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
-.duo a{{color:var(--ink);padding:34px clamp(16px,3vw,40px);text-decoration:none;min-height:170px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}}
+.duo a{{color:var(--ink);padding:22px clamp(16px,3vw,40px);text-decoration:none;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}}
 .duo a:hover{{opacity:.92}}
-.duo .k{{font-weight:700;letter-spacing:.14em;font-size:13px}}
-.duo .h{{font-weight:800;font-size:clamp(22px,2.1vw,32px);white-space:nowrap;line-height:1.05;margin:16px 0 4px}}
-.duo .s{{font-size:16px;margin-top:10px}}
+.duo .k{{font-weight:700;letter-spacing:.14em;font-size:11.5px}}
+.duo .h{{font-weight:800;font-size:clamp(18px,1.6vw,24px);white-space:nowrap;line-height:1.05;margin:16px 0 4px}}
+.duo .s{{font-size:14px;margin-top:10px}}
 /* the stations band and "Meet the instruments" are as tall as the map (set by the script on wide windows) */
 body.fitbands .stband{{height:var(--mapH);display:flex;flex-direction:column;padding-top:clamp(18px,3vh,36px);padding-bottom:clamp(18px,3vh,36px)}}
 body.fitbands .stband .inner{{flex:1;display:flex;flex-direction:column;min-height:0;width:100%}}
@@ -157,7 +157,7 @@ body.fitbands .instr figure{{display:flex;justify-content:center}}
  <div class="car"><div class="cards4">{stations}</div><div class="carnav"><button class="p" aria-label="Previous station">‹</button><span class="cd"></span><button class="n" aria-label="Next station">›</button></div></div>
 </div></section>
 
-<section class="meet dots pad"><div class="inner">
+<section class="meet dots pad"><div class="inner" style="max-width:1440px">
  <div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h2>Meet the instruments</h2><span style="font-size:16px;opacity:.85">What each one is, and what it measures</span></div>
  <div class="car"><div class="instr">{instr}</div><div class="carnav"><button class="p" aria-label="Previous instrument">‹</button><span class="cd"></span><button class="n" aria-label="Next instrument">›</button></div></div>
 </div></section>
