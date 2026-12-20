@@ -41,7 +41,7 @@ def hero_map():
     svg = open(os.path.join(HERE, 'img', 'hero-map.svg'), encoding='utf-8').read()
     svg = svg.replace(' xmlns="http://www.w3.org/2000/svg"', '', 1)
     # land colour and dots reach past the drawn map, for very wide or tall windows
-    svg = svg.replace('<rect width="1440" height="720" fill="#F7EFE0"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="#EFE2C8"/>', 1)   # land: a few shades warmer than the page off-white
+    svg = svg.replace('<rect width="1440" height="720" fill="#F7F2E7"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="#F1E7D3"/>', 1)   # land: a few shades warmer than the page off-white
     svg = svg.replace('<rect width="1440" height="720" fill="url(#dots)"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="url(#dots)"/>', 1)
     svg = svg.replace('style="position:absolute;inset:0;width:100%;height:100%"', 'id="heromap" preserveAspectRatio="xMidYMid meet"', 1)
     svg = svg.replace('aria-label="Map of the Saco Bay coastline with each instrument marked and its latest reading"',
@@ -49,8 +49,8 @@ def hero_map():
     # station labels as pills (rounded ends, a little wider so the text clears the curve)
     def pill(m):
         x, w = float(m.group(1)), float(m.group(2))
-        return f'<rect x="{x - 4:g}" y="{m.group(3)}" width="{w + 8:g}" height="26" rx="13" fill="#F7EFE0"'
-    svg = re.sub(r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="26" rx="0" fill="#F7EFE0"',
+        return f'<rect x="{x - 4:g}" y="{m.group(3)}" width="{w + 8:g}" height="26" rx="13" fill="#F7F2E7"'
+    svg = re.sub(r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="26" rx="0" fill="#F7F2E7"',
                  lambda m: pill(type('M', (), {'group': lambda self, i: [None, m.group(1), m.group(3), m.group(2)][i]})()), svg)
     names = {b['name']: b['slug'] for b in theme.buoys()}
     names['Ram Island'] = 'ram-island'
@@ -74,10 +74,10 @@ def build(out):
 <link rel="stylesheet" href="./theme.css">
 <script src="./tripcheck.js"></script>
 <style>
-.hero{{position:relative;height:clamp(440px,40vw,640px);overflow:hidden;background:#F7EFE0}}
-#heromap{{position:absolute;inset:0;width:100%;height:100%;display:block;background:linear-gradient(90deg,#EFE2C8 0 52%,#8ECFD2 52%)}}
+.hero{{position:relative;height:clamp(440px,40vw,640px);overflow:hidden;background:#F7F2E7}}
+#heromap{{position:absolute;inset:0;width:100%;height:100%;display:block;background:linear-gradient(90deg,#F1E7D3 0 52%,#8ECFD2 52%)}}
 #heromap a.mk{{cursor:pointer}}#heromap a.mk:hover circle,#heromap a.mk:focus circle{{stroke-width:6}}
-.hbox{{position:absolute;left:clamp(16px,3vw,40px);top:28px;width:min(430px,calc(100% - 32px));background:rgba(247,239,224,.93);padding:16px 18px}}
+.hbox{{position:absolute;left:clamp(16px,3vw,40px);top:28px;width:min(430px,calc(100% - 32px));background:rgba(247,242,231,.93);padding:16px 18px}}
 .hbox .kick{{font-weight:700;font-size:13px;letter-spacing:.2em;color:var(--live,#0097A0);text-transform:uppercase}}
 .hbox h1{{margin:6px 0 12px;font-weight:800;font-size:clamp(32px,3.3vw,50px);line-height:.98;letter-spacing:-.02em;color:var(--ink)}}
 .hbox h1 span{{display:block;white-space:nowrap}}
@@ -100,8 +100,8 @@ def build(out):
 .stband{{background:var(--deep);color:var(--paper);padding-top:48px;padding-bottom:52px}}
 .everyrow{{margin-top:30px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}}
 .everyrow .t{{font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#B9C7CE;margin-right:6px}}
-.ichip{{display:inline-flex;align-items:center;gap:7px;background:rgba(247,239,224,.12);color:var(--paper);text-decoration:none;border-radius:999px;padding:4px 14px 4px 4px;font-weight:600;font-size:15px}}
-.ichip:hover{{background:rgba(247,239,224,.22);opacity:1}}
+.ichip{{display:inline-flex;align-items:center;gap:7px;background:rgba(247,242,231,.12);color:var(--paper);text-decoration:none;border-radius:999px;padding:4px 14px 4px 4px;font-weight:600;font-size:15px}}
+.ichip:hover{{background:rgba(247,242,231,.22);opacity:1}}
 .meet{{padding-top:48px;padding-bottom:56px}}
 .meet h2{{margin:0;font-weight:800;font-size:clamp(24px,2.1vw,32px);letter-spacing:-.02em;line-height:1}}
 .instr{{margin-top:22px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start}}

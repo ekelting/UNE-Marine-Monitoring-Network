@@ -14,7 +14,7 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # ---------------- palette ----------------
-PAPER, INK, INK2, MUTED = '#F7EFE0', '#231F20', '#4E5E66', '#5B6B73'
+PAPER, INK, INK2, MUTED = '#F7F2E7', '#231F20', '#4E5E66', '#5B6B73'
 BAND = "#0097A0"          # fallback data band (pages use their instrument colour)
 DEEP = "#00717A"          # deep UNE teal: "The stations" / "Nearby" bands
 LIVE_TEAL = '#0097A0'     # "Saco Bay · Live"
@@ -142,7 +142,7 @@ def type_labels(kinds):
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">')
 FAVICON = ('<link rel="icon" href="data:image/svg+xml,' + ('<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'-22 -22 44 44\'>'
-           '<circle r=\'18\' fill=\'%23F7EFE0\' stroke=\'%230097A0\' stroke-width=\'6\'/></svg>') + '">')
+           '<circle r=\'18\' fill=\'%23F7F2E7\' stroke=\'%230097A0\' stroke-width=\'6\'/></svg>') + '">')
 
 NAV = [('stations', 'Stations', '#stations'), ('trip', 'Trip check', 'trip-check/'),
        ('explained', 'Saco Bay, explained', 'saco-bay/'), ('analyses', 'Data analyses', 'analysis/')]
@@ -168,8 +168,8 @@ def footer(extra=''):
 
 
 CSS = r"""
-:root{--paper:#F7EFE0;--ink:#231F20;--ink2:#4E5E66;--muted:#5B6B73;--band:#0097A0;--deep:#00717A;
---bg:#F7EFE0;--card:#FFFFFF;--line:#E1E6E8;--grid:#E4E8E9;--accent:#163E70;--chip:#EEF1EF;--chip2:#B8DDF4;
+:root{--paper:#F7F2E7;--ink:#231F20;--ink2:#4E5E66;--muted:#5B6B73;--band:#0097A0;--deep:#00717A;
+--bg:#F7F2E7;--card:#FFFFFF;--line:#E1E6E8;--grid:#E4E8E9;--accent:#163E70;--chip:#EEF1EF;--chip2:#B8DDF4;
 --good:#2E9B80;--warnc:#F79026;--bad:#F26649;--warn:#FFF3D6;--warnline:#FFC425;--sel:#FFF6E3;--hero1:#163E70;--hero2:#0097A0;
 --tint:#FDF2D4;--lab:#A07612;--acc:#FFC425}
 *{box-sizing:border-box}
@@ -338,7 +338,7 @@ tr.hidden{display:none}
 .scard .val{position:absolute;right:8px;bottom:8px;background:var(--paper);color:var(--ink);padding:4px 11px 5px;border-radius:999px;font-weight:800;font-size:17px;line-height:1}
 .scard .val small{font-weight:600;font-size:12.5px;margin-left:6px;color:var(--ink2)}
 .scard .val:empty{display:none}
-.scard .val.old{background:rgba(247,239,224,.82)}
+.scard .val.old{background:rgba(247,242,231,.82)}
 .scard .txt{padding:4px 6px 0;display:flex;flex-direction:column;gap:5px}
 .scard .nm{font-weight:800;font-size:18px;letter-spacing:-.01em;line-height:1.15}
 .scard .dt{font-size:13.5px;color:var(--ink2)}
@@ -637,7 +637,7 @@ def health_tile(value_txt, status, status_cls, what, hist_svg):
 def head(title, desc=''):
     d = f'<meta name="description" content="{html.escape(desc)}">' if desc else ''
     return (f'<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title>{d}'
-            f'{FONTS}{FAVICON}<meta name="theme-color" content="#F7EFE0">')
+            f'{FONTS}{FAVICON}<meta name="theme-color" content="#F7F2E7">')
 
 
 # Plotly: Figtree everywhere, light grid
