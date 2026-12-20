@@ -479,6 +479,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         '%%LATEST%%': f'{st["last"]:%A, %b %d %Y at %I:%M %p}', '%%GENERATED%%': f'{now:%b %d, %Y %I:%M %p %Z}',
     }.items():
         page = page.replace(k, val)
+    page = theme.fix_title(page)
     with open(path, 'w', encoding='utf-8') as fh:
         fh.write(page)
 

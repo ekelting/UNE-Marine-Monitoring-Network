@@ -671,7 +671,23 @@ def health_tile(value_txt, status, status_cls, what, hist_svg):
             f'<div class="what">{what} · <u>hover for history</u></div><div class="hist">{hist_svg}</div></div>')
 
 
+TITLE_FIX = {'Ram Island Radar wave radar': 'Ram Island wave radar', 'Fathom Buoy': 'Camp Ellis Fathom buoy',
+             'Great Pond': 'Biddeford Pool Great Pond station', 'Biddeford Pool Marsh': 'Biddeford Pool salt marsh station'}
+
+
+def fix_title(page):
+    """Apply TITLE_FIX to a finished page's <title> (for builders that fill the name in later)."""
+    m = _re.search(r'<title>([^<]*)</title>', page)
+    if not m:
+        return page
+    first, sep, rest = html.unescape(m.group(1)).partition(' · ')
+    new = html.escape(TITLE_FIX.get(first, first) + sep + rest)
+    return page[:m.start(1)] + new + page[m.end(1):]
+
+
 def head(title, desc=''):
+    first, sep, rest = title.partition(' · ')
+    title = TITLE_FIX.get(first, first) + sep + rest
     d = f'<meta name="description" content="{html.escape(desc)}">' if desc else ''
     return (f'<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title>{d}'
             f'{FONTS}{FAVICON}<meta name="theme-color" content="#F6F5F0">')
