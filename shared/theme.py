@@ -124,7 +124,8 @@ def place_labels(slug):
 
 def kind_style(kind):
     """The instrument's own colours for tiles, labels and the active tab."""
-    return f'--tint:{tint(kind)};--lab:{LABEL.get(kind, LABEL["wave"])};--acc:{ACC.get(kind, ACC["wave"])}'
+    return (f'--tint:{tint(kind)};--lab:{LABEL.get(kind, LABEL["wave"])};--acc:{ACC.get(kind, ACC["wave"])};'
+            f'--bandc:{tint(kind, .32)}')
 
 
 def dl_menu(links_html, inner_id=''):
@@ -245,8 +246,12 @@ footer.site a{color:var(--ink2)}
 .segctl .knob{position:absolute;z-index:0;top:3px;bottom:3px;border-radius:999px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .25s,width .25s}
 .themectl{display:none!important}
 /* the data band */
-.databand{background:var(--band);color:#fff;padding-top:44px;padding-bottom:52px}
-.databand .bandhead a{color:#fff}
+.databand{background:var(--bandc,var(--band));color:var(--ink);padding-top:44px;padding-bottom:52px}
+.databand .bandhead a{color:var(--ink)}
+.databand .tabbar button{background:rgba(27,42,51,.09);color:var(--ink)}
+.databand .tabbar button[aria-selected="true"]{background:var(--ink);color:#fff}
+.databand .tabbar button:focus-visible{outline-color:var(--ink)}
+.databand .panel{background:#FFFFFF}
 .tabbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px}
 .tabbar button{cursor:pointer;font:700 14.5px Figtree,sans-serif;padding:8px 15px;border-radius:999px;border:0;background:rgba(255,255,255,.18);color:#fff}
 .tabbar button[aria-selected="true"]{background:var(--acc,#FFC145);color:var(--ink)}

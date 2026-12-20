@@ -344,8 +344,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
             ('🔬 Instrument', f'BlueSonde {esc(bc.DEV)} — ' + ', '.join(n for c, n in [('temp_c', 'temperature'), ('sal_psu', 'salinity'),
                 ('do_mgl', 'oxygen'), ('chl_ugl', 'chlorophyll'), ('trp_ppb', 'tryptophan'), ('turb_ntu', 'turbidity')] if c in S['df'])),
             ('🕒 Reports', 'about every 15 minutes'),
-            ('🚀 Data since', f'{st["first"]:%B %d, %Y}'),
-            ('🔗 Live source', f'<a href="{esc(bc.CFG["cumulus_url"])}">CUMULUS sensor page</a>')]
+            ('🚀 Data since', f'{st["first"]:%B %d, %Y}')]
     where = ''.join(f'<div class="kv"><span>{k}</span><b>{v}</b></div>' for k, v in rows)
     tide_st = str(bc.CFG.get('tide_station') or '')
     if tide_st:

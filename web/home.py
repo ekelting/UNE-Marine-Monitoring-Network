@@ -42,10 +42,7 @@ def hero_map():
     svg = svg.replace(' xmlns="http://www.w3.org/2000/svg"', '', 1)
     # land colour and dots reach past the drawn map, for very wide or tall windows
     svg = svg.replace('<rect width="1440" height="720" fill="#E9F2F0"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="#E9F2F0"/>', 1)
-    svg = svg.replace('<rect width="1440" height="720" fill="url(#dots)"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="url(#dots)"/>'
-                      '<rect x="1440" y="-2000" width="3000" height="4720" fill="#86CFE3"/>'
-                      '<rect x="790" y="-2000" width="700" height="2000" fill="#86CFE3"/>'
-                      '<rect x="700" y="720" width="800" height="2000" fill="#86CFE3"/>', 1)
+    svg = svg.replace('<rect width="1440" height="720" fill="url(#dots)"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="url(#dots)"/>', 1)
     svg = svg.replace('style="position:absolute;inset:0;width:100%;height:100%"', 'id="heromap" preserveAspectRatio="xMidYMid meet"', 1)
     svg = svg.replace('aria-label="Map of the Saco Bay coastline with each instrument marked and its latest reading"',
                       'aria-label="Map of the Saco Bay coastline with each instrument marked. Select one to open its page."')
@@ -89,6 +86,8 @@ def build(out):
 .htide .l{{font-weight:700;font-size:11.5px;letter-spacing:.1em;color:#525D63;text-transform:uppercase}}
 .htide .tnow{{font-weight:800;font-size:15px;color:var(--ink)}}
 #tide{{display:block;width:100%;height:78px;margin-top:4px;overflow:visible}}
+.ttip{{position:absolute;background:var(--ink);color:#fff;font:700 12px Figtree,sans-serif;padding:4px 9px;border-radius:999px;white-space:nowrap;pointer-events:none}}
+.tev{{cursor:pointer}}
 .tnext{{font-size:13px;color:#525D63;margin-top:2px}}.tnext b{{color:var(--ink)}}
 @media (min-width:761px) and (max-width:1000px){{.hbox{{width:min(400px,48%);padding:16px 18px}}.hbox h1{{font-size:clamp(30px,4.2vw,40px)}}.hcell .v{{font-size:clamp(22px,2.8vw,28px)}}}}
 .hcells{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -138,7 +137,7 @@ def build(out):
   <div class="hcell"><a href="./trip-check/"><span class="trip" id="h-trip">Checking…</span><div class="l">NOAA alerts · trip check →</div></a></div>
  </div>
  <div class="htide"><div class="htop"><span class="l">Tide at Camp Ellis</span><span class="tnow" id="t-now"></span></div>
-  <svg id="tide" role="img" aria-label="Tide today at Camp Ellis"></svg><div class="tnext" id="t-next">Loading NOAA tide predictions…</div></div>
+  <div style="position:relative"><svg id="tide" role="img" aria-label="Tide today at Camp Ellis"></svg><div class="ttip" id="t-tip" hidden></div></div><div class="tnext" id="t-next">Loading NOAA tide predictions…</div></div>
 </div>
 </section>
 
@@ -203,8 +202,9 @@ HOME_JS = r"""
     if(!best) return; const {s,A}=best, vw=W/s, vh=H/s;
     const clamp=(lo,hi,v)=>Math.min(hi,Math.max(lo,v));
     const xlo=x2-A.r/s, xhi=x1-A.l/s, ylo=y2-A.b/s, yhi=y1-A.t/s;
-    const x0=clamp(xlo,xhi, vw<=1440 ? clamp(0,1440-vw,(xlo+xhi)/2) : (1440-vw)/2);
-    const y0=clamp(ylo,yhi, vh<=720 ? clamp(0,720-vh,(ylo+yhi)/2) : (720-vh)/2);
+    // the coastline is drawn well past the 1440 × 720 frame (x −1100…2700, y −700…1420); stay on it
+    const x0=clamp(xlo,xhi, vw<=1440 ? clamp(0,1440-vw,(xlo+xhi)/2) : clamp(-1100,2700-vw,(xlo+xhi)/2));
+    const y0=clamp(ylo,yhi, vh<=720 ? clamp(0,720-vh,(ylo+yhi)/2) : clamp(-700,1420-vh,(ylo+yhi)/2));
     map.setAttribute('viewBox', `${x0.toFixed(1)} ${y0.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
   }
 
@@ -230,11 +230,17 @@ HOME_JS = r"""
     let g=`<path d="${line} L${W} ${H-14} L0 ${H-14}Z" fill="#86CFE3" opacity=".55"/><path d="${line}" fill="none" stroke="#1F6FB2" stroke-width="2.2"/>`;
     for(const h of [6,12,18]){ const x=X(+t0+h*36e5); g+=`<line x1="${x}" x2="${x}" y1="0" y2="${H-14}" stroke="#1B2A33" stroke-opacity=".12"/><text x="${x}" y="${H-2}" font-size="10.5" fill="#525D63" text-anchor="middle" font-family="Figtree,sans-serif">${h===12?'noon':(h%12)+(h<12?' am':' pm')}</text>`; }
     for(const e of TIDES.filter(e=>e.t>=t0&&e.t<=t1)){ const x=X(+e.t), y=Y(e.v*k);
-      g+=`<circle cx="${x}" cy="${y}" r="3" fill="#1F6FB2"/><text x="${Math.min(W-34,Math.max(30,x))}" y="${y-7}" font-size="10.5" font-weight="700" fill="#1B2A33" text-anchor="middle" font-family="Figtree,sans-serif">${e.type==='H'?'high':'low'} ${tm(e.t).replace(':00','')}</text>`; }
+      const lab=(e.type==='H'?'High tide ':'Low tide ')+tm(e.t)+' · '+(e.v*k).toFixed(1)+u;
+      g+=`<g class="tev" data-x="${x}" data-y="${y}" data-l="${lab}"><circle cx="${x}" cy="${y}" r="3.2" fill="#1F6FB2"/><circle cx="${x}" cy="${y}" r="11" fill="transparent"><title>${lab}</title></circle></g>`; }
     const c=at(now);
     if(c){ const x=X(+now), y=Y(c.v*k); g+=`<line x1="${x}" x2="${x}" y1="0" y2="${H-14}" stroke="#FF6B57" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="5.5" fill="#FF6B57" stroke="#fff" stroke-width="2"/>`;
       $('t-now').textContent=(c.v*k).toFixed(1)+u+(c.rising?' · rising':' · falling'); }
     svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.innerHTML=g;
+    const tip=$('t-tip');
+    svg.querySelectorAll('.tev').forEach(el=>{ const show=()=>{ tip.textContent=el.dataset.l; tip.hidden=false;
+        const x=+el.dataset.x, y=+el.dataset.y; tip.style.left=Math.min(W-tip.offsetWidth, Math.max(0, x-tip.offsetWidth/2))+'px'; tip.style.top=(y-30+4)+'px'; };
+      el.addEventListener('mouseenter',show); el.addEventListener('focus',show); el.addEventListener('click',show);
+      el.addEventListener('mouseleave',()=>tip.hidden=true); });
     const nx=TIDES.filter(e=>e.t>now).slice(0,2);
     $('t-next').innerHTML=nx.map(e=>`Next ${e.type==='H'?'high':'low'} <b>${tm(e.t)}</b> (${(e.v*k).toFixed(1)}${u})`).join(' · ')+'. NOAA predictions; storms can push the water higher.';
   }

@@ -452,7 +452,6 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
                 ('🚀 In the water since', f'{pd.Timestamp(bc.CFG.get("deployed_utc", st["first"])).tz_convert(bc.LOCAL_TZ):%B %d, %Y}')]
         where = ''.join(f'<div class="kv"><span>{k}</span><b>{v}</b></div>' for k, v in rows)
     live = bc.CFG.get('source_url') or f'https://spotters.sofarocean.com/?spotter-filter={bc.SPOTTER_ID}'
-    where += f'<div class="kv"><span>🔗 Live source</span><b><a href="{html.escape(live)}">Sofar Spotter page</a></b></div>'
     tide_st = str(bc.CFG.get('tide_station') or '')
     if tide_st:
         where += (f'<div class="tidebox"><h3>🌙 Tides today &amp; tomorrow</h3>'
