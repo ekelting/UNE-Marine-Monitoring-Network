@@ -354,13 +354,11 @@ tr.hidden{display:none}
 .dlmenu .dlist{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--paper);color:var(--ink);border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.2);padding:6px;min-width:240px;display:flex;flex-direction:column}
 .dlmenu .dlist a,.dlmenu .dlist .chip{display:block;color:var(--ink)!important;background:none!important;border:0!important;text-decoration:none!important;font-weight:600;font-size:14.5px;padding:8px 12px!important;border-radius:8px;white-space:nowrap}
 .dlmenu .dlist a:hover{background:var(--chip)!important;opacity:1}
-/* full-window sections: each band fills the window, so scrolling lands on whole screens */
+/* full-window sections: each band is at least one window tall, so bands line up with the screen (no snapping) */
 @media (min-width:761px) and (min-height:560px){
- html{scroll-snap-type:y proximity}
- header.site{scroll-snap-align:start}
- .screen,.databand,.about,.nearband,.stband,.screen2{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center;scroll-snap-align:start}
+ .screen,.databand,.about,.nearband{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center}
  .screen1{min-height:calc(100vh - var(--hh,58px));min-height:calc(100svh - var(--hh,58px));display:flex;flex-direction:column;justify-content:center}
- .screen>.inner,.screen1>.inner,.databand>.inner,.about>.inner,.nearband>.inner,.stband>.inner{width:100%}
+ .screen>.inner,.screen1>.inner,.databand>.inner,.about>.inner,.nearband>.inner{width:100%}
  .databand{justify-content:flex-start}
 }
 /* carousels on phones */

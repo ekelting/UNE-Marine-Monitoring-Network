@@ -41,7 +41,7 @@ def hero_map():
     svg = open(os.path.join(HERE, 'img', 'hero-map.svg'), encoding='utf-8').read()
     svg = svg.replace(' xmlns="http://www.w3.org/2000/svg"', '', 1)
     # land colour and dots reach past the drawn map, for very wide or tall windows
-    svg = svg.replace('<rect width="1440" height="720" fill="#E9F2F0"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="#E9F2F0"/>', 1)
+    svg = svg.replace('<rect width="1440" height="720" fill="#F7F7F2"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="#F7F7F2"/>', 1)
     svg = svg.replace('<rect width="1440" height="720" fill="url(#dots)"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="url(#dots)"/>', 1)
     svg = svg.replace('style="position:absolute;inset:0;width:100%;height:100%"', 'id="heromap" preserveAspectRatio="xMidYMid meet"', 1)
     svg = svg.replace('aria-label="Map of the Saco Bay coastline with each instrument marked and its latest reading"',
@@ -74,8 +74,8 @@ def build(out):
 <link rel="stylesheet" href="./theme.css">
 <script src="./tripcheck.js"></script>
 <style>
-.hero{{position:relative;height:clamp(440px,40vw,640px);overflow:hidden;background:#E9F2F0}}
-#heromap{{position:absolute;inset:0;width:100%;height:100%;display:block;background:linear-gradient(90deg,#E9F2F0 0 52%,#7DB7D2 52%)}}
+.hero{{position:relative;height:clamp(440px,40vw,640px);overflow:hidden;background:#F7F7F2}}
+#heromap{{position:absolute;inset:0;width:100%;height:100%;display:block;background:linear-gradient(90deg,#F7F7F2 0 52%,#00AEEF 52%)}}
 #heromap a.mk{{cursor:pointer}}#heromap a.mk:hover circle,#heromap a.mk:focus circle{{stroke-width:6}}
 .hbox{{position:absolute;left:clamp(16px,3vw,40px);top:28px;width:min(430px,calc(100% - 32px));background:rgba(247,247,242,.93);padding:16px 18px}}
 .hbox .kick{{font-weight:700;font-size:13px;letter-spacing:.2em;color:var(--live,#0097A0);text-transform:uppercase}}
@@ -113,6 +113,17 @@ def build(out):
 .duo .k{{font-weight:700;letter-spacing:.14em;font-size:13px}}
 .duo .h{{font-weight:800;font-size:clamp(22px,2.1vw,32px);white-space:nowrap;line-height:1.05;margin:16px 0 4px}}
 .duo .s{{font-size:16px;margin-top:10px}}
+/* the stations band and "Meet the instruments" are as tall as the map (set by the script on wide windows) */
+body.fitbands .stband{{height:var(--mapH);display:flex;flex-direction:column;padding-top:clamp(18px,3vh,36px);padding-bottom:clamp(18px,3vh,36px)}}
+body.fitbands .stband .inner{{flex:1;display:flex;flex-direction:column;min-height:0;width:100%}}
+body.fitbands .stband .car{{flex:1;min-height:0}}
+body.fitbands .stband .cards4{{height:100%;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}}
+body.fitbands .scard{{min-height:0}}
+body.fitbands .scard .ph{{aspect-ratio:auto;flex:1;min-height:0}}
+body.fitbands .meet{{height:var(--mapH);display:flex;flex-direction:column;justify-content:center;padding-top:clamp(18px,3vh,36px);padding-bottom:clamp(18px,3vh,36px)}}
+body.fitbands .meet .inner{{width:100%}}
+body.fitbands .instr{{grid-template-columns:repeat(5,minmax(0,1fr))}}
+body.fitbands .instr figure{{display:flex;justify-content:center}}
 @media (max-width:760px){{
  .hero{{height:auto;background:transparent}}
  #heromap{{position:relative}}
@@ -146,8 +157,7 @@ def build(out):
  <div class="car"><div class="cards4">{stations}</div><div class="carnav"><button class="p" aria-label="Previous station">‹</button><span class="cd"></span><button class="n" aria-label="Next station">›</button></div></div>
 </div></section>
 
-<div class="screen2">
-<section class="meet dots pad" style="flex:1;display:flex;flex-direction:column;justify-content:center"><div class="inner" style="width:100%">
+<section class="meet dots pad"><div class="inner">
  <div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h2>Meet the instruments</h2><span style="font-size:16px;opacity:.85">What each one is, and what it measures</span></div>
  <div class="car"><div class="instr">{instr}</div><div class="carnav"><button class="p" aria-label="Previous instrument">‹</button><span class="cd"></span><button class="n" aria-label="Next instrument">›</button></div></div>
 </div></section>
@@ -156,7 +166,6 @@ def build(out):
  <a href="./saco-bay/" style="background:#7DB7D2"><span class="k">SACO BAY, EXPLAINED</span><span class="h">How fast is the sea rising?</span><span class="s">Seven questions about our coast →</span></a>
  <a href="./analysis/" style="background:#FFC425"><span class="k">DATA ANALYSES</span><span class="h">Where's the sand going?</span><span class="s">Twenty-plus short analyses →</span></a>
 </section>
-</div>
 </main>
 {theme.footer('<span id="foot"></span>')}
 <script src="./theme.js"></script>
@@ -294,7 +303,7 @@ HOME_JS = r"""
       $('h-wind-l').textContent='Wind'+(fin(wd.wind_dir)?' · '+compass(wd.wind_dir):'')+(est?' · estimated':''); }
     if(seas||water){ $('headline').innerHTML=(seas?'<span>'+seas+'</span>':'')+(water?'<span>'+water+'</span>':''); }
     if(newest) $('kick').textContent='Saco Bay · Live · '+tm(new Date(newest));
-    await loadTides(); drawTide(); fit(); trip();
+    await loadTides(); drawTide(); fit(); bands(); trip();
   }
   async function trip(){
     const el=$('h-trip'); if(!window.TC){ el.textContent='Trip check'; return; }
@@ -307,7 +316,21 @@ HOME_JS = r"""
     el.className='trip l'+lvl; el.textContent=['All clear',"Captain's call",'Stay ashore'][lvl];
     el.title = alertErr ? 'NOAA alerts could not be checked' : res.bands[0].why.join('; ');
   }
-  fit(); addEventListener('resize',()=>{ fit(); drawTide(); }); if(document.fonts) document.fonts.ready.then(()=>{ labelsDone=false; fit(); });
+  // stations band and "Meet the instruments" take the map's height on wide windows
+  function bands(){
+    const H=hero.offsetHeight, ok=innerWidth>900 && H>=520;
+    document.body.classList.toggle('fitbands', ok);
+    document.documentElement.style.setProperty('--mapH', H+'px');
+    const meet=document.querySelector('.meet'), ics=[...document.querySelectorAll('.instr .ic')];
+    ics.forEach(ic=>ic.style.width='');
+    if(!ok||!meet) return;
+    const head=meet.querySelector('.inner > div'), cs=getComputedStyle(meet);
+    const avail=H-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(head?head.offsetHeight:0)-28;
+    const cell=ics.length? ics[0].parentElement.clientWidth : 0;
+    const w=Math.max(120, Math.min(cell, avail*220/314));
+    ics.forEach(ic=>ic.style.width=w+'px');
+  }
+  fit(); bands(); addEventListener('resize',()=>{ fit(); bands(); drawTide(); }); if(document.fonts) document.fonts.ready.then(()=>{ labelsDone=false; fit(); bands(); });
   refresh(); setInterval(refresh, 10*60e3); setInterval(drawTide, 60e3);
 })();
 """
