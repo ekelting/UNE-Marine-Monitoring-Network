@@ -146,7 +146,8 @@ def build(out):
  <div class="car"><div class="cards4">{stations}</div><div class="carnav"><button class="p" aria-label="Previous station">‹</button><span class="cd"></span><button class="n" aria-label="Next station">›</button></div></div>
 </div></section>
 
-<section class="meet dots pad"><div class="inner">
+<div class="screen2">
+<section class="meet dots pad" style="flex:1;display:flex;flex-direction:column;justify-content:center"><div class="inner" style="width:100%">
  <div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h2>Meet the instruments</h2><span style="font-size:16px;opacity:.85">What each one is, and what it measures</span></div>
  <div class="car"><div class="instr">{instr}</div><div class="carnav"><button class="p" aria-label="Previous instrument">‹</button><span class="cd"></span><button class="n" aria-label="Next instrument">›</button></div></div>
 </div></section>
@@ -155,6 +156,7 @@ def build(out):
  <a href="./saco-bay/" style="background:#98D6E7"><span class="k">SACO BAY, EXPLAINED</span><span class="h">How fast is the sea rising?</span><span class="s">Seven questions about our coast →</span></a>
  <a href="./analysis/" style="background:#FFC145"><span class="k">DATA ANALYSES</span><span class="h">Where's the sand going?</span><span class="s">Twenty-plus short analyses →</span></a>
 </section>
+</div>
 </main>
 {theme.footer('<span id="foot"></span>')}
 <script src="./theme.js"></script>
