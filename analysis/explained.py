@@ -34,7 +34,7 @@ def chap(cid, emoji, color, q, answer, sub, illus, facts, lvl2, lvl3, extra=''):
     <figure class="illus">{illus}</figure>
   </div>
   <div class="xbar">
-    <button type="button" class="xbtn" aria-expanded="false" aria-controls="{cid}-x"><span class="xi">🔍</span><span><b>Explore</b><small>the data, the math and the caveats</small></span><span class="chev" aria-hidden="true"></span></button>
+    <button type="button" class="xbtn" aria-expanded="false" aria-controls="{cid}-x"><span class="xi">🔍</span><span><b>Explore</b><small>the data, the math, and the caveats</small></span><span class="chev" aria-hidden="true"></span></button>
   </div>
   <div class="more" id="{cid}-x">
   <div class="lvl2" id="{cid}-x2">{lvl2}</div>
@@ -100,7 +100,7 @@ chs = [
       + chart('pstrat', 'Layers in the sea at Camp Ellis', 'the shaded area is how much warmer the top is than the bottom. Big gap = layered; near zero = mixed.')
       + math_box('How we measured it', '<p>Normal = 1991–2020 average for each date at NOAA buoy 44007 (±5 days, smoothed); band = 10th–90th percentile. Marine heatwave test: Hobday et al. (2016). Layers from the three sensors on the Camp Ellis mooring.</p>')),
  chap('c-sand', '🏖️', '--sand', 'Where does the sand go?', 'North, away from Camp Ellis.',
-      'Waves at Camp Ellis roll in from the east, east-southeast and southeast, a little south of straight on for this beach, so they push sand north along the shore like a slow conveyor belt. The jetty blocks new sand from the Saco River, so Camp Ellis loses sand while beaches to the north gain it.',
+      'Waves at Camp Ellis roll in from the east, east-southeast, and southeast, a little south of straight on for this beach, so they push sand north along the shore like a slow conveyor belt. The jetty blocks new sand from the Saco River, so Camp Ellis loses sand while beaches to the north gain it.',
       SAND_SVG,
       [f'This matches decades of geology in Saco Bay: Pine Point has grown while Camp Ellis has eroded.',
        f'Storms do most of the work: they were only {d["storm_hours"]:.0f}% of the hours but moved about {d["storm_share_k"]:.0f}% of the sand.',
@@ -147,7 +147,7 @@ chs = [
        'At Jordan Point the saltiest water carried the most algae, so this fall the algae rode in from the bay.'],
       chart('pchlday', 'The midday "dip"', 'typical chlorophyll for each hour of the day. The yellow band is midday sun.'),
       chart('pchlnight', 'Algae night by night', 'one dot per night. Green strip = NOAA "low", yellow = "medium".') + chart('pchlsal', 'Ocean water or river water?', 'each box is Jordan Point\'s night-time chlorophyll for water of a given saltiness; boxes further right are saltier.')),
- chap('c-land', '🌾', '--kelp', 'What about the marsh, the woods and the wind?', 'The marsh breathes with the tide, and the forest soil breathes with the sun.',
+ chap('c-land', '🌾', '--kelp', 'What about the marsh, the woods, and the wind?', 'The marsh breathes with the tide, and the forest soil breathes with the sun.',
       f'Water floods into Biddeford Pool Marsh faster than it drains out, which helps the marsh trap mud and keep up with rising seas. In the woods, each day\'s warmth sinks into the soil and fades.',
       '<div class="pair">' + MARSH_SVG + SOIL_SVG + '</div>',
       [f'The tide explains {mr["r2"]*100:.0f}% of the marsh\'s water level; the rest is weather.',
@@ -283,13 +283,13 @@ except Exception:  # noqa: BLE001
 page = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Saco Bay, explained · UNE Marine Monitoring Network</title>
-<meta name="description" content="Seven questions about Saco Bay, Maine, answered with UNE's buoys, radar and weather stations and more than a century of NOAA and USGS records.">
+<meta name="description" content="Seven questions about Saco Bay, Maine, answered with UNE's buoys, radar, and weather stations and more than a century of NOAA and USGS records.">
 {theme.FONTS}{theme.FAVICON}{theme.FORCE_LIGHT}
 <script src="{PLOTLY}"></script>
 <style>{CSS}
 {theme.CHROME_CSS}
 /* Coastal modern overrides */
-:root,:root[data-theme]{{--f-display:Figtree,system-ui,sans-serif;--f-body:Figtree,system-ui,sans-serif;--bg:#F8F4EA;--ink:#231F20;--ink2:#4E5E66;--muted:#5B6B73;
+:root,:root[data-theme]{{--f-display:Figtree,system-ui,sans-serif;--f-body:Figtree,system-ui,sans-serif;--bg:#F7EFE0;--ink:#231F20;--ink2:#4E5E66;--muted:#5B6B73;
  --accent:#F26649;--sea:#163E70;--ce:#163E70;--bp:#675894;--wi:#2E9B80;color-scheme:light}}
 h1,h2,h3{{font-weight:800}}
 .wrap{{max-width:1344px;padding-inline:clamp(16px,3.4vw,48px)}}
@@ -297,12 +297,12 @@ footer.site{{margin-top:30px}}
 .qgrid{{margin-top:8px}}
 </style></head><body>
 {theme.header('../', 'explained')}
-{theme.title_block('Saco Bay, explained', 'Seven questions about our coast', 'Answered with UNE\'s buoys, radar and weather stations, plus more than a century of NOAA and USGS records.', 'Saco Bay, explained', kicker_color=theme.LIVE_TEAL)}
+{theme.title_block('Saco Bay, explained', 'Seven questions about our coast', 'Answered with UNE\'s buoys, radar, and weather stations, plus more than a century of NOAA and USGS records.', 'Saco Bay, explained', kicker_color=theme.LIVE_TEAL)}
 <main class="wrap">
   {ILL_DEFS}
   <nav class="qgrid" aria-label="Questions">{tiles}</nav>
   {''.join(chs)}
-  <section class="more-cta"><div><h2>Want every number?</h2><p>The full technical page has all {_NCARDS} analyses with their methods, assumptions and uncertainty.</p></div><a href="{HOME}analysis/">See the full analyses</a></section>
+  <section class="more-cta"><div><h2>Want every number?</h2><p>The full technical page has all {_NCARDS} analyses with their methods, assumptions, and uncertainty.</p></div><a href="{HOME}analysis/">See the full analyses</a></section>
   <footer>Data: UNE stations (updated hourly); NOAA tide gauge 8418150 (Portland, since 1912); NOAA buoy 44007; NOAA Portland Jetport weather; USGS Saco River at Cornish (since 1916); map © OpenStreetMap contributors. Recent NOAA/USGS values are provisional. Not for navigation. Updated {R["_built"]}. <a href="{HOME}">UNE Marine Monitoring Network</a></footer>
 </main>
 {theme.footer()}

@@ -24,7 +24,7 @@ PLACES = [('camp-ellis', 'camp-ellis', 'hs_m', 'wave height', 'len', 'Waves, and
           ('goose-rocks-beach', 'goose-rocks-beach', 'water_temp_c', 'water', 'temp', 'Water quality off Goose Rocks Beach'),
           ('ram-island', 'ram-island', 'wind_ms', 'wind', 'wind', 'Weather on the island, and the wave radar'),
           ('une-363-woods', 'une-363-woods', 'air_temp_c', 'air', 'temp', 'Weather and soil in the woods'),
-          ('biddeford-pool', 'biddeford-pool-marsh', 'water_level_m', 'marsh level', 'len', 'Waves off the Pool, the marsh and Great Pond')]
+          ('biddeford-pool', 'biddeford-pool-marsh', 'water_level_m', 'marsh level', 'len', 'Waves off the Pool, the marsh, and Great Pond')]
 PLACES.sort(key=lambda p: next((x['name'] for x in theme.buoys() if x['slug'] == p[0]), p[0]).lower())   # alphabetical on the page
 
 
@@ -41,7 +41,7 @@ def hero_map():
     svg = open(os.path.join(HERE, 'img', 'hero-map.svg'), encoding='utf-8').read()
     svg = svg.replace(' xmlns="http://www.w3.org/2000/svg"', '', 1)
     # land colour and dots reach past the drawn map, for very wide or tall windows
-    svg = svg.replace('<rect width="1440" height="720" fill="#F8F4EA"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="#F8F4EA"/>', 1)
+    svg = svg.replace('<rect width="1440" height="720" fill="#F7EFE0"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="#F7EFE0"/>', 1)
     svg = svg.replace('<rect width="1440" height="720" fill="url(#dots)"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="url(#dots)"/>', 1)
     svg = svg.replace('style="position:absolute;inset:0;width:100%;height:100%"', 'id="heromap" preserveAspectRatio="xMidYMid meet"', 1)
     svg = svg.replace('aria-label="Map of the Saco Bay coastline with each instrument marked and its latest reading"',
@@ -49,8 +49,8 @@ def hero_map():
     # station labels as pills (rounded ends, a little wider so the text clears the curve)
     def pill(m):
         x, w = float(m.group(1)), float(m.group(2))
-        return f'<rect x="{x - 4:g}" y="{m.group(3)}" width="{w + 8:g}" height="26" rx="13" fill="#F8F4EA"'
-    svg = re.sub(r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="26" rx="0" fill="#F8F4EA"',
+        return f'<rect x="{x - 4:g}" y="{m.group(3)}" width="{w + 8:g}" height="26" rx="13" fill="#F7EFE0"'
+    svg = re.sub(r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="26" rx="0" fill="#F7EFE0"',
                  lambda m: pill(type('M', (), {'group': lambda self, i: [None, m.group(1), m.group(3), m.group(2)][i]})()), svg)
     names = {b['name']: b['slug'] for b in theme.buoys()}
     names['Ram Island'] = 'ram-island'
@@ -74,10 +74,10 @@ def build(out):
 <link rel="stylesheet" href="./theme.css">
 <script src="./tripcheck.js"></script>
 <style>
-.hero{{position:relative;height:clamp(440px,40vw,640px);overflow:hidden;background:#F8F4EA}}
-#heromap{{position:absolute;inset:0;width:100%;height:100%;display:block;background:linear-gradient(90deg,#F8F4EA 0 52%,#7DB7D2 52%)}}
+.hero{{position:relative;height:clamp(440px,40vw,640px);overflow:hidden;background:#F7EFE0}}
+#heromap{{position:absolute;inset:0;width:100%;height:100%;display:block;background:linear-gradient(90deg,#F7EFE0 0 52%,#8ECFD2 52%)}}
 #heromap a.mk{{cursor:pointer}}#heromap a.mk:hover circle,#heromap a.mk:focus circle{{stroke-width:6}}
-.hbox{{position:absolute;left:clamp(16px,3vw,40px);top:28px;width:min(430px,calc(100% - 32px));background:rgba(248,244,234,.93);padding:16px 18px}}
+.hbox{{position:absolute;left:clamp(16px,3vw,40px);top:28px;width:min(430px,calc(100% - 32px));background:rgba(247,239,224,.93);padding:16px 18px}}
 .hbox .kick{{font-weight:700;font-size:13px;letter-spacing:.2em;color:var(--live,#0097A0);text-transform:uppercase}}
 .hbox h1{{margin:6px 0 12px;font-weight:800;font-size:clamp(32px,3.3vw,50px);line-height:.98;letter-spacing:-.02em;color:var(--ink)}}
 .hbox h1 span{{display:block;white-space:nowrap}}
@@ -100,8 +100,8 @@ def build(out):
 .stband{{background:var(--deep);color:var(--paper);padding-top:48px;padding-bottom:52px}}
 .everyrow{{margin-top:30px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}}
 .everyrow .t{{font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#B9C7CE;margin-right:6px}}
-.ichip{{display:inline-flex;align-items:center;gap:7px;background:rgba(248,244,234,.12);color:var(--paper);text-decoration:none;border-radius:999px;padding:4px 14px 4px 4px;font-weight:600;font-size:15px}}
-.ichip:hover{{background:rgba(248,244,234,.22);opacity:1}}
+.ichip{{display:inline-flex;align-items:center;gap:7px;background:rgba(247,239,224,.12);color:var(--paper);text-decoration:none;border-radius:999px;padding:4px 14px 4px 4px;font-weight:600;font-size:15px}}
+.ichip:hover{{background:rgba(247,239,224,.22);opacity:1}}
 .meet{{padding-top:48px;padding-bottom:56px}}
 .meet h2{{margin:0;font-weight:800;font-size:clamp(24px,2.1vw,32px);letter-spacing:-.02em;line-height:1}}
 .instr{{margin-top:22px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start}}
@@ -114,7 +114,7 @@ def build(out):
 .duo .h{{font-weight:800;font-size:clamp(18px,1.6vw,24px);white-space:nowrap;line-height:1.05;margin:16px 0 4px}}
 .duo .s{{font-size:14px;margin-top:10px}}
 /* the stations band and "Meet the instruments" are as tall as the map (set by the script on wide windows) */
-body.fitbands .stband{{height:var(--mapH);display:flex;flex-direction:column;padding-top:clamp(18px,3vh,36px);padding-bottom:clamp(18px,3vh,36px)}}
+body.fitbands .stband{{height:calc(var(--mapH) + var(--hh,58px));display:flex;flex-direction:column;padding-top:clamp(18px,3vh,36px);padding-bottom:clamp(18px,3vh,36px)}}
 body.fitbands .stband .inner{{flex:1;display:flex;flex-direction:column;min-height:0;width:100%}}
 body.fitbands .stband .car{{flex:1;min-height:0}}
 body.fitbands .stband .cards4{{height:100%;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}}
@@ -266,11 +266,11 @@ HOME_JS = r"""
     const lo=Math.min(...pts.map(p=>p[1])), hi=Math.max(...pts.map(p=>p[1])), pad=(hi-lo)*.18+.1;
     const X=t=>(t-t0)/(t1-t0)*W, Y=v=>H-14-(v-lo+pad)/(hi-lo+2*pad)*(H-34);
     const line=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
-    let g=`<path d="${line} L${W} ${H-14} L0 ${H-14}Z" fill="#7DB7D2"/><path d="${line}" fill="none" stroke="#163E70" stroke-width="2.2"/>`;
+    let g=`<path d="${line} L${W} ${H-14} L0 ${H-14}Z" fill="#0097A0" fill-opacity=".28"/><path d="${line}" fill="none" stroke="#0097A0" stroke-width="2.2"/>`;
     for(const h of [6,12,18]){ const x=X(+t0+h*36e5); g+=`<line x1="${x}" x2="${x}" y1="0" y2="${H-14}" stroke="#231F20" stroke-opacity=".12"/><text x="${x}" y="${H-2}" font-size="10.5" fill="#525D63" text-anchor="middle" font-family="Figtree,sans-serif">${h===12?'noon':(h%12)+(h<12?' am':' pm')}</text>`; }
     for(const e of TIDES.filter(e=>e.t>=t0&&e.t<=t1)){ const x=X(+e.t), y=Y(e.v*k);
       const lab=(e.type==='H'?'High tide ':'Low tide ')+tm(e.t)+' · '+(e.v*k).toFixed(1)+u;
-      g+=`<g class="tev" data-x="${x}" data-y="${y}" data-l="${lab}"><circle cx="${x}" cy="${y}" r="3.2" fill="#163E70"/><circle cx="${x}" cy="${y}" r="11" fill="transparent"><title>${lab}</title></circle></g>`; }
+      g+=`<g class="tev" data-x="${x}" data-y="${y}" data-l="${lab}"><circle cx="${x}" cy="${y}" r="3.2" fill="#0097A0"/><circle cx="${x}" cy="${y}" r="11" fill="transparent"><title>${lab}</title></circle></g>`; }
     const c=at(now);
     if(c){ const x=X(+now), y=Y(c.v*k); g+=`<line x1="${x}" x2="${x}" y1="0" y2="${H-14}" stroke="#F26649" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="5.5" fill="#F26649" stroke="#fff" stroke-width="2"/>`;
       $('t-now').textContent=(c.v*k).toFixed(1)+u+(c.rising?' · rising':' · falling'); }

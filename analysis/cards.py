@@ -6,12 +6,12 @@ OK, CARE = ('ok', '✓ Solid'), ('care', '⚠ Use with care')
 OC, MA, GE, MS, ME = '🌊 oceanographers', '📐 mathematicians', '🗺️ geographers', '🐟 marine scientists', '🦞 Mainers'
 # Topics follow the seven questions on "Saco Bay, explained", from the big picture to the details.
 GROUPS = [('glance', 'The year at a glance', ''),
-          ('sea', 'Sea level, storms and flooding', 'These use NOAA\'s Portland tide gauge, running since 1912, so they are the most reliable comparisons on the page.'),
+          ('sea', 'Sea level, storms, and flooding', 'These use NOAA\'s Portland tide gauge, running since 1912, so they are the most reliable comparisons on the page.'),
           ('temp', 'Warm year or cold?', ''),
-          ('sand', 'Sand, waves and the seabed at Camp Ellis', ''),
+          ('sand', 'Sand, waves, and the seabed at Camp Ellis', ''),
           ('river', 'Where the river meets the sea', ''),
           ('algae', 'Algae', ''),
-          ('land', 'Marsh, woods and wind', '')]
+          ('land', 'Marsh, woods, and wind', '')]
 # Card order: (group, title prefix). Cards keep their own text; this only decides where each one sits.
 ORDER = [('glance', 'Days that matter'),
          ('sea', 'Sea level is rising'), ('sea', 'Flooding is becoming routine'), ('sea', 'How high can the water get?'),
@@ -19,7 +19,7 @@ ORDER = [('glance', 'Days that matter'),
          ('temp', 'Was the sea warmer than normal?'), ('temp', 'Was the air warmer than normal?'), ('temp', 'Layers in the sea'),
          ('sand', 'Camp Ellis through time'), ('sand', 'Littoral drift: which way'), ('sand', 'Littoral drift: when'),
          ('sand', 'When does the seabed move?'), ('sand', 'Where does the bottom water go?'),
-         ('river', 'The Saco River is running'), ('river', 'Rain, river and tide'), ('river', 'Tide clock'), ('river', 'Bigger tides, bigger salinity swings'),
+         ('river', 'The Saco River is running'), ('river', 'Rain, river, and tide'), ('river', 'Tide clock'), ('river', 'Bigger tides, bigger salinity swings'),
          ('river', 'A salinity model for Jordan Point'), ('river', 'Estuary mixing calculator'), ('river', 'Are the four water-quality buoys'),
          ('algae', 'Chlorophyll: how much algae'), ('algae', 'Chlorophyll: why it'),
          ('land', 'The marsh'), ('land', 'How fast heat sinks into the forest soil'), ('land', 'Where does the wind come from?'),
@@ -77,7 +77,7 @@ def build(R):
             read='Each dot is one year\'s average sea level, measured as how much higher it was than in 1912. The orange line is the long-term trend. Watch the dots climb.',
             found=[f'Sea level at Portland has risen about <b>{m["slope"]*1000:.1f} mm per year</b> on average since {m["first"]}. That adds up to about {Lb(m["rise"])} so far.',
                    f'Over the last 30 years it has risen <b>{m["slope30"]*1000:.1f} mm per year</b>, about {m["slope30"]/m["slope"]:.1f}× the long-term pace.',
-                   'Every high tide, storm and flood now starts from that higher level, which matters for beach and dune erosion.'],
+                   'Every high tide, storm, and flood now starts from that higher level, which matters for beach and dune erosion.'],
             v=OK, math=f'''<p>Yearly averages of NOAA's monthly mean sea level (years with at least 11 months), with a least-squares trend. Because one year's sea level is related to the next, the error bar is widened to account for that.</p>
 <div class="formula">trend = {m["slope"]*1000:.2f} ± {m["ci"]*1000:.2f} mm/yr (95%) · last 30 years: {m["slope30"]*1000:.1f} ± {m["ci30"]*1000:.1f} mm/yr</div>
 <p>Assumes the land under the gauge is stable. Maine's land is close to stable, so this is close to true sea-level rise.</p>''',
@@ -128,7 +128,7 @@ def build(R):
         s = R['sst']
         warm = ' and '.join(w[0] for w in s['warm'])
         add(g='past', t='Was the sea warmer than normal?', w='NOAA buoy 44007 (off Portland) · daily water temperature vs the 1991–2020 normal', c=[MS, OC, ME],
-            plain='"Normal" here means the average for each date from 1991 to 2020, measured by a NOAA buoy off Portland. Comparing the past year with that shows whether the water was unusually warm or cold, which matters for lobsters, algae and fish.',
+            plain='"Normal" here means the average for each date from 1991 to 2020, measured by a NOAA buoy off Portland. Comparing the past year with that shows whether the water was unusually warm or cold, which matters for lobsters, algae, and fish.',
             read='Top: the grey band is the normal range for each date (the middle 80% of past years). Blue is the NOAA buoy over the past year; the dotted line is Camp Ellis, close to shore. Above the band means unusually warm. Bottom: one stripe per year, blue cooler and red warmer than the 1991–2020 average; gaps are years with too little data.',
             found=[f'Over the past year the sea off Portland averaged {dTb(abs(s["meanan"]))} <b>{"warmer" if s["meanan"] >= 0 else "cooler"}</b> than normal. Warmest compared with normal: {warm}.']
                   + ([f'{" and ".join(c[0] for c in s["cold"])} ran a little cooler than normal.'] if s['cold'] else [])
@@ -188,7 +188,7 @@ def build(R):
             found=([f'Fully mixed (all depths within a fraction of a degree) in: <b>{", ".join(s["mixed"])}</b>.'] if s['mixed'] else [])
                   + [f'Most layered in <b>{s["maxm"]}</b>: the upper sensor averaged {dTb(s["maxd"])} warmer than the deepest one.',
                      'Layering matters for oxygen near the bottom and for how storms move heat and sediment.'],
-            v=CARE, math='<p>Daily means of the three temperature sensors on the Camp Ellis smart mooring (positions 1, 2 and 3, shallowest to deepest). Their exact depths aren\'t recorded in the data. Temperature sets most of the density here, but salinity also matters near the river plume.</p>',
+            v=CARE, math='<p>Daily means of the three temperature sensors on the Camp Ellis smart mooring (positions 1, 2, and 3, shallowest to deepest). Their exact depths aren\'t recorded in the data. Temperature sets most of the density here, but salinity also matters near the river plume.</p>',
             charts=[('pstrat', '')], cap='Daily temperature difference between the top and bottom mooring sensors, Camp Ellis.')
     if 'soil' in R:
         s = R['soil']
@@ -218,7 +218,7 @@ def build(R):
     if 'wrose' in R:
         w = R['wrose']
         add(g='one', t='Where does the wind come from?', w='Ram Island weather station · wind rose', c=[ME, GE, OC],
-            plain='A wind rose is a compass that shows how often the wind blows from each direction, and how strongly. Wind direction drives waves, surge and which way sand moves along the beach.',
+            plain='A wind rose is a compass that shows how often the wind blows from each direction, and how strongly. Wind direction drives waves, surge, and which way sand moves along the beach.',
             read='Each petal points to where the wind comes <b>from</b>. Longer petals mean that direction is more common. Darker colours are stronger winds.',
             found=[f'The most common winds come from the <b>{DIRS[w["top"][0]]}</b>, <b>{DIRS[w["top"][1]]}</b> and <b>{DIRS[w["top"][2]]}</b>.',
                    f'Winds from the northeast to east-southeast blow only {pct(w["east"])} of the time, but they bring the big storm waves and surge into Saco Bay.'],
@@ -263,7 +263,7 @@ def build(R):
             tabs=True, charts=[('pmap', 'map'), ('p8', '')], cap='Map: 30-day average of the chosen measurement (coastline © OpenStreetMap contributors). Chart: average difference between each pair of buoys, with ranges adjusted for making six comparisons.')
     if 'rain' in R:
         r = R['rain']
-        add(g='compare', t='Rain, river and tide: what moves the estuary?', w='Ram Island rain · USGS Saco River flow · Jordan Point salinity', c=[MS, GE, ME],
+        add(g='compare', t='Rain, river, and tide: what moves the estuary?', w='Ram Island rain · USGS Saco River flow · Jordan Point salinity', c=[MS, GE, ME],
             plain='Rain fills the river, the river pushes fresh water down to Jordan Point, and the tide pushes salt water back up twice a day. These charts line up the causes and the effect.',
             read='Top: rain each day. Middle: Saco River flow. Bottom: daily average salinity at Jordan Point. Look for the river rising as the salinity falls.',
             found=[f'The wettest week ({r["wet_start"]} – {r["wet_end"]}, {Rb(r["wet"])}) raised the river\'s flow about {r["qrise"]:.1f}×, and Jordan Point\'s daily salinity fell from {r["before"]:.1f} to <b>{r["low"]:.1f} PSU</b> ({r["low_t"]}).',
@@ -284,7 +284,7 @@ def build(R):
     # ------------------------------------------------------------------ PHYSICS
     if 'events' in R:
         E = R['events']
-        add(g='phys', t='Camp Ellis through time', w='History of the beach, the jetty and the storms', c=[GE, ME, OC],
+        add(g='phys', t='Camp Ellis through time', w='History of the beach, the jetty, and the storms', c=[GE, ME, OC],
             plain='Camp Ellis is one of the best-studied eroding beaches in Maine. Its story explains why the sand-drift results matter: the jetty cut the beach off from its sand, and the waves keep carrying sand north.',
             read='', found=[], timeline=E['camp_ellis'],
             v=OK, math='<p>Compiled from: ' + '; '.join(f'<a href="{u}">{t}</a>' for t, u in E['camp_ellis_sources']) + '.</p>', charts=[], cap='')
@@ -314,7 +314,7 @@ def build(R):
             v=CARE, math='''<p>Each hour, waves are refracted and shoaled from the buoy (12 m) to breaking (H = 0.78·depth) with Snell's law over straight, parallel depth contours, then</p>
 <div class="formula">CERC: Q = K√g·H_b^2.5·sin(2α_b) / [16√γ (s−1)(1−n)], K = 0.39</div>
 <div class="formula">Kamphuis: Q_m = 2.27·H_b²·T_p^1.5·m_b^0.75·D50^−0.25·sin^0.6(2α_b)</div>
-<p>Assumptions: beach slope 0.02, grain size 0.2 mm, porosity 0.4. Wood Island, Ram Island and the jetty bend waves in ways straight contours miss, and the shoreline curves through the bay, so a wave model (such as SWAN) run along a surveyed shoreline would sharpen both the amounts and where the drift changes direction. Storm periods are those on the Camp Ellis wave buoy page.</p>''',
+<p>Assumptions: beach slope 0.02, grain size 0.2 mm, porosity 0.4. Wood Island, Ram Island, and the jetty bend waves in ways straight contours miss, and the shoreline curves through the bay, so a wave model (such as SWAN) run along a surveyed shoreline would sharpen both the amounts and where the drift changes direction. Storm periods are those on the Camp Ellis wave buoy page.</p>''',
             charts=[('pdmonth', ''), ('pdstorm', ''), ('p13b', 'sm')], cap='Top: monthly potential transport (Kamphuis). Middle: storms ranked by sand moved (Kamphuis). Bottom: net yearly rate (+ north) vs the direction the beach faces.')
     if 'shields' in R:
         s = R['shields']
@@ -351,7 +351,7 @@ def build(R):
             v=CARE, odelist=True, math=f'''<div class="formula">dS/dt = [S_eq + b_Q(Q − Q̄) + b_T(TR − T̄R) − S] / τ</div>
 <p>Fitted by non-linear least squares to tide-filtered salinity (Godin 24-24-25 filter, sampled every 6 hours, up to the last 120 days). Q = USGS Cornish daily flow; TR = 25-hour tidal range at Camp Ellis.</p>
 <p>The model's errors are strongly related from one step to the next (lag-1 correlation {p["r1"]:.2f}), so the error bars are widened by √((1 + r)/(1 − r)) ≈ {p["infl"]:.1f}. River flow and tidal range are correlated over this period (r = {o["corr_qtr"]:.2f}), so their effects are only partly separable.</p>''',
-            charts=[('p17', ''), ('p17b', 'xs'), ('p17c', 'xs')], cap='Top: hourly salinity, tide-averaged salinity and the model. Middle: Saco River flow (USGS, provisional). Bottom: daily tidal range.')
+            charts=[('p17', ''), ('p17b', 'xs'), ('p17c', 'xs')], cap='Top: hourly salinity, tide-averaged salinity, and the model. Middle: Saco River flow (USGS, provisional). Bottom: daily tidal range.')
         add(g='phys', t='Bigger tides, bigger salinity swings', w='Jordan Point · salinity range per tide vs tidal range', c=[MA, OC],
             plain='During one tide the water at the sensor slides back and forth. If the estuary gets saltier toward the sea, a bigger tide slides saltier water past the sensor, so the salinity swing grows. The steepness of this line shows how quickly salinity changes along the estuary.',
             read='Each dot is a day. Further right means a bigger tide; higher means a bigger salinity swing. The dashed line is the trend.',

@@ -402,7 +402,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         top = d.nsmallest(3) if how == 'min' else d.nlargest(3)
         for i, (t, x) in enumerate(top.items()):
             ev_rows.append([f'<b>{esc(label)}</b>' if i == 0 else '', f'{t:%b %-d, %Y}', cv(x, v, 2) if how == 'sum' else cv(x, v)])
-    big = theme.events_table('Days that stood out', 'The three most extreme days for each measurement since the station started (daily highs, lows and totals).',
+    big = theme.events_table('Days that stood out', 'The three most extreme days for each measurement since the station started (daily highs, lows, and totals).',
                              ['', 'Day', 'Reading'], ev_rows)
     if big:
         tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
@@ -410,7 +410,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     if has('days'):
         full += theme.panel('Day by day', "Every day since the station started: each day's range (shaded) and average (line); bars are daily totals.",
                             '<div id="days" class="chart"></div>', wide=True)
-    full += theme.panel('Month by month', 'Averages, lows and highs for each month (newest first).',
+    full += theme.panel('Month by month', 'Averages, lows, and highs for each month (newest first).',
                         f'<div class="tablewrap"><table><thead><tr>{mhead}</tr></thead><tbody>{mrows}</tbody></table></div>', wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
     dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
@@ -585,7 +585,7 @@ code{background:var(--chip);padding:1px 5px;border-radius:5px;word-break:break-a
   %%DAYS%%
   %%ROSE%%
 
-  <section><h2>🗓️ Month by month</h2><p class="lede">Averages, lows and highs for each month (newest first).</p>
+  <section><h2>🗓️ Month by month</h2><p class="lede">Averages, lows, and highs for each month (newest first).</p>
     <div class="card tablewrap"><table><thead><tr>%%MHEAD%%</tr></thead><tbody>%%MROWS%%</tbody></table></div></section>
 
   %%EXPLAIN%%

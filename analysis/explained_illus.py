@@ -140,7 +140,7 @@ def _lane(mid, y0, y1, y2, y3):   # a soft vertical band: 0 at y0, 1 from y1 to 
 _LANES = _lane('swE', -1, 0, 96, 122) + _lane('swESE', 100, 124, 150, 176) + _lane('swSE', 154, 180, 282, 283)
 _bands = _swell(0, .6, 9, 2.4, 'swE') + _swell(22.5, .6, 10, 2.4, 'swESE') + _swell(45, .6, 11, 2.4, 'swSE')
 _pt = _SM['pts']
-SAND_SVG = f'''<svg viewBox="0 0 320 282" {FRAME} role="img" aria-label="Map of Saco Bay from Biddeford Pool and Camp Ellis north to Old Orchard Beach. Waves arrive from the east, east-southeast and southeast and push sand north along the beach, away from the Camp Ellis jetties.">
+SAND_SVG = f'''<svg viewBox="0 0 320 282" {FRAME} role="img" aria-label="Map of Saco Bay from Biddeford Pool and Camp Ellis north to Old Orchard Beach. Waves arrive from the east, east-southeast, and southeast and push sand north along the beach, away from the Camp Ellis jetties.">
   <rect width="320" height="282" fill="var(--pp-w3)"/>
   <defs>{_LANES}</defs>
   <rect width="320" height="282" fill="var(--pp-w2)" opacity=".35"/>

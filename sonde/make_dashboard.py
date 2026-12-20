@@ -396,7 +396,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
     pills = theme.live_pill(st['last'], age_days > 0.5) + f'<a class="pill" href="{esc(live_url)}">Live source: CUMULUS sensor page ↗</a>'
     hero_extra = (f'<p class="latest">Latest reading: <b>{st["last"]:%A, %b %d %Y at %I:%M %p}</b>.</p>'
                   f'<div style="margin-top:14px">{theme.units_ctl("u-si", "u-us")}</div>{stale}')
-    intro = esc(bc.CFG.get('intro') or f'A BlueSonde water-quality buoy {bc.SITE_PHRASE}. It measures how warm, salty and oxygen-rich the water is, about every 15 minutes.')
+    intro = esc(bc.CFG.get('intro') or f'A BlueSonde water-quality buoy {bc.SITE_PHRASE}. It measures how warm, salty, and oxygen-rich the water is, about every 15 minutes.')
     HERO = theme.hero(slug, 'wq', bc.SITE_SHORT, f'Water-quality buoy · BlueSonde {esc(bc.DEV)}', intro, pills, now_tiles, len(tiles), hero_extra)
     where_map = ('<div class="maptools"><button class="seg" data-map="street" aria-pressed="true">Map</button>'
                  '<button class="seg" data-map="satellite" aria-pressed="false">Satellite</button>'
@@ -446,7 +446,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
                              ['', 'Day', 'Reading'], ev_rows)
     if big:
         tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
-    full = theme.dl_panel(downloads) + theme.panel('Month by month', 'Averages, lows and highs for each month (newest first).',
+    full = theme.dl_panel(downloads) + theme.panel('Month by month', 'Averages, lows, and highs for each month (newest first).',
                  f'<div class="tablewrap"><table class="mtable"><thead><tr>{mhead}</tr></thead><tbody>{mrows}</tbody></table></div>', wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
     dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
@@ -632,7 +632,7 @@ table.mtable{font-size:13.5px}.mtable th{white-space:normal;vertical-align:botto
   <section><h2>🗓️ The water calendar</h2><p class="lede">Each square is one day. Pick what to colour by. Blank squares = no data.</p>
     <div class="card"><div class="maptools" style="padding:0 0 8px">%%CALBTNS%%</div><div id="calendar" class="chart"></div></div></section>
 
-  <section><h2>📅 Month by month</h2><p class="lede">Averages, lows and highs for each month (newest first).</p>
+  <section><h2>📅 Month by month</h2><p class="lede">Averages, lows, and highs for each month (newest first).</p>
     <div class="card tablewrap"><table class="mtable"><thead><tr>%%MHEAD%%</tr></thead>
     <tbody>%%MROWS%%</tbody></table></div></section>
 

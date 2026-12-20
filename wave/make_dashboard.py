@@ -305,7 +305,7 @@ def build_sensor_figs(SS):
                                   legend=dict(orientation='h', y=1.02, yanchor='bottom', x=1, xanchor='right'),
                                   height=380, showlegend=True))
         LEDE = {'temp': 'Each line is a different depth on the mooring line. When the lines come together, the water has mixed from top to bottom.',
-                'do_conc': 'Oxygen that fish, crabs and clams breathe. Dashed lines: 5 mg/L (stressful for many species) and 2 mg/L (hypoxia).',
+                'do_conc': 'Oxygen that fish, crabs, and clams breathe. Dashed lines: 5 mg/L (stressful for many species) and 2 mg/L (hypoxia).',
                 'do_sat': '100% means the water holds as much oxygen as it naturally can at its temperature and saltiness.',
                 'cur_speed': 'How fast the water moves past the sensors.'}
         title = {'temp': 'Temperature at depth', 'do_conc': 'Dissolved oxygen', 'do_sat': 'Oxygen saturation',

@@ -22,7 +22,7 @@ E = {
                  'ocean water raises it. Many plants and animals can only live within a certain salt range.',
                  'Drinking water ≈ 0. Brackish (mixed) water ≈ 5–18. Open Gulf of Maine ≈ 31–33. Sudden drops usually follow heavy rain.'),
     'do': ('🫧', 'Dissolved oxygen',
-           'Oxygen gas dissolved in the water — the oxygen that fish, crabs, clams and worms breathe through their gills or skin. '
+           'Oxygen gas dissolved in the water — the oxygen that fish, crabs, clams, and worms breathe through their gills or skin. '
            'Shown in mg/L (milligrams per litre), and sometimes as % saturation: 100% means the water holds as much oxygen as it '
            'naturally can at that temperature and saltiness.',
            'Low oxygen stresses or kills marine life. It drops when water is warm, still, or full of decaying plant material, '
@@ -37,15 +37,15 @@ E = {
             'Under ~2 µg/L: clear, low-algae water. 2–10: normal coastal levels. Above ~10: bloom conditions.'),
     'trp': ('🔬', 'Tryptophan (pollution early-warning)',
             'Tryptophan is one of the building blocks of proteins. It glows under ultraviolet light, and the sensor measures that glow. '
-            'It is abundant in sewage, septic-system leaks, animal waste and freshly decaying plant and animal matter.',
+            'It is abundant in sewage, septic-system leaks, animal waste, and freshly decaying plant and animal matter.',
             'A rise in tryptophan signal is an early warning that wastewater or other organic pollution may be reaching the water — '
             'often before bacteria tests come back from a lab. It helps decide when to check shellfish beds or swimming beaches.',
             'Watch for changes, not the number itself: these sensors are not calibrated to an absolute scale (they can even read below '
             'zero). A sharp rise above the usual level, especially after rain, is the thing to notice.'),
     'cdom': ('🍵', 'CDOM (coloured dissolved organic matter)',
-             'The "tea" in the water: dissolved bits of decaying leaves, marsh grass and soil that tint water yellow-brown. The sensor '
+             'The "tea" in the water: dissolved bits of decaying leaves, marsh grass, and soil that tint water yellow-brown. The sensor '
              'measures how much it glows under ultraviolet light, in ppb (parts per billion, quinine-sulfate equivalents).',
-             'CDOM mostly comes from land — rivers, marshes and runoff — so it is a handy tracer of fresh water reaching the bay. It also '
+             'CDOM mostly comes from land — rivers, marshes, and runoff — so it is a handy tracer of fresh water reaching the bay. It also '
              'soaks up sunlight (including UV), shading seaweed and plankton below.',
              'Low single digits: clear ocean water. Tens: noticeable land or marsh influence. It usually rises when salinity drops.'),
     'turb': ('🟤', 'Turbidity (cloudiness)',
@@ -71,7 +71,7 @@ E = {
     'wave_height': ('🌊', 'Wave height',
                     '"Significant wave height": the average height of the biggest third of the waves, trough to crest. It is close to what '
                     'an experienced sailor would estimate by eye.',
-                    'Wave height drives beach erosion, coastal flooding and safe boating. A few big storms each year do most of the work of '
+                    'Wave height drives beach erosion, coastal flooding, and safe boating. A few big storms each year do most of the work of '
                     'moving sand along the coast.',
                     'Under 1 ft: calm. 1–3 ft: normal. Over 3 ft (1 m) for hours: a storm event here. Single waves can be about twice the '
                     'significant height.'),
@@ -96,7 +96,7 @@ E = {
                  '~1013 hPa (101.3 kPa) is average. Under ~1000 hPa usually means a storm.'),
     'current': ('🌀', 'Current',
                 'How fast and in which direction the water itself is moving, measured below the buoy.',
-                'Currents carry larvae, nutrients, sediment and pollution, and matter for swimmers and boaters.',
+                'Currents carry larvae, nutrients, sediment, and pollution, and matter for swimmers and boaters.',
                 'Tidal currents here typically reach a few tenths of a knot; 10 cm/s ≈ 0.2 knots.'),
     # ---------------- wave radar ----------------
     'radar_scan': ('📡', 'Scans and sweeps',
@@ -160,11 +160,11 @@ E = {
                  'Dew point above ~65 °F (18 °C): sticky. Below ~50 °F (10 °C): crisp. When air temperature falls to the dew point, fog forms.'),
     'wind': ('💨', 'Wind',
              'Average wind speed, the strongest gust, and the direction the wind is blowing from.',
-             'Wind builds waves, pushes water against the shore, mixes oxygen into the water and dries out soils.',
+             'Wind builds waves, pushes water against the shore, mixes oxygen into the water, and dries out soils.',
              'Light: under 10 mph. Breezy: 10–20 mph. Strong: 25+ mph. Gale: 39+ mph.'),
     'rain': ('🌧️', 'Rain',
              'Rain measured in a gauge, totalled for each hour and day.',
-             'Rain washes fresh water, sediment, nutrients and sometimes pollution off the land into ponds, marshes and the bay — watch '
+             'Rain washes fresh water, sediment, nutrients, and sometimes pollution off the land into ponds, marshes, and the bay — watch '
              'salinity drop and turbidity rise after a big storm.',
              '1 inch = 25.4 mm. A summer thunderstorm can drop an inch in an hour; Maine averages about 45 inches a year.'),
     'solar': ('☀️', 'Sunlight',
@@ -174,7 +174,7 @@ E = {
               'Midday summer sun ≈ 1000 W/m²; heavy overcast ≈ 100 W/m². It is zero at night.'),
     'soil_temp': ('🪨', 'Soil temperature (by depth)',
                   'Temperature of the ground at several depths below the surface.',
-                  'Soil warmth controls when seeds sprout, roots grow and insects become active. Deeper soil changes slowly and lags '
+                  'Soil warmth controls when seeds sprout, roots grow, and insects become active. Deeper soil changes slowly and lags '
                   'the seasons — it is the last to cool in fall.',
                   'Near the surface it follows day and night; at 45 cm (18 in) it barely changes from day to day.'),
     'soil_moist': ('🌱', 'Soil moisture',
