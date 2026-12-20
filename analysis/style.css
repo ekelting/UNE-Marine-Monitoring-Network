@@ -1,15 +1,15 @@
 
 /* Layout: the network dashboard's own look (hero band, white cards, system type), one option card per analysis, a sticky pick tray at the bottom. */
-:root{--bg:#f3f6f9;--card:#ffffff;--ink:#0b0b0b;--ink2:#52514e;--muted:#77766f;--line:#e1e7ec;--accent:#1c5cab;
---hero1:#0a2f57;--hero2:#16707a;--chip:#eef4fb;--chip2:#b7d3f6;--grid:#e8ecef;--pick:#e9f7ef;--pickb:#1a9b5f;--warn:#9a5b00;--warnbg:#fff6e5;
---wi:#1baf7a;--jp:#eb6834;--fb:#e87ba4;--grb:#eda100;--ce:#2a78d6;--bp:#6250d6;--ri:#5a6b7d;--seq0:#cde2fb;--seq1:#5598e7;--seq2:#0d366b;
+:root{--bg:#f3f6f9;--card:#ffffff;--ink:#0b0b0b;--ink2:#52514e;--muted:#77766f;--line:#e1e7ec;--accent:#163E70;
+--hero1:#0a2f57;--hero2:#16707a;--chip:#eef4fb;--chip2:#7DB7D2;--grid:#e8ecef;--pick:#e9f7ef;--pickb:#1a9b5f;--warn:#9a5b00;--warnbg:#fff6e5;
+--wi:#2E9B80;--jp:#F26649;--fb:#9E3D96;--grb:#F79026;--ce:#0096D6;--bp:#675894;--ri:#5a6b7d;--seq0:#BFE0EC;--seq1:#0096D6;--seq2:#163E70;
 --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1112;--card:#1a1b1b;--ink:#f4f4f2;--ink2:#c3c2b7;--muted:#9a998f;--line:#2c2d2e;--accent:#86b6ef;
---hero1:#08213d;--hero2:#0f4f57;--chip:#23282e;--chip2:#1c5cab;--grid:#2a2b2c;--pick:#13291d;--pickb:#3cc47f;--warn:#f0b54a;--warnbg:#2b2213;
---wi:#199e70;--jp:#d95926;--fb:#d55181;--grb:#c98500;--ce:#3987e5;--bp:#9085e9;--ri:#8c9aa8;--seq0:#1c2633;--seq1:#2a78d6;--seq2:#cde2fb;color-scheme:dark}}
+--hero1:#08213d;--hero2:#0f4f57;--chip:#23282e;--chip2:#163E70;--grid:#2a2b2c;--pick:#13291d;--pickb:#3cc47f;--warn:#f0b54a;--warnbg:#2b2213;
+--wi:#199e70;--jp:#F26649;--fb:#d55181;--grb:#c98500;--ce:#0096D6;--bp:#9085e9;--ri:#8c9aa8;--seq0:#1c2633;--seq1:#0096D6;--seq2:#BFE0EC;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0f1112;--card:#1a1b1b;--ink:#f4f4f2;--ink2:#c3c2b7;--muted:#9a998f;--line:#2c2d2e;--accent:#86b6ef;
---hero1:#08213d;--hero2:#0f4f57;--chip:#23282e;--chip2:#1c5cab;--grid:#2a2b2c;--pick:#13291d;--pickb:#3cc47f;--warn:#f0b54a;--warnbg:#2b2213;
---wi:#199e70;--jp:#d95926;--fb:#d55181;--grb:#c98500;--ce:#3987e5;--bp:#9085e9;--ri:#8c9aa8;--seq0:#1c2633;--seq1:#2a78d6;--seq2:#cde2fb;color-scheme:dark}
+--hero1:#08213d;--hero2:#0f4f57;--chip:#23282e;--chip2:#163E70;--grid:#2a2b2c;--pick:#13291d;--pickb:#3cc47f;--warn:#f0b54a;--warnbg:#2b2213;
+--wi:#199e70;--jp:#F26649;--fb:#d55181;--grb:#c98500;--ce:#0096D6;--bp:#9085e9;--ri:#8c9aa8;--seq0:#1c2633;--seq1:#0096D6;--seq2:#BFE0EC;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:24px}
 a{color:var(--accent)}
@@ -68,7 +68,7 @@ footer{color:var(--muted);font-size:13px;margin:26px 0 10px}
 .tag.m{background:var(--pick);color:var(--pickb)}
 .regime{font-weight:600}
 
-:root{--ok:#0ca30c;--okbg:#e8f6e8;--care:#9a5b00;--carebg:#fff3dc;--fix:#1c5cab;--fixbg:#e6effa}
+:root{--ok:#0ca30c;--okbg:#e8f6e8;--care:#9a5b00;--carebg:#fff3dc;--fix:#163E70;--fixbg:#e6effa}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ok:#4fd14f;--okbg:#14301a;--care:#f0b54a;--carebg:#2f2512;--fix:#86b6ef;--fixbg:#162638}}
 :root[data-theme="dark"]{--ok:#4fd14f;--okbg:#14301a;--care:#f0b54a;--carebg:#2f2512;--fix:#86b6ef;--fixbg:#162638}
 .plain{font-size:15.5px;line-height:1.6;max-width:62ch}
@@ -110,7 +110,7 @@ details.sound li{margin:3px 0}
 
 .plot.map{height:520px}
 
-.timeline{list-style:none;margin:0;padding:0 0 0 18px;border-left:3px solid var(--chip2,#b7d3f6);display:flex;flex-direction:column;gap:12px}
+.timeline{list-style:none;margin:0;padding:0 0 0 18px;border-left:3px solid var(--chip2,#7DB7D2);display:flex;flex-direction:column;gap:12px}
 .timeline li{position:relative;display:flex;flex-direction:column;gap:2px;font-size:14.5px;max-width:62ch}
 .timeline li::before{content:"";position:absolute;left:-26px;top:5px;width:13px;height:13px;border-radius:50%;background:var(--card,#fff);border:3px solid var(--accent)}
 .tl-when{font-weight:700;font-variant-numeric:tabular-nums}

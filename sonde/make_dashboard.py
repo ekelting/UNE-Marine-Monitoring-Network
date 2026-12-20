@@ -17,10 +17,10 @@ import explain  # noqa: E402
 import theme  # noqa: E402
 
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
-    '#163E70', '#F26649', '#0096D6', '#F79026', '#e87ba4', '#2E9B80', '#675894', '#e34948')
-SEQ = ['#E3F1FB', '#B8DDF4', '#7DB7D2', '#0096D6', '#0096D6', '#163E70', '#163E70']
-WARM = ['#163E70', '#6da7ec', '#cde2fb', '#fde3b5', '#f6a86c', '#eb6834', '#b8381a']   # cold → warm
-GRNS = ['#e6f4ea', '#bfe3c7', '#8fcf9e', '#5cb877', '#2f9a52', '#137a37', '#065a25']
+    '#163E70', '#F26649', '#0096D6', '#F79026', '#9E3D96', '#2E9B80', '#675894', '#860038')
+SEQ = ['#E6F3F8', '#BFE0EC', '#7DB7D2', '#3FA9D8', '#0096D6', '#0B6AA8', '#163E70']   # UNE blues, light to dark
+WARM = ['#163E70', '#0096D6', '#BFE0EC', '#FCE6B6', '#F79026', '#F26649', '#860038']   # cold → warm (UNE)
+GRNS = ['#F2F7D6', '#DDEB97', '#C4D82E', '#8FBF4A', '#2E9B80', '#1F6E5B', '#0E4A3C']   # chlorophyll: UNE lime to green
 esc = html.escape
 
 
@@ -84,7 +84,7 @@ def build_figs(S):
             ('do_mgl', 'Oxygen (mg/L)', AQUA, None, '%{y:.2f} mg/L'),
             ('chl_ugl', 'Chlorophyll (µg/L)', GREEN, None, '%{y:.2f} µg/L'),
             ('trp_ppb', 'Tryptophan (ppb)', MAGENTA, None, '%{y:.1f} ppb'),
-            ('turb_ntu', 'Turbidity (NTU)', '#8a6d3b', None, '%{y:.2f} NTU')]
+            ('turb_ntu', 'Turbidity (NTU)', '#81720F', None, '%{y:.2f} NTU')]
     for c, title, col, meta, hv in spec:
         if c in P and P[c].notna().any():
             panels.append((title, dict(type='scattergl', mode='lines', name=title.split(' (')[0], x=x, y=_clean(P[c].tolist()),
@@ -119,7 +119,7 @@ def build_figs(S):
     pt = S.get('phase_tab')
     if pt is not None and len(pt):
         items = [(c, t, col, m) for c, t, col, m in [('sal_psu', 'Salinity (PSU)', BLUE, None), ('temp_c', 'Water temp (TUNIT)', ORANGE, 'temp'),
-                                                     ('do_pct', 'Oxygen saturation (%)', AQUA, None), ('turb_ntu', 'Turbidity (NTU)', '#8a6d3b', None)]
+                                                     ('do_pct', 'Oxygen saturation (%)', AQUA, None), ('turb_ntu', 'Turbidity (NTU)', '#81720F', None)]
                  if (c, 'mean') in pt]
         tr, lay = [], dict(showlegend=False, height=460, margin=dict(l=60, r=20, t=30, b=50), annotations=[], shapes=[])
         for i, (c, t, col, m) in enumerate(items):
@@ -507,12 +507,12 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 %%MAPHEAD%%
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💧</text></svg>">
 <style>
-:root{--bg:#f5f8fa;--card:#ffffff;--ink:#0b0b0b;--ink2:#52514e;--muted:#8a8984;--line:#e3e8ec;--accent:#1c5cab;
---hero1:#0d4a5a;--hero2:#2a7a5c;--chip:#eef4fb;--chip2:#b7d3f6;--warn:#fff4e0;--warnline:#eda100;--grid:#e8ecef}
+:root{--bg:#f5f8fa;--card:#ffffff;--ink:#0b0b0b;--ink2:#52514e;--muted:#8a8984;--line:#e3e8ec;--accent:#163E70;
+--hero1:#0d4a5a;--hero2:#2a7a5c;--chip:#eef4fb;--chip2:#7DB7D2;--warn:#fff4e0;--warnline:#F79026;--grid:#e8ecef}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111213;--card:#1a1a19;--ink:#ffffff;--ink2:#c3c2b7;
---muted:#8f8e86;--line:#2c2d2e;--accent:#86b6ef;--hero1:#0b3540;--hero2:#1d5a44;--chip:#23282e;--chip2:#1c5cab;--warn:#2d2616;--warnline:#c98500;--grid:#2a2b2c}}
+--muted:#8f8e86;--line:#2c2d2e;--accent:#86b6ef;--hero1:#0b3540;--hero2:#1d5a44;--chip:#23282e;--chip2:#163E70;--warn:#2d2616;--warnline:#c98500;--grid:#2a2b2c}}
 :root[data-theme="dark"]{--bg:#111213;--card:#1a1a19;--ink:#ffffff;--ink2:#c3c2b7;--muted:#8f8e86;--line:#2c2d2e;--accent:#86b6ef;
---hero1:#0b3540;--hero2:#1d5a44;--chip:#23282e;--chip2:#1c5cab;--warn:#2d2616;--warnline:#c98500;--grid:#2a2b2c}
+--hero1:#0b3540;--hero2:#1d5a44;--chip:#23282e;--chip2:#163E70;--warn:#2d2616;--warnline:#c98500;--grid:#2a2b2c}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .wrap{max-width:1180px;margin:0 auto;padding:0 16px 48px}
@@ -705,13 +705,13 @@ function renderTide(){
     {x:vis.map(e=>e.t),y:vis.map(e=>e.v*k),type:'scatter',mode:'markers+text',marker:{size:7,color:acc},
      text:vis.map(e=>(narrow?'':(e.type==='H'?'High ':'Low '))+clock(e.t)),textposition:vis.map(e=>(e.type==='H'?'top ':'bottom ')+(e.ms-day0<3*3600e3?'right':end-e.ms<3*3600e3?'left':'center')),
      cliponaxis:false,textfont:{size:11,color:ink},hovertemplate:vis.map(e=>(e.type==='H'?'High tide':'Low tide')+'<br>%{x|%a %I:%M %p}<br>'+fmtH(e.v)+'<extra></extra>'),name:'hi/lo'}];
-  if (cur) data.push({x:[now],y:[cur.v*k],type:'scatter',mode:'markers',marker:{size:12,color:'#f28f16',line:{color:'#fff',width:2}},
+  if (cur) data.push({x:[now],y:[cur.v*k],type:'scatter',mode:'markers',marker:{size:12,color:'#F79026',line:{color:'#fff',width:2}},
      hovertemplate:'Now: '+fmtH(cur.v)+(cur.rising?' and rising':' and falling')+'<extra></extra>',name:'now'});
   const lo=Math.min(...ys), hi=Math.max(...ys), pad=(hi-lo)*0.28;
   const L=themed({showlegend:false,height:250,margin:{l:46,r:14,t:22,b:30},
     xaxis:{type:'date',range:[tstr(day0-40*60e3),tstr(end+40*60e3)],tickformat:'%-I %p',dtick:(narrow?12:6)*3600e3,tickangle:0},
     yaxis:{title:'Tide ('+lu+')',range:[lo-pad,hi+pad],zeroline:true},
-    shapes:[{type:'line',x0:now,x1:now,y0:0,y1:1,yref:'paper',line:{color:'#f28f16',width:1.5,dash:'dot'}},
+    shapes:[{type:'line',x0:now,x1:now,y0:0,y1:1,yref:'paper',line:{color:'#F79026',width:1.5,dash:'dot'}},
             {type:'line',x0:tstr(day0+24*3600e3),x1:tstr(day0+24*3600e3),y0:0,y1:1,yref:'paper',line:{color:css('--grid'),width:1}}],
     annotations:[{x:tstr(day0+12*3600e3),y:1.0,yref:'paper',yanchor:'bottom',text:'<b>Today</b>',showarrow:false,font:{size:12,color:ink}},
                  {x:tstr(day0+36*3600e3),y:1.0,yref:'paper',yanchor:'bottom',text:'<b>Tomorrow</b>',showarrow:false,font:{size:12,color:ink}}]});

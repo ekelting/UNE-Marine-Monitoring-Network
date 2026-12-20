@@ -10,14 +10,14 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{--bg:#f5f8fa;--card:#ffffff;--ink:#0b0b0b;--ink2:#52514e;--muted:#8a8984;--line:#e3e8ec;--accent:#1c5cab;
---hero1:#0d366b;--hero2:#1d7a8c;--chip:#eef4fb;--chip2:#b7d3f6;--warn:#fff4e0;--warnline:#eda100;--grid:#e8ecef;
---onaccent:#fff;--radar:#c2410c;--sparkle:#7c3aed;--wave:#1c5cab;--wind:#0f8a6a;--tide:#64748b}
+:root{--bg:#f5f8fa;--card:#ffffff;--ink:#0b0b0b;--ink2:#52514e;--muted:#8a8984;--line:#e3e8ec;--accent:#163E70;
+--hero1:#163E70;--hero2:#1d7a8c;--chip:#eef4fb;--chip2:#7DB7D2;--warn:#fff4e0;--warnline:#F79026;--grid:#e8ecef;
+--onaccent:#fff;--radar:#675894;--sparkle:#675894;--wave:#163E70;--wind:#0096D6;--tide:#5B6B73}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111213;--card:#1a1a19;--ink:#ffffff;--ink2:#c3c2b7;
---muted:#8f8e86;--line:#2c2d2e;--accent:#86b6ef;--hero1:#0d2a4d;--hero2:#145a66;--chip:#23282e;--chip2:#1c5cab;--warn:#2d2616;--warnline:#c98500;--grid:#2a2b2c;
+--muted:#8f8e86;--line:#2c2d2e;--accent:#86b6ef;--hero1:#0d2a4d;--hero2:#145a66;--chip:#23282e;--chip2:#163E70;--warn:#2d2616;--warnline:#c98500;--grid:#2a2b2c;
 --onaccent:#0b1b33;--radar:#fb923c;--sparkle:#a78bfa;--wave:#86b6ef;--wind:#34d399;--tide:#94a3b8}}
 :root[data-theme="dark"]{--bg:#111213;--card:#1a1a19;--ink:#ffffff;--ink2:#c3c2b7;--muted:#8f8e86;--line:#2c2d2e;--accent:#86b6ef;
---hero1:#0d2a4d;--hero2:#145a66;--chip:#23282e;--chip2:#1c5cab;--warn:#2d2616;--warnline:#c98500;--grid:#2a2b2c;
+--hero1:#0d2a4d;--hero2:#145a66;--chip:#23282e;--chip2:#163E70;--warn:#2d2616;--warnline:#c98500;--grid:#2a2b2c;
 --onaccent:#0b1b33;--radar:#fb923c;--sparkle:#a78bfa;--wave:#86b6ef;--wind:#34d399;--tide:#94a3b8}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
@@ -35,7 +35,7 @@ header p{margin:6px 0 0;opacity:.88;max-width:760px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 .btn{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:6px 14px;cursor:pointer;font:inherit;font-size:14px}
 a.btn{text-decoration:none;display:inline-block}
-.btn[aria-pressed="true"]{background:#fff;color:#0d366b;font-weight:600}
+.btn[aria-pressed="true"]{background:#fff;color:#163E70;font-weight:600}
 .seg{background:var(--chip);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer;font:inherit;font-size:13px}
 .seg[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
 .seg:disabled{opacity:.45;cursor:not-allowed}
@@ -55,7 +55,7 @@ h3{font-size:17px;margin:14px 0 8px}
 .chip{background:var(--chip);border-radius:999px;padding:3px 10px;font-size:13px;color:var(--ink2)}
 .chip b{color:var(--ink)}
 .meter{position:relative;height:14px;border-radius:999px;margin:10px 0 4px;
-  background:linear-gradient(90deg,#bae6fd,#7dd3fc 25%,#a78bfa 55%,#f97316 85%,#ef4444)}
+  background:linear-gradient(90deg,#bae6fd,#7dd3fc 25%,#a78bfa 55%,#F79026 85%,#F26649)}
 .meter i{position:absolute;top:-5px;width:4px;height:24px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--card)}
 .meter-l{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
 .insights{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
@@ -180,8 +180,8 @@ a.ti{text-decoration:none;font-size:12px;opacity:.75;margin-left:2px;color:inher
     <p class="lede">Every moving target the radar tracked this week, coloured by speed. Busy lanes show up as bundles of lines.</p>
     <div class="card mapcard"><div id="boatmap" role="img" aria-label="Map of boat tracks from the last week"></div>
       <div class="mapnote"><p id="boatnote"></p><div class="legend">
-        <span><i class="sw" style="background:#38bdf8"></i>drifting (0–3 kn)</span><span><i class="sw" style="background:#22c55e"></i>slow (3–8)</span>
-        <span><i class="sw" style="background:#eab308"></i>cruising (8–15)</span><span><i class="sw" style="background:#f97316"></i>fast (15–25)</span><span><i class="sw" style="background:#ef4444"></i>very fast (25+)</span></div></div></div>
+        <span><i class="sw" style="background:#7DB7D2"></i>drifting (0–3 kn)</span><span><i class="sw" style="background:#2E9B80"></i>slow (3–8)</span>
+        <span><i class="sw" style="background:#FFC425"></i>cruising (8–15)</span><span><i class="sw" style="background:#F79026"></i>fast (15–25)</span><span><i class="sw" style="background:#F26649"></i>very fast (25+)</span></div></div></div>
   </section>
 
   <section class="grid two">
@@ -236,7 +236,7 @@ const Au = () => unit==='ft' ? 'mi²' : 'km²';
 const Afmt = (m2) => { const v=A(m2); return (v<1 ? v.toFixed(2) : v.toFixed(1))+' '+Au(); };
 const compass = (d) => d==null ? '' : ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(((d%360)+360)%360/22.5)%16];
 function vibe(p){ if(p==null) return ['🤔','Not sure yet']; if(p<15) return ['😴','Glassy']; if(p<40) return ['🙂','Gentle']; if(p<70) return ['🌬️','Choppy']; if(p<90) return ['🌊','Rough']; return ['⚡','Wild']; }
-const speedColor = (s) => s==null?'#94a3b8': s<3?'#38bdf8': s<8?'#22c55e': s<15?'#eab308': s<25?'#f97316':'#ef4444';
+const speedColor = (s) => s==null?'#94a3b8': s<3?'#7DB7D2': s<8?'#2E9B80': s<15?'#FFC425': s<25?'#F79026':'#F26649';
 
 /* ---------------- header bits ---------------- */
 (function(){
@@ -285,7 +285,7 @@ const LEG = {
   composite:'<span><i class="sw" style="background:#2f0f3e"></i>weak echo</span><span><i class="sw" style="background:#d34a55"></i>medium</span><span><i class="sw" style="background:#feedb0"></i>strong</span>',
   anim:'<span><i class="sw" style="background:#2f0f3e"></i>weak echo</span><span><i class="sw" style="background:#feedb0"></i>strong</span>',
   variability:'<span><i class="sw" style="background:#440154"></i>still</span><span><i class="sw" style="background:#21918c"></i>some motion</span><span><i class="sw" style="background:#fde725"></i>lots of motion</span>',
-  zones:'<span><i class="sw" style="background:#f97316"></i>land</span><span><i class="sw" style="background:#fde047"></i>active water</span><span><i class="sw" style="background:#7dd3fc"></i>open sea</span>',
+  zones:'<span><i class="sw" style="background:#F79026"></i>land</span><span><i class="sw" style="background:#fde047"></i>active water</span><span><i class="sw" style="background:#7dd3fc"></i>open sea</span>',
 };
 function initMap(){
   const lat=C.radar_lat, lon=C.radar_lon;
@@ -427,7 +427,7 @@ function initBoats(){
   const T=D.tracks7||[];
   const bm=L.map('boatmap',{zoomSnap:0.25,scrollWheelZoom:false}).setView([C.radar_lat,C.radar_lon],13.5);
   L.featureGroup([L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,attribution:'Esri, GEBCO, NOAA, Garmin, HERE, © OpenStreetMap contributors'}),L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16})]).addTo(bm);
-  if(IMG.latest) { bm.fitBounds(IMG.latest.bounds,{padding:[6,6]}); L.circle([C.radar_lat,C.radar_lon],{radius:IMG.latest.range_m||2700,color:'#64748b',weight:1,fill:false,dashArray:'4 6',interactive:false}).addTo(bm); }
+  if(IMG.latest) { bm.fitBounds(IMG.latest.bounds,{padding:[6,6]}); L.circle([C.radar_lat,C.radar_lon],{radius:IMG.latest.range_m||2700,color:'#5B6B73',weight:1,fill:false,dashArray:'4 6',interactive:false}).addTo(bm); }
   T.forEach(tk=>{ if(tk.p.length>1) L.polyline(tk.p,{color:speedColor(tk.s),weight:2.5,opacity:.7}).addTo(bm).bindTooltip(tk.s!=null?`${tk.s.toFixed(0)} kn`:'',{sticky:true}); });
   L.marker([C.radar_lat,C.radar_lon],{icon:L.divIcon({html:'<div style="font-size:22px;line-height:1">📡</div>',className:'',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(bm);
   bm.on('click',()=>bm.scrollWheelZoom.enable());

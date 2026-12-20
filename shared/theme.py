@@ -14,7 +14,7 @@ import os
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # ---------------- palette ----------------
-PAPER, INK, INK2, MUTED = '#F7F2E7', '#231F20', '#4E5E66', '#5B6B73'
+PAPER, INK, INK2, MUTED = '#F6F5F0', '#231F20', '#4E5E66', '#5B6B73'
 BAND = "#0097A0"          # fallback data band (pages use their instrument colour)
 DEEP = "#00717A"          # deep UNE teal: "The stations" / "Nearby" bands
 LIVE_TEAL = '#0097A0'     # "Saco Bay · Live"
@@ -125,7 +125,7 @@ def place_labels(slug):
 def kind_style(kind):
     """The instrument's own colours for tiles, labels and the active tab."""
     return (f'--tint:{tint(kind)};--lab:{LABEL.get(kind, LABEL["wave"])};--acc:{ACC.get(kind, ACC["wave"])};'
-            f'--bandc:{tint(kind, .32)}')
+            f'--bandc:{tint(kind, .32)};--acc-ink:{"#FFFFFF" if kind == "radar" else INK}')
 
 
 def dl_menu(links_html, inner_id=''):
@@ -142,7 +142,7 @@ def type_labels(kinds):
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">')
 FAVICON = ('<link rel="icon" href="data:image/svg+xml,' + ('<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'-22 -22 44 44\'>'
-           '<circle r=\'18\' fill=\'%23F7F2E7\' stroke=\'%230097A0\' stroke-width=\'6\'/></svg>') + '">')
+           '<circle r=\'18\' fill=\'%23F6F5F0\' stroke=\'%230097A0\' stroke-width=\'6\'/></svg>') + '">')
 
 NAV = [('stations', 'Stations', '#stations'), ('trip', 'Trip check', 'trip-check/'),
        ('explained', 'Saco Bay, explained', 'saco-bay/'), ('analyses', 'Data analyses', 'analysis/')]
@@ -168,8 +168,8 @@ def footer(extra=''):
 
 
 CSS = r"""
-:root{--paper:#F7F2E7;--ink:#231F20;--ink2:#4E5E66;--muted:#5B6B73;--band:#0097A0;--deep:#00717A;
---bg:#F7F2E7;--card:#FFFFFF;--line:#E1E6E8;--grid:#E4E8E9;--accent:#163E70;--chip:#EEF1EF;--chip2:#B8DDF4;
+:root{--paper:#F6F5F0;--ink:#231F20;--ink2:#4E5E66;--muted:#5B6B73;--band:#0097A0;--deep:#00717A;
+--bg:#F6F5F0;--card:#FFFFFF;--line:#E1E6E8;--grid:#E4E8E9;--accent:#163E70;--chip:#EEF1EF;--chip2:#B8DDF4;
 --good:#2E9B80;--warnc:#F79026;--bad:#F26649;--warn:#FFF3D6;--warnline:#FFC425;--sel:#FFF6E3;--hero1:#163E70;--hero2:#0097A0;
 --tint:#FDF2D4;--lab:#A07612;--acc:#FFC425}
 *{box-sizing:border-box}
@@ -308,7 +308,7 @@ tr.hidden{display:none}
 .drawcard img,.drawcard svg{display:block;width:100%;height:auto}
 .about h2{margin:0 0 12px;font-weight:800;font-size:clamp(24px,2.1vw,32px);line-height:1}
 .about .tabbar button{background:rgba(35,31,32,.08);color:var(--ink)}
-.about .tabbar button[aria-selected="true"]{background:var(--acc,#FFC425)}
+.about .tabbar button[aria-selected="true"]{background:var(--acc,#FFC425);color:var(--acc-ink,var(--ink))}
 .about .tabpanel{font-size:15px;line-height:1.6;color:#33434B;max-width:820px}
 .about .tabpanel p{margin:0 0 12px}
 .about ul{padding-left:20px;margin:0 0 12px}.about li{margin:6px 0}
@@ -338,7 +338,7 @@ tr.hidden{display:none}
 .scard .val{position:absolute;right:8px;bottom:8px;background:var(--paper);color:var(--ink);padding:4px 11px 5px;border-radius:999px;font-weight:800;font-size:17px;line-height:1}
 .scard .val small{font-weight:600;font-size:12.5px;margin-left:6px;color:var(--ink2)}
 .scard .val:empty{display:none}
-.scard .val.old{background:rgba(247,242,231,.82)}
+.scard .val.old{background:rgba(246,245,240,.82)}
 .scard .txt{padding:4px 6px 0;display:flex;flex-direction:column;gap:5px}
 .scard .nm{font-weight:800;font-size:18px;letter-spacing:-.01em;line-height:1.15}
 .scard .dt,.scard .lab,.scard .nm{white-space:nowrap;overflow:hidden}
@@ -347,7 +347,7 @@ tr.hidden{display:none}
 .cards4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;align-items:stretch}
 @media (max-width:1000px){.cards4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* download menu */
-.dlmenu{position:relative}
+.dlmenu{position:relative;background:none!important;border:0!important;padding:0!important;margin:0!important}
 .dlmenu summary{list-style:none;cursor:pointer;font-weight:700;font-size:14.5px;border:2px solid currentColor;border-radius:999px;padding:5px 14px}
 .dlmenu summary::-webkit-details-marker{display:none}
 .dlmenu summary::after{content:" ▾"}
@@ -652,7 +652,7 @@ def health_tile(value_txt, status, status_cls, what, hist_svg):
 def head(title, desc=''):
     d = f'<meta name="description" content="{html.escape(desc)}">' if desc else ''
     return (f'<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{html.escape(title)}</title>{d}'
-            f'{FONTS}{FAVICON}<meta name="theme-color" content="#F7F2E7">')
+            f'{FONTS}{FAVICON}<meta name="theme-color" content="#F6F5F0">')
 
 
 # Plotly: Figtree everywhere, light grid
@@ -662,6 +662,7 @@ FORCE_LIGHT = "<script>try{localStorage.removeItem('buoy-theme');}catch(e){};doc
 
 def restyle_script(js):
     """Small tweaks to a page's existing chart script: the Figtree font."""
+    js = strip_emoji(js)        # no emoji in chart labels, map pop-ups or messages either
     return (js.replace("family:'system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif'", f"family:'{PLOTLY_FONT}'")
               .replace('family:"system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif"', f"family:'{PLOTLY_FONT}'"))
 
@@ -728,3 +729,51 @@ def events_table(title, lede, headers, rows):
 TAB_HELP = ('<p class="t-sub tabhelp" style="color:inherit;opacity:.8;margin:-8px 0 16px">'
             '<b>recent</b>: the last few weeks · <b>patterns</b>: what usually happens · <b>big events</b>: the days that stood out · '
             '<b>full record</b>: everything since day one</p>')
+
+
+# ---------------- small palette graphics (in place of emoji) ----------------
+_IC = {
+    'sea':   ('#DDF0F1', '<path d="M3 13c2-2 4-2 6 0s4 2 6 0 4-2 6 0M3 17.5c2-2 4-2 6 0s4 2 6 0 4-2 6 0" stroke="#0097A0" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M12 4v6M9.5 6.5 12 4l2.5 2.5" stroke="#163E70" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+    'storm': ('#E3EEF6', '<path d="M7 13.5h9.5a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.4A2.8 2.8 0 0 0 7 13.5z" fill="#7DB7D2"/><path d="M12.5 12.5 10 17h3l-2 4.5" stroke="#F79026" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+    'temp':  ('#FDE3DD', '<rect x="10" y="3.5" width="4" height="11" rx="2" fill="none" stroke="#F26649" stroke-width="1.8"/><circle cx="12" cy="17.5" r="3.2" fill="#F26649"/><path d="M12 9v8" stroke="#F26649" stroke-width="2"/>'),
+    'beach': ('#FDF0CF', '<circle cx="15.5" cy="8.5" r="3.2" fill="#FFC425"/><path d="M3 18c4-3 14-3 18 0v2.5H3z" fill="#E7C98C"/><path d="M3 15.5c2-1.4 4-1.4 6 0" stroke="#0097A0" stroke-width="1.6" fill="none" stroke-linecap="round"/>'),
+    'river': ('#DDF0F1', '<path d="M5 3c4 4-3 7 1 11s9 2 9 7" stroke="#0096D6" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M14 4l2 2M17.5 9l1.5 1.5" stroke="#2E9B80" stroke-width="1.8" stroke-linecap="round"/>'),
+    'algae': ('#EEF5CF', '<path d="M12 20c0-6 0-9 5-13-1 6-2 9-5 13z" fill="#C4D82E"/><path d="M12 20c0-5-1-8-6-10 1 5 2 8 6 10z" fill="#2E9B80"/>'),
+    'marsh': ('#DCEFE7', '<path d="M6 20c0-5 1-9 3-12M10 20c0-6 0-10 2-14M14 20c0-5 1-8 4-11M18 20c0-3 0-5 1.5-7" stroke="#2E9B80" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M3 20h18" stroke="#81720F" stroke-width="1.6" stroke-linecap="round"/>'),
+    'home':  ('#E3EAF3', '<path d="M10 20V9l2-4 2 4v11z" fill="#163E70"/><path d="M10 12h4M10 15.5h4" stroke="#F26649" stroke-width="1.6"/><path d="M7 20h10" stroke="#163E70" stroke-width="1.6" stroke-linecap="round"/><path d="M15.5 6.5 19 5M15.5 8.5 19 10" stroke="#FFC425" stroke-width="1.4" stroke-linecap="round"/>'),
+    'fish':  ('#DDF0F1', '<path d="M4 12c3-4 9-5 13 0-4 5-10 4-13 0z" fill="#0097A0"/><path d="M17 12l3.5-3v6z" fill="#0097A0"/><circle cx="8" cy="11.2" r="1" fill="#fff"/>'),
+    'map':   ('#E8E4F1', '<path d="M4 6.5 9 5l6 2 5-1.5v12L15 19l-6-2-5 1.5z" fill="none" stroke="#675894" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 5v12M15 7v12" stroke="#675894" stroke-width="1.2"/>'),
+    'ruler': ('#FDE9D2', '<path d="M5 19V6l13 13z" fill="none" stroke="#F79026" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 10h2M5 13h3M5 16h2" stroke="#F79026" stroke-width="1.4"/>'),
+    'chart': ('#E3EAF3', '<path d="M5 19V12M10 19V7M15 19v-9M20 19V5" stroke="#163E70" stroke-width="2.6" stroke-linecap="round"/>'),
+    'eye':   ('#E3EAF3', '<path d="M3 12c4-6 14-6 18 0-4 6-14 6-18 0z" fill="none" stroke="#163E70" stroke-width="1.7"/><circle cx="12" cy="12" r="2.6" fill="#0096D6"/>'),
+    'flask': ('#DCEFE7', '<path d="M9.5 4h5M10.5 4v5L6 18a1.5 1.5 0 0 0 1.3 2.2h9.4A1.5 1.5 0 0 0 18 18l-4.5-9V4" fill="none" stroke="#2E9B80" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 15h8l1.4 3H6.6z" fill="#2E9B80"/>'),
+    'look':  ('#E3EAF3', '<circle cx="10.5" cy="10.5" r="5" fill="none" stroke="#163E70" stroke-width="2"/><path d="M14.5 14.5 19 19" stroke="#163E70" stroke-width="2.4" stroke-linecap="round"/>'),
+    'swim':  ('#DDF0F1', '<circle cx="15" cy="7" r="2" fill="#F79026"/><path d="M6 12.5l4-2 3 2.5" stroke="#163E70" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 16.5c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0" stroke="#0097A0" stroke-width="1.8" fill="none" stroke-linecap="round"/>'),
+    'wind':  ('#E3EEF6', '<path d="M3 9h11a2.5 2.5 0 1 0-2.5-2.5M3 13h15a2.5 2.5 0 1 1-2.5 2.5M3 17h8" stroke="#0096D6" stroke-width="1.8" fill="none" stroke-linecap="round"/>'),
+    'warn':  (None, '<path d="M12 3.5 21 19H3z" fill="#F79026"/><path d="M12 9v5" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.6" r="1.1" fill="#fff"/>'),
+}
+_EMOJI_ICON = {'🌊': 'sea', '⛈': 'storm', '🌡': 'temp', '🏖': 'beach', '🏞': 'river', '🦠': 'algae', '🌱': 'algae', '🌾': 'marsh',
+               '🦞': 'home', '🐟': 'fish', '🗺': 'map', '📐': 'ruler', '📊': 'chart', '👀': 'eye', '🧪': 'flask', '🔍': 'look', '🔎': 'look',
+               '🏊': 'swim', '🌪': 'wind', '🌬': 'wind', '⚠': 'warn'}
+
+
+def icon(key, size=22, title=None):
+    bg, g = _IC.get(key, _IC['chart'])
+    t = f'<title>{html.escape(title)}</title>' if title else ''
+    circ = f'<circle cx="12" cy="12" r="12" fill="{bg}"/>' if bg else ''
+    inner = f'<g transform="translate(2.4 2.4) scale(.8)">{g}</g>' if bg else g
+    return (f'<svg class="ic" width="{size}" height="{size}" viewBox="0 0 24 24" aria-hidden="{"false" if title else "true"}" '
+            f'style="display:inline-block;vertical-align:-0.28em;flex:none">{t}{circ}{inner}</svg>')
+
+
+def emoji_to_icons(page, size=22):
+    """Swap the emoji in a page's text (not its scripts) for the small palette graphics above; drop any others."""
+    import re as r
+    em = r.compile('([\U0001F300-\U0001FAFF\u2600-\u26FF\u2700-\u27BF])\uFE0F?')
+    def sub(m):
+        k = _EMOJI_ICON.get(m.group(1))
+        return icon(k, size) if k else ''
+    parts = r.split(r'(<script.*?</script>|<style.*?</style>|<title>.*?</title>|<svg.*?</svg>)', page, flags=r.S)
+    return ''.join(p if (p.startswith('<script') or p.startswith('<style') or p.startswith('<title') or p.startswith('<svg')) else
+                   r.sub(r'(<[^>]*>)|' + em.pattern, lambda m: m.group(1) if m.group(1) else sub(type('M', (), {'group': lambda self, i: m.group(2)})()), p)
+                   for p in parts)

@@ -236,7 +236,7 @@ function slDraw(){ const y=+document.getElementById('slr').value; const i=MSL.yr
   const EV={1912:'The Portland tide gauge starts recording.',1978:"The Blizzard of '78 sets a record: 14.17 ft.",2018:'Jan 4: a "bomb cyclone" floods the waterfront.',2022:'Dec 23: the third-highest water on record.',2024:'Jan 13: a new record, 14.57 ft.'};
   const evn = Object.keys(EV).map(Number).find(e=>Math.abs(e-y)<=1);
     document.getElementById('slread').innerHTML = i>=0 ? `In <b>${y}</b> the average sea level was <b>${rise>=0?'+':''}${amt}</b> compared with 1912.` : `No full year of data for ${y}.`;
-  if(evn) document.getElementById('slread').innerHTML += `<br>📌 <b>${evn}:</b> ${EV[evn]}`;
+  if(evn) document.getElementById('slread').innerHTML += `<br><b>${evn}:</b> ${EV[evn]}`;
   let g=''; for(let k=-4;k<=26;k++){ const step=unit==='us'? 0.0254 : 0.02, yy=y0-k*step*600; if(yy<8||yy>258) continue; const major=unit==='us'? k%4===0 : k%5===0;
     g+=`<line x1="172" x2="${major?196:k%2?181:186}" y1="${yy.toFixed(1)}" y2="${yy.toFixed(1)}" stroke="var(--il-ink)" stroke-width="${major?1.2:.7}"/>`+(major?`<text x="166" y="${(yy+3.5).toFixed(1)}" class="il-s il-h" text-anchor="end">${k>0?'+':''}${unit==='us'? k+' in' : k*2+' cm'}</text>`:''); }
   document.getElementById('ruler').innerHTML=g; }
@@ -289,12 +289,34 @@ page = f'''<!doctype html>
 <style>{CSS}
 {theme.CHROME_CSS}
 /* Coastal modern overrides */
-:root,:root[data-theme]{{--f-display:Figtree,system-ui,sans-serif;--f-body:Figtree,system-ui,sans-serif;--bg:#F7F2E7;--ink:#231F20;--ink2:#4E5E66;--muted:#5B6B73;
+:root,:root[data-theme]{{--f-display:Figtree,system-ui,sans-serif;--f-body:Figtree,system-ui,sans-serif;--bg:#F6F5F0;--ink:#231F20;--ink2:#4E5E66;--muted:#5B6B73;
  --accent:#F26649;--sea:#163E70;--ce:#163E70;--bp:#675894;--wi:#2E9B80;color-scheme:light}}
 h1,h2,h3{{font-weight:800}}
-.wrap{{max-width:1344px;padding-inline:clamp(16px,3.4vw,48px)}}
+.wrap{{max-width:1180px;padding-inline:clamp(16px,3vw,40px)}}
+:root,:root[data-theme]{{--ce:#163E70;--bp:#675894;--wi:#0097A0;--jp:#F26649;--fb:#9E3D96;--grb:#F79026;--ri:#5B6B73;--seq0:#E6F3F8;--seq1:#0096D6;--seq2:#163E70}}
 footer.site{{margin-top:30px}}
 .qgrid{{margin-top:8px}}
+/* Coastal modern: calmer scale, flat white panels, palette graphics */
+body{{font:15px/1.55 Figtree,system-ui,sans-serif}}
+:root,:root[data-theme]{{--card:#FFFFFF;--chip:#F6F5F0;--line:#E3E2DC;--sea:#0097A0;--deep:#163E70;--foam:#EAF6F6;--sky:#E6F1F4;--sand:#E7D3A8;--sanddot:#B8924A;--land:#E6EDD8;--kelp:#2E9B80;
+ --pp-sky:#E3F2F4;--pp-w1:#8ECFD2;--pp-w2:#4FB3BA;--pp-w3:#0097A0;--pp-foam:#EAF6F6;--pp-river:#8ECFD2;--pp-sand:#ECE9E1;--pp-sun:#FFC425;--pp-accent:#F26649;--pp-chl:#C4D82E;--pp-chl2:#2E9B80;--pp-buoy:#FFC425;--pp-card:#FFFDF8;--pp-card2:#ECE9E1;--pp-pillink:#231F20;
+ --il-water1:#8ECFD2;--il-water2:#0097A0;--il-water3:#00717A;--il-sand:#ECE9E1;--il-grain:#B8924A;--il-sun:#FFC425;--il-buoy:#FFC425;--il-chl:#C4D82E;--il-river:#8ECFD2;--il-sky1:#F2F7F8;--il-sky2:#E1EFF2;--il-ink:#231F20;--il-land:#EEF1E4;--il-heat:#F79026}}
+.qgrid{{gap:10px}}
+.qtile{{border:0;border-radius:14px;box-shadow:none;padding:12px 12px 10px;gap:3px}}
+.qtile:hover{{transform:none;outline:2px solid #231F20}}
+.qe .ic{{width:30px;height:30px}}
+.qq{{font:700 14px/1.25 Figtree,sans-serif}}.qa{{font-size:12.5px}}
+.chap{{margin-top:26px;border:0;border-radius:16px;padding:22px 24px}}
+.chap::before{{height:4px}}
+.bubble{{width:auto;height:auto;background:none}}.bubble .ic{{width:40px;height:40px}}
+.chap h2{{font-size:clamp(21px,2.1vw,28px);font-weight:800}}
+.answer{{font:700 clamp(18px,1.8vw,23px)/1.2 Figtree,sans-serif;margin:12px 0 4px}}
+.sub{{font-size:14.5px}}
+.facts li{{font-size:14px;border-radius:10px;padding:8px 12px}}
+.xbtn{{border-radius:999px;border:2px solid #231F20;background:#fff}}.xbtn b{{font:700 14px Figtree,sans-serif}}
+.big{{font:800 28px Figtree,sans-serif}}.lbl{{font:600 12px Figtree,sans-serif}}
+.more-cta{{border:0;border-radius:16px}}
+.chart-card{{border:0;border-radius:14px}}.chart-card h3{{font-size:17px;font-weight:800}}
 </style></head><body>
 {theme.header('../', 'explained')}
 {theme.title_block('Saco Bay, explained', 'Seven questions about our coast', 'Answered with UNE\'s buoys, radar, and weather stations, plus more than a century of NOAA and USGS records.', 'Saco Bay, explained', kicker_color=theme.LIVE_TEAL)}

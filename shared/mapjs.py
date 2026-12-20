@@ -65,7 +65,7 @@ BUOY_SVG.radar = s => `<svg width="${s}" height="${s*1.15}" viewBox="0 0 40 46" 
     <ellipse cx="20" cy="43" rx="10" ry="2.5" fill="#000" opacity=".2"/><path d="M20 22v21M20 43l-7 1M20 43l7 1" stroke="#4d5966" stroke-width="2.2" stroke-linecap="round"/>
     <rect x="4" y="13" width="32" height="7" rx="3.5" fill="#c81944" stroke="#7a0e29" stroke-width="1.2"/><rect x="16" y="19" width="8" height="5" fill="#4d5966"/>
     <path d="M9 8a16 16 0 0 1 22 0M12.5 11a11 11 0 0 1 15 0" fill="none" stroke="#c81944" stroke-width="1.6" stroke-linecap="round" opacity=".8"/></svg>`;
-const KIND_TXT = {radar:'📡 Wave radar (SeaSignals X-band)', wave:'🌊 Wave buoy (Sofar Spotter)', wq:'💧 Water-quality buoy (BlueSonde)', wx:'🌦️ Weather station', env:'🌿 Environmental station'};
+const KIND_TXT = {radar:'Wave radar (SeaSignals X-band)', wave:'Wave buoy (Sofar Spotter)', wq:'Water-quality buoy (BlueSonde)', wx:'Weather station', env:'Marsh / pond station'};
 let LMAP=null, LBASE=null, LBASE_KEY='';
 function buoyIcon(kind, me){
   const k = kind==='env' ? 'marsh' : (kind||'wq');
@@ -91,7 +91,7 @@ function renderMap(){
     if (MAPDATA.track && MAPDATA.track.length > 1)
       L.polyline(MAPDATA.track, {color:'#163E70', weight:2.5, opacity:.85}).addTo(LMAP).bindTooltip('Last 7 days of drift around the anchor');
     if (MAPDATA.anchor)
-      L.marker(MAPDATA.anchor, {icon:L.divIcon({className:'buoy-ic', html:'<div style="font-size:16px;line-height:16px">⚓</div>', iconSize:[16,16], iconAnchor:[8,8]})})
+      L.marker(MAPDATA.anchor, {icon:L.divIcon({className:'buoy-ic', html:'<div style="width:10px;height:10px;border-radius:50%;background:#231F20;border:2px solid #fff"></div>', iconSize:[16,16], iconAnchor:[8,8]})})
         .addTo(LMAP).bindTooltip('Mooring (anchor)');
     for (const o of (MAPDATA.others||[])){
       L.marker([o.lat, o.lon], {icon:buoyIcon(o.kind, false), title:o.label, opacity:o.offline?0.45:1}).addTo(LMAP)

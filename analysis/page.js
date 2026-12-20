@@ -59,7 +59,7 @@ CH.sst=()=>{ const s=R.sst; if(!s) return; const di=s.t.map(doyOf);
   const base9120=s.yr.map((y,i)=>[y,s.yv[i]]).filter(p=>p[0]>=1991&&p[0]<=2020).map(p=>p[1]), ref=base9120.reduce((a,b)=>a+b,0)/base9120.length;
   const yrs=[]; for(let y=s.yr[0]; y<=s.yr[s.yr.length-1]; y++) yrs.push(y);
   const an=yrs.map(y=>{ const i=s.yr.indexOf(y); return i<0?null:s.yv[i]-ref; }), mx=Math.max(...an.filter(v=>v!=null).map(Math.abs));
-  P('psstyr',[{z:[an.map(v=>v==null?null:dT(v))],x:yrs,y:['sea'],type:'heatmap',zmin:-dT(mx),zmax:dT(mx),colorscale:[[0,'#2166ac'],[.5,'#f2f2f2'],[1,'#b2182b']],showscale:false,xgap:1,
+  P('psstyr',[{z:[an.map(v=>v==null?null:dT(v))],x:yrs,y:['sea'],type:'heatmap',zmin:-dT(mx),zmax:dT(mx),colorscale:[[0,'#163E70'],[.5,'#F6F5F0'],[1,'#860038']],showscale:false,xgap:1,
       hovertemplate:'%{x}: %{z:+.2f} '+Tu()+' vs 1991–2020<extra></extra>'}],
     base({showlegend:false,margin:{l:12,r:12,t:6,b:30},yaxis:{visible:false},xaxis:{dtick:5}})); };
 CH.flow=()=>{ const f=R.flow; if(!f) return;
@@ -72,7 +72,7 @@ CH.flow=()=>{ const f=R.flow; if(!f) return;
 CH.air=()=>{ const a=R.air; if(!a) return; const wk={}, wr={};
   a.t.forEach((t,i)=>{ if(a.v[i]==null) return; const d=new Date(t+'T12:00'); const k=new Date(d-((d.getDay()+6)%7)*864e5).toISOString().slice(0,10); (wk[k]=wk[k]||[]).push(a.v[i]-a.norm[doyOf(t)-1]); });
   const ks=Object.keys(wk).sort(), av=ks.map(k=>dT(wk[k].reduce((p,c)=>p+c,0)/wk[k].length));
-  P('pair',[{x:ks,y:av,type:'bar',marker:{color:av.map(v=>v>=0?'#d6604d':'#4393c3')},hovertemplate:'week of %{x|%b %d}: %{y:+.1f} '+Tu()+' vs normal<extra></extra>'}],
+  P('pair',[{x:ks,y:av,type:'bar',marker:{color:av.map(v=>v>=0?'#F26649':'#0096D6')},hovertemplate:'week of %{x|%b %d}: %{y:+.1f} '+Tu()+' vs normal<extra></extra>'}],
     base({showlegend:false,bargap:.1,xaxis:{type:'date'},yaxis:{title:{text:'warmer (+) or colder (−) than normal ('+Tu()+')'},zeroline:true,zerolinecolor:css('--ink2')}})); };
 CH.marsh=()=>{ const m=R.marsh; if(!m) return;
   P('p1',[{x:m.t,y:m.obs.map(Lm),name:'Measured',type:'scatter',mode:'lines',line:{color:css('--ce'),width:2},hovertemplate:'%{y:.2f} '+Lu()+'<extra>measured</extra>'},
@@ -90,10 +90,10 @@ CH.strat=()=>{ const s=R.strat; if(!s) return; const dd=s.t1.map((v,i)=>v==null|
     base({showlegend:false,xaxis:{type:'date'},yaxis:{title:{text:'top minus bottom ('+Tu()+')'},rangemode:'tozero'},
       annotations:[{xref:'paper',yref:'paper',x:.02,y:.95,xanchor:'left',text:'big gap = layered · near zero = mixed',showarrow:false,font:{size:11,color:css('--ink2')}}]})); };
 CH.soil=()=>{ const s=R.soil; if(!s||!s.dev) return; const z=s.dev.z.map(r=>r.map(v=>v==null?null:dT(v))), mx=dT(Math.max(...s.dev.z[0].filter(v=>v!=null).map(Math.abs)));
-  P('p5',[{z,x:s.wk.t,y:s.dev.depths.map(d=>d+' cm'),type:'heatmap',zmin:-mx,zmax:mx,colorscale:[[0,'#2166ac'],[.5,'#f2f2f2'],[1,'#b2182b']],colorbar:{title:{text:Tu(),side:'right'},thickness:10},
+  P('p5',[{z,x:s.wk.t,y:s.dev.depths.map(d=>d+' cm'),type:'heatmap',zmin:-mx,zmax:mx,colorscale:[[0,'#163E70'],[.5,'#F6F5F0'],[1,'#860038']],colorbar:{title:{text:Tu(),side:'right'},thickness:10},
       hovertemplate:'%{y}, %{x|%a %I %p}: %{z:+.2f} '+Tu()+' vs that day\'s average<extra></extra>'}],
     base({margin:{l:56,r:12,t:6,b:40},xaxis:{type:'date'},yaxis:{autorange:'reversed',type:'category',title:{text:'depth'}}})); };
-CH.wrose=()=>{ const w=R.wrose; if(!w) return; const dirs=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'], cols=['#cde2fb','#86b6ef','#2a78d6','#104281'];
+CH.wrose=()=>{ const w=R.wrose; if(!w) return; const dirs=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'], cols=['#BFE0EC','#7DB7D2','#0096D6','#163E70'];
   const nm={'0–3':'0–7','3–6':'7–13','6–9':'13–20','9+':'20+'};
   P('pwrose',Object.keys(w.rose).map((k,i)=>({type:'barpolar',r:w.rose[k],theta:dirs,name:unit==='us'?nm[k]+' mph':k+' m/s',marker:{color:cols[i],line:{color:css('--card'),width:1}},hovertemplate:'from %{theta}: %{r:.1f}% of hours<extra>%{fullData.name}</extra>'})),
     base({margin:{l:30,r:30,t:30,b:20},legend:{orientation:'h',y:-0.08},polar:{bgcolor:'rgba(0,0,0,0)',angularaxis:{direction:'clockwise',rotation:90,gridcolor:css('--grid'),color:css('--ink2')},radialaxis:{ticksuffix:'%',gridcolor:css('--grid'),color:css('--muted'),angle:90}}})); };
@@ -194,9 +194,9 @@ CH.map=()=>{ if(!document.getElementById('pmap')||!R.coast) return; const k=Math
   R.coast.lines.forEach(l=>tr.push({x:l.map(p=>p[0]),y:l.map(p=>p[1]),type:'scatter',mode:'lines',line:{color:css('--ink2'),width:1.3},hoverinfo:'skip',showlegend:false}));
   // the buoy colours follow the measurement picked with the buttons (salinity on pages without buttons)
   const mv=document.querySelector('.tabs')? v8 : 'sal_psu', B=R.coast.buoys.filter(b=>b[{sal_psu:'sal',temp_c:'tmp',do_mgl:'do'}[mv]]!=null);
-  const MS={sal_psu:{f:'sal',cv:x=>x,u:'PSU',t:'salinity',w:'average salinity',d:1,cs:[[0,'#c6dbef'],[1,'#08306b']]},
-            temp_c:{f:'tmp',cv:T,u:Tu(),t:'water temperature',w:'average water temperature',d:1,cs:[[0,'#fee8c8'],[0.5,'#fc8d59'],[1,'#b30000']]},
-            do_mgl:{f:'do',cv:x=>x,u:'mg/L',t:'dissolved oxygen',w:'average oxygen',d:1,cs:[[0,'#d9f0d3'],[0.5,'#5aae61'],[1,'#00441b']]}}[mv];
+  const MS={sal_psu:{f:'sal',cv:x=>x,u:'PSU',t:'salinity',w:'average salinity',d:1,cs:[[0,'#BFE0EC'],[1,'#163E70']]},
+            temp_c:{f:'tmp',cv:T,u:Tu(),t:'water temperature',w:'average water temperature',d:1,cs:[[0,'#FCE6B6'],[0.5,'#F79026'],[1,'#860038']]},
+            do_mgl:{f:'do',cv:x=>x,u:'mg/L',t:'dissolved oxygen',w:'average oxygen',d:1,cs:[[0,'#DDEB97'],[0.5,'#2E9B80'],[1,'#0E4A3C']]}}[mv];
   const sal=B.map(b=>MS.cv(b[MS.f])), spread=Math.max(...sal)-Math.min(...sal), padv=Math.max(spread*.25,.3);
   tr.push({x:[-70.3605],y:[43.4727],text:['Camp Ellis wave buoy'],type:'scatter',mode:'markers+text',textposition:'middle right',marker:{size:10,color:css('--muted'),symbol:'diamond'},textfont:{color:css('--ink2'),size:11},hoverinfo:'text',showlegend:false});
   tr.push({x:B.map(b=>b.lon),y:B.map(b=>b.lat),text:B.map(b=>`<b>${b.name}</b>`),type:'scatter',mode:'markers+text',textposition:B.map(b=>({'Jordan Point':'middle left','Wood Island':'bottom center','Ferry Beach':'middle right','Goose Rocks Beach':'middle right'})[b.name]||'top right'),

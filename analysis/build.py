@@ -140,14 +140,24 @@ def page(R, plotly_src):
 .hdr-nav a{{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:5px 13px;font-size:14px;text-decoration:none}}
 {theme.CHROME_CSS}
 /* Coastal modern overrides */
-:root,:root[data-theme]{{--bg:#F7F2E7;--card:#FFFFFF;--ink:#231F20;--ink2:#4E5E66;--muted:#5B6B73;--line:#E1E6E8;--accent:#163E70;--chip:#EEF1EF;--chip2:#B8DDF4;--grid:#E4E8E9;
+:root,:root[data-theme]{{--bg:#F6F5F0;--card:#FFFFFF;--ink:#231F20;--ink2:#4E5E66;--muted:#5B6B73;--line:#E1E6E8;--accent:#163E70;--chip:#EEF1EF;--chip2:#B8DDF4;--grid:#E4E8E9;
  --ce:#163E70;--bp:#675894;--wi:#2E9B80;--seq0:#E3F1FB;--seq1:#0096D6;--seq2:#163E70;color-scheme:light}}
 body{{font-family:Figtree,system-ui,sans-serif;font-size:16px}}
-.wrap{{max-width:1344px;padding-inline:clamp(16px,3.4vw,48px)}}
+.wrap{{max-width:1180px;padding-inline:clamp(16px,3vw,40px)}}
 .opt{{border:0;border-radius:16px}}.opt h3{{font-size:21px;font-weight:800}}
 h2.group{{font-size:14px;letter-spacing:.12em;color:#A07612;font-weight:700}}
 .overview h2{{font-weight:800}}
+:root,:root[data-theme]{{--ce:#163E70;--bp:#675894;--wi:#0097A0;--jp:#F26649;--fb:#9E3D96;--grb:#F79026;--ri:#5B6B73;--seq0:#E6F3F8;--seq1:#0096D6;--seq2:#163E70}}
 footer.site{{margin-top:30px}}
+/* Coastal modern: flat white panels, calmer type, palette graphics */
+body{{font-size:15px}}
+:root,:root[data-theme]{{--chip:#F6F5F0;--line:#E3E2DC;--pick:#DCEFE7;--pickb:#2E9B80;--warn:#A0560A;--warnbg:#FDE9D2}}
+.overview{{background:#fff;border-radius:16px;padding:18px 20px}}
+.opt{{padding:18px 20px 16px;margin-bottom:12px}}.opt h3{{font-size:19px}}
+.find{{background:#F6F5F0}}
+.verdict.ok{{background:#DCEFE7;color:#1F6E5B}}.verdict.care{{background:#FDE9D2;color:#A0560A}}
+.aud .ic,.sec .aud .ic{{width:18px;height:18px}}.chip .ic{{width:16px;height:16px}}
+.sec{{background:#fff;border:0}}
 </style></head><body>
 {theme.header('../', 'analyses')}
 {theme.title_block('Data analyses', 'What the data say', 'Analyses of the network\'s stations, side by side with long public records from NOAA and USGS. Every card starts in plain words, with a tip on how to read the chart; the math and its assumptions are under "Is this sound?". Updated daily.', 'Data analyses')}
@@ -186,7 +196,7 @@ def main():
         src = 'https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js'
     out = os.path.join(a.site, 'analysis')
     os.makedirs(out, exist_ok=True)
-    open(os.path.join(out, 'index.html'), 'w').write(page(R, src))
+    open(os.path.join(out, 'index.html'), 'w').write(theme.emoji_to_icons(page(R, src)))
     print(f'✅ Analysis page built ({len(R) - 3} analyses, {len(R.get("_errors") or {})} skipped)')
     # Saco Bay, explained: the public-friendly companion, built from the same results
     try:
@@ -195,7 +205,7 @@ def main():
         html_out = runpy.run_path(os.path.join(HERE, 'explained.py'), init_globals={'R': Rj, 'JS': js, 'PLOTLY': src, 'HERE': HERE})['page']
         out2 = os.path.join(a.site, 'saco-bay')
         os.makedirs(out2, exist_ok=True)
-        open(os.path.join(out2, 'index.html'), 'w').write(html_out)
+        open(os.path.join(out2, 'index.html'), 'w').write(theme.emoji_to_icons(html_out))
         print('✅ Saco Bay, explained built')
     except Exception:  # noqa: BLE001  (never let it take down the Analysis page)
         traceback.print_exc()

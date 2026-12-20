@@ -452,9 +452,9 @@ def coastal_modern(page, CFG, latest, here, keys):
     boats = theme.panel('Boat highways: the last 7 days', 'Every moving target the radar tracked this week, coloured by speed. Busy lanes show up as bundles of lines.',
                         '<div id="boatmap" role="img" aria-label="Map of boat tracks from the last week" style="border-radius:12px"></div>'
                         '<div class="mapnote" style="padding:10px 0 0;border:0"><p id="boatnote"></p><div class="legend">'
-                        '<span><i class="sw" style="background:#38bdf8"></i>drifting (0–3 kn)</span><span><i class="sw" style="background:#22c55e"></i>slow (3–8)</span>'
-                        '<span><i class="sw" style="background:#eab308"></i>cruising (8–15)</span><span><i class="sw" style="background:#f97316"></i>fast (15–25)</span>'
-                        '<span><i class="sw" style="background:#ef4444"></i>very fast (25+)</span></div></div>', wide=True)
+                        '<span><i class="sw" style="background:#7DB7D2"></i>drifting (0–3 kn)</span><span><i class="sw" style="background:#2E9B80"></i>slow (3–8)</span>'
+                        '<span><i class="sw" style="background:#FFC425"></i>cruising (8–15)</span><span><i class="sw" style="background:#F79026"></i>fast (15–25)</span>'
+                        '<span><i class="sw" style="background:#F26649"></i>very fast (25+)</span></div></div>', wide=True)
     pat = (theme.panel('When are boats out?', 'The average number of moving targets the radar tracks in each scan, by time of day.', '<div id="hours" class="chart"></div>')
            + theme.panel('Does the radar agree with the buoy?', '<span id="corr-lede">Each dot is one hour. If the dots climb from left to right, the radar and the buoy agree.</span>',
                          '<div class="maptools"><button class="seg" data-sc="buoy_wspd" aria-pressed="true">vs wind</button><button class="seg" data-sc="buoy_hs" aria-pressed="false">vs wave height</button></div>'
@@ -482,7 +482,7 @@ def coastal_modern(page, CFG, latest, here, keys):
     return ('<!doctype html>\n<html lang="en" data-theme="light"><head>' + theme.head(f'{short} wave radar · UNE Marine Monitoring Network')
             + theme.FORCE_LIGHT + '<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">'
             + style.replace('</style>', '') + theme.CSS + radar_vars + radar_css + '</style></head>\n<body>' + body + '\n'
-            + theme.restyle_script(script).replace('</body>', '<script>' + theme.JS + theme.LIVE_JS + '</script></body>', 1))
+            + theme.strip_emoji(theme.restyle_script(script)).replace('</body>', '<script>' + theme.JS + theme.LIVE_JS + '</script></body>', 1))
 
 
 if __name__ == '__main__':
