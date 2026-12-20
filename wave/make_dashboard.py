@@ -454,7 +454,8 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     live = bc.CFG.get('source_url') or f'https://spotters.sofarocean.com/?spotter-filter={bc.SPOTTER_ID}'
     tide_st = str(bc.CFG.get('tide_station') or '')
     if tide_st:
-        where += (f'<div class="tidebox"><h3>🌙 Tides today &amp; tomorrow</h3>'
+        if False:  # tides moved off the station pages (redesign); the home page shows them
+          where += (f'<div class="tidebox"><h3>🌙 Tides today &amp; tomorrow</h3>'
                   f'<div class="tide-next" id="tide-next"></div>'
                   f'<div id="tide" class="tidechart"></div>'
                   f'<p class="t-sub" style="margin:4px 0 0">Predicted by NOAA for {esc(bc.CFG.get("tide_station_name") or tide_st)} '

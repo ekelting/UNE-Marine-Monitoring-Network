@@ -74,12 +74,12 @@ def build(out):
 <link rel="stylesheet" href="./theme.css">
 <script src="./tripcheck.js"></script>
 <style>
-.hero{{position:relative;height:clamp(480px,42vw,620px);overflow:hidden;background:#E9F2F0}}
+.hero{{position:relative;height:clamp(440px,40vw,640px);overflow:hidden;background:#E9F2F0}}
 #heromap{{position:absolute;inset:0;width:100%;height:100%;display:block;background:linear-gradient(90deg,#E9F2F0 0 52%,#86CFE3 52%)}}
 #heromap a.mk{{cursor:pointer}}#heromap a.mk:hover circle,#heromap a.mk:focus circle{{stroke-width:6}}
-.hbox{{position:absolute;left:clamp(16px,3vw,40px);top:40px;width:min(500px,calc(100% - 32px));background:rgba(247,247,242,.92);padding:20px 22px}}
+.hbox{{position:absolute;left:clamp(16px,3vw,40px);top:28px;width:min(430px,calc(100% - 32px));background:rgba(247,247,242,.93);padding:16px 18px}}
 .hbox .kick{{font-weight:700;font-size:13px;letter-spacing:.2em;color:var(--live,#1F7A8C);text-transform:uppercase}}
-.hbox h1{{margin:8px 0 14px;font-weight:800;font-size:clamp(38px,4.1vw,60px);line-height:.98;letter-spacing:-.02em;color:var(--ink)}}
+.hbox h1{{margin:6px 0 12px;font-weight:800;font-size:clamp(32px,3.3vw,50px);line-height:.98;letter-spacing:-.02em;color:var(--ink)}}
 .hbox h1 span{{display:block;white-space:nowrap}}
 .htide{{border-top:3px solid #525D63;padding:10px 14px 0;margin-top:2px}}
 .htide .htop{{display:flex;justify-content:space-between;gap:8px;align-items:baseline}}
@@ -91,11 +91,11 @@ def build(out):
 .tnext{{font-size:13px;color:#525D63;margin-top:2px}}.tnext b{{color:var(--ink)}}
 @media (min-width:761px) and (max-width:1000px){{.hbox{{width:min(400px,48%);padding:16px 18px}}.hbox h1{{font-size:clamp(30px,4.2vw,40px)}}.hcell .v{{font-size:clamp(22px,2.8vw,28px)}}}}
 .hcells{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
-.hcell{{padding:12px 14px;border-top:3px solid #525D63;min-width:0}}
-.hcell .v{{font-weight:800;font-size:clamp(26px,2.4vw,36px);line-height:1;color:var(--ink);white-space:nowrap}}
+.hcell{{padding:10px 12px;border-top:3px solid #525D63;min-width:0}}
+.hcell .v{{font-weight:800;font-size:clamp(22px,2vw,30px);line-height:1;color:var(--ink);white-space:nowrap}}
 .hcell .l{{font-weight:700;font-size:11.5px;letter-spacing:.1em;color:#525D63;margin-top:6px;text-transform:uppercase}}
 .hcell a{{text-decoration:none}}
-.trip{{display:inline-block;font-weight:800;font-size:clamp(18px,1.6vw,23px);line-height:1;color:var(--ink);background:#D9DEE0;padding:7px 14px 9px;border-radius:999px;white-space:nowrap;margin-top:4px}}
+.trip{{display:inline-block;font-weight:800;font-size:clamp(16px,1.4vw,20px);line-height:1;color:var(--ink);background:#D9DEE0;padding:7px 14px 9px;border-radius:999px;white-space:nowrap;margin-top:4px}}
 .trip.l0{{background:#2FB67C}}.trip.l1{{background:#FFC145}}.trip.l2{{background:#FF6B57}}
 .stband{{background:var(--deep);color:var(--paper);padding-top:48px;padding-bottom:52px}}
 .everyrow{{margin-top:30px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}}
@@ -103,19 +103,19 @@ def build(out):
 .ichip{{display:inline-flex;align-items:center;gap:7px;background:rgba(247,247,242,.12);color:var(--paper);text-decoration:none;border-radius:999px;padding:4px 14px 4px 4px;font-weight:600;font-size:15px}}
 .ichip:hover{{background:rgba(247,247,242,.22);opacity:1}}
 .meet{{padding-top:48px;padding-bottom:56px}}
-.meet h2{{margin:0;font-weight:800;font-size:clamp(28px,2.6vw,38px);letter-spacing:-.02em;line-height:1}}
+.meet h2{{margin:0;font-weight:800;font-size:clamp(24px,2.1vw,32px);letter-spacing:-.02em;line-height:1}}
 .instr{{margin-top:22px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;align-items:start}}
 .instr figure{{margin:0}}.instr .ic{{border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(11,60,79,.16)}}.instr svg{{display:block;height:auto}}
 @media (max-width:1000px){{.instr{{grid-template-columns:repeat(3,minmax(0,1fr))}}}}
 .duo{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
-.duo a{{color:var(--ink);padding:40px clamp(16px,3vw,40px);text-decoration:none;min-height:200px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}}
+.duo a{{color:var(--ink);padding:34px clamp(16px,3vw,40px);text-decoration:none;min-height:170px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}}
 .duo a:hover{{opacity:.92}}
 .duo .k{{font-weight:700;letter-spacing:.14em;font-size:13px}}
-.duo .h{{font-weight:800;font-size:clamp(26px,2.5vw,38px);white-space:nowrap;line-height:1.05;margin:16px 0 4px}}
+.duo .h{{font-weight:800;font-size:clamp(22px,2.1vw,32px);white-space:nowrap;line-height:1.05;margin:16px 0 4px}}
 .duo .s{{font-size:16px;margin-top:10px}}
 @media (max-width:760px){{
  .hero{{height:auto;background:transparent}}
- #heromap{{position:relative;height:clamp(360px,60vw,520px)}}
+ #heromap{{position:relative}}
  .hbox{{position:relative;left:auto;top:auto;width:auto;margin:0;padding:20px 16px;background:var(--paper)}}
  .duo .h{{white-space:normal}}
 }}
@@ -182,30 +182,41 @@ HOME_JS = r"""
 
   // ---- fit every station marker into the open part of the map, beside or below the headline box, at any window size
   const map=$('heromap'), box=document.querySelector('.hbox'), hero=document.querySelector('.hero');
+  let labelsDone=false;
+  function tidyLabels(){       // label pills sized to their text, text centred, the end next to the icon kept in place
+    map.querySelectorAll('a.mk').forEach(a=>{ const r=a.querySelector('rect'), t=a.querySelector('text'); if(!r||!t) return;
+      const tw=t.getComputedTextLength(), x=+r.getAttribute('x'), w=+r.getAttribute('width'), anc=t.getAttribute('text-anchor');
+      const nw=tw+18, nx= anc==='end' ? x+w-nw : anc==='middle' ? x+w/2-nw/2 : x;
+      r.setAttribute('x',nx.toFixed(1)); r.setAttribute('width',nw.toFixed(1));
+      t.setAttribute('text-anchor','middle'); t.setAttribute('x',(nx+nw/2).toFixed(1)); });
+    labelsDone=true;
+  }
+  // map size follows the window width; it is just tall enough to reach from above Ferry Beach to below Goose Rocks Beach
   function fit(){
     if(!map) return;
+    if(!labelsDone) tidyLabels();
     const over = innerWidth>760;
-    if(over){ hero.style.minHeight=(box.offsetHeight+80)+'px'; } else hero.style.minHeight='';
     const marks=[...map.querySelectorAll('a.mk')]; if(!marks.length) return;
     let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;
     marks.forEach(m=>{ const b=m.getBBox(); x1=Math.min(x1,b.x); y1=Math.min(y1,b.y); x2=Math.max(x2,b.x+b.width); y2=Math.max(y2,b.y+b.height); });
-    const P=18; x1-=P; y1-=P; x2+=P; y2+=P;
-    const r=map.getBoundingClientRect(), W=r.width, H=r.height; if(!W||!H) return;
-    const areas=[{l:12,t:12,r:W-12,b:H-12}];
-    if(over){ const q=box.getBoundingClientRect(), qr=q.right-r.left, qb=q.bottom-r.top;
-      areas.length=0; areas.push({l:qr+20,t:12,r:W-12,b:H-12});           // beside the box
-      if(H-qb>120) areas.push({l:12,t:qb+12,r:W-12,b:H-12}); }             // or below it
-    const cap=2.2*Math.max(W/1440,H/720);
-    let best=null;
-    for(const A of areas){ if(A.r-A.l<60||A.b-A.t<60) continue;
-      const s=Math.min((A.r-A.l)/(x2-x1),(A.b-A.t)/(y2-y1),cap); if(!best||s>best.s) best={s,A}; }
-    if(!best) return; const {s,A}=best, vw=W/s, vh=H/s;
+    const PX=16, PY=12; x1-=PX; x2+=PX; y1-=PY; y2+=PY;
+    const W=map.getBoundingClientRect().width || innerWidth;
     const clamp=(lo,hi,v)=>Math.min(hi,Math.max(lo,v));
-    const xlo=x2-A.r/s, xhi=x1-A.l/s, ylo=y2-A.b/s, yhi=y1-A.t/s;
-    // the coastline is drawn well past the 1440 × 720 frame (x −1100…2700, y −700…1420); stay on it
-    const x0=clamp(xlo,xhi, vw<=1440 ? clamp(0,1440-vw,(xlo+xhi)/2) : clamp(-1100,2700-vw,(xlo+xhi)/2));
-    const y0=clamp(ylo,yhi, vh<=720 ? clamp(0,720-vh,(ylo+yhi)/2) : clamp(-700,1420-vh,(ylo+yhi)/2));
-    map.setAttribute('viewBox', `${x0.toFixed(1)} ${y0.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
+    let s, H, x0, y0;
+    if(over){
+      const q=box.getBoundingClientRect(), left=q.right-hero.getBoundingClientRect().left+20;
+      s=Math.min(W/1440, (W-12-left)/(x2-x1));              // the 1440-wide drawing fills the width, unless the stations would slip under the box
+      H=Math.max((y2-y1)*s, box.offsetHeight+56);
+      const vw=W/s, vh=H/s;
+      x0=clamp(x2-(W-12)/s, x1-left/s, 0);
+      y0=(y1+y2)/2-vh/2;
+      hero.style.height=H+'px'; map.style.height=H+'px';
+      map.setAttribute('viewBox', `${x0.toFixed(1)} ${y0.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
+    } else {
+      hero.style.height=''; s=(W-24)/(x2-x1); H=(y2-y1)*s; map.style.height=H+'px';
+      const vw=W/s; x0=(x1+x2)/2-vw/2;
+      map.setAttribute('viewBox', `${x0.toFixed(1)} ${y1.toFixed(1)} ${vw.toFixed(1)} ${(H/s).toFixed(1)}`);
+    }
   }
 
   // ---- tide today at Camp Ellis (NOAA predictions; smooth curve between highs and lows)
@@ -277,7 +288,7 @@ HOME_JS = r"""
     el.className='trip l'+lvl; el.textContent=['All clear',"Captain's call",'Stay ashore'][lvl];
     el.title = alertErr ? 'NOAA alerts could not be checked' : res.bands[0].why.join('; ');
   }
-  fit(); addEventListener('resize',()=>{ fit(); drawTide(); }); if(document.fonts) document.fonts.ready.then(fit);
+  fit(); addEventListener('resize',()=>{ fit(); drawTide(); }); if(document.fonts) document.fonts.ready.then(()=>{ labelsDone=false; fit(); });
   refresh(); setInterval(refresh, 10*60e3); setInterval(drawTide, 60e3);
 })();
 """

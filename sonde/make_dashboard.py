@@ -348,7 +348,8 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
     where = ''.join(f'<div class="kv"><span>{k}</span><b>{v}</b></div>' for k, v in rows)
     tide_st = str(bc.CFG.get('tide_station') or '')
     if tide_st:
-        where += (f'<div class="tidebox"><h3>🌙 Tides today &amp; tomorrow</h3><div class="tide-next" id="tide-next"></div>'
+        if False:  # tides moved off the station pages (redesign); the home page shows them
+          where += (f'<div class="tidebox"><h3>🌙 Tides today &amp; tomorrow</h3><div class="tide-next" id="tide-next"></div>'
                   f'<div id="tide" class="tidechart"></div>'
                   f'<p class="t-sub" style="margin:4px 0 0">Predicted by NOAA for {esc(bc.CFG.get("tide_station_name") or tide_st)} '
                   f'(<a href="https://tidesandcurrents.noaa.gov/noaatidepredictions.html?id={esc(tide_st)}">station {esc(tide_st)}</a>). '

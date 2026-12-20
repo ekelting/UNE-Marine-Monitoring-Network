@@ -174,7 +174,7 @@ CSS = r"""
 --tint:#F8EFDA;--lab:#9F823D;--acc:#FFC145}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--paper);color:var(--ink);font:15.5px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 a{color:inherit}
 a:hover{opacity:.85}
 h1,h2,h3,h4{font-family:Figtree,system-ui,sans-serif}
@@ -183,8 +183,8 @@ img{max-width:100%}
 /* header */
 header.site{display:flex;align-items:center;gap:28px;padding:13px clamp(16px,3vw,40px);background:var(--paper);color:var(--ink);border-bottom:2px solid var(--ink);position:relative;z-index:20}
 header.site a,footer.site a,.crumb a{color:inherit}
-header.site .brand{font-size:clamp(17px,1.5vw,20px);text-decoration:none;font-weight:500}
-header.site nav{margin-left:auto;display:flex;gap:clamp(14px,1.6vw,24px);font-weight:700;font-size:13.5px;letter-spacing:.08em;text-transform:uppercase}
+header.site .brand{font-size:clamp(16px,1.3vw,18px);text-decoration:none;font-weight:500}
+header.site nav{margin-left:auto;display:flex;gap:clamp(14px,1.6vw,24px);font-weight:700;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase}
 header.site nav a{text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
 header.site nav a[aria-current]{border-bottom-color:var(--ink)}
 .navbtn{display:none;margin-left:auto;font:700 14px Figtree,sans-serif;letter-spacing:.08em;text-transform:uppercase;background:none;border:2px solid var(--ink);border-radius:999px;padding:6px 14px;color:var(--ink);cursor:pointer}
@@ -197,38 +197,44 @@ footer.site a{color:var(--ink2)}
 .gen{font-size:13px;color:var(--muted)}
 /* layout */
 .pad{padding-left:clamp(16px,3vw,40px);padding-right:clamp(16px,3vw,40px)}
-.inner{max-width:1240px;margin:0 auto}
+.inner{max-width:1180px;margin:0 auto}
 .dots{background-color:var(--paper);background-image:radial-gradient(rgba(27,42,51,.13) 1px,transparent 1.2px);background-size:9px 9px}
 .bandhead{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 18px;border-bottom:3px solid currentColor;padding-bottom:10px;margin-bottom:18px}
-.bandhead h2{margin:0;font-weight:800;font-size:clamp(28px,2.6vw,38px);line-height:1;letter-spacing:-.01em}
-.bandhead .sub{font-size:16px}
+.bandhead h2{margin:0;font-weight:800;font-size:clamp(24px,2.1vw,32px);line-height:1;letter-spacing:-.01em}
+.bandhead .sub{font-size:15px}
 .bandhead .r{margin-left:auto;font-weight:700;display:flex;gap:14px;flex-wrap:wrap}
 .lab{font-weight:700;font-size:12px;letter-spacing:.12em;text-transform:uppercase}
 .lab .sep{opacity:.5}
 /* station hero */
 .crumb{font-size:15px;color:var(--muted);margin-bottom:18px}.crumb a{text-decoration:none}
-.shero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:36px;align-items:start}
+.shero{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:32px;align-items:start}
 @media (max-width:900px){.shero{grid-template-columns:1fr;gap:24px}}
 .photo{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:4/3;background:var(--tint)}
 .photo>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .photo .rings{position:absolute;top:12px;left:12px;display:flex;gap:7px}
 .photo.drawing{display:flex;align-items:center;justify-content:center;padding:18px}
 .photo.drawing>img{position:static;width:auto;height:100%;max-height:100%;object-fit:contain;border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
-.shero h1{margin:6px 0 8px;font-weight:800;font-size:clamp(34px,3.6vw,52px);line-height:1;letter-spacing:-.02em}
-.intro{font-size:16.5px;color:var(--ink2);margin:0}
+.shero h1{margin:4px 0 8px;font-weight:800;font-size:clamp(30px,2.9vw,42px);line-height:1;letter-spacing:-.02em}
+.intro{font-size:15.5px;color:var(--ink2);margin:0}
 .pills{display:flex;gap:8px;margin:14px 0 14px;flex-wrap:wrap;align-items:center}
-.pill{font-weight:700;font-size:14px;padding:5px 12px;border-radius:999px;text-decoration:none;color:var(--ink);background:var(--tint);display:inline-block}
+.pill{font-weight:700;font-size:13px;padding:4px 11px;border-radius:999px;text-decoration:none;color:var(--ink);background:var(--tint);display:inline-block}
 .pill.live{background:var(--good)}.pill.stale{background:var(--warnline)}.pill.off{background:#D9DEE0}
 .pill.dl{background:transparent;border:2px solid currentColor;padding:4px 12px}
+/* instruments at the same place */
+.sibs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 12px}
+.sibl{font-weight:700;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:4px}
+.sib{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13.5px;padding:3px 12px 3px 3px;border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;border:1.5px solid var(--line)}
+.sib:hover{border-color:var(--ink);opacity:1}.sib.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.photo .rings a{display:block;border-radius:50%}.photo .rings a:hover{transform:scale(1.08)}
 /* reading tiles */
 .grid{display:grid;gap:12px}
 .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (min-width:1200px){.shero .tiles.n3,.shero .tiles.n5,.shero .tiles.n6{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .tile{background:var(--tint);border-radius:12px;padding:12px 14px;border:0;min-width:0}
 .tile .t-emoji{display:none}
-.tile .t-value{font-weight:800;font-size:clamp(21px,1.8vw,28px);line-height:1.05;letter-spacing:-.01em;order:-1}
-.tile .t-label{font-weight:700;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--lab);margin-top:6px}
-.tile .t-sub{font-size:13px;color:var(--muted);margin-top:3px}
+.tile .t-value{font-weight:800;font-size:clamp(19px,1.5vw,24px);line-height:1.05;letter-spacing:-.01em;order:-1}
+.tile .t-label{font-weight:700;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--lab);margin-top:6px}
+.tile .t-sub{font-size:12.5px;color:var(--muted);margin-top:3px}
 .tile{display:flex;flex-direction:column}
 .tile .arrow{display:inline-block;font-size:.8em}
 .tile .info,.tile button.i,.tile .ti{display:none}
@@ -253,7 +259,7 @@ footer.site a{color:var(--ink2)}
 .databand .tabbar button:focus-visible{outline-color:var(--ink)}
 .databand .panel{background:#FFFFFF}
 .tabbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px}
-.tabbar button{cursor:pointer;font:700 14.5px Figtree,sans-serif;padding:8px 15px;border-radius:999px;border:0;background:rgba(255,255,255,.18);color:#fff}
+.tabbar button{cursor:pointer;font:700 13.5px Figtree,sans-serif;padding:7px 14px;border-radius:999px;border:0;background:rgba(255,255,255,.18);color:#fff}
 .tabbar button[aria-selected="true"]{background:var(--acc,#FFC145);color:var(--ink)}
 .tabbar button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .tabset{position:relative}
@@ -263,11 +269,11 @@ footer.site a{color:var(--ink2)}
 @media (max-width:900px){.panels{grid-template-columns:1fr}}
 .panel{background:var(--paper);color:var(--ink);border-radius:14px;padding:16px 18px 14px;min-width:0}
 .panel.wide{grid-column:1/-1}
-.panel h3{margin:0;font-weight:800;font-size:19px;line-height:1.2}
-.panel .lede{font-size:14px;color:var(--ink2);margin:4px 0 12px}
+.panel h3{margin:0;font-weight:800;font-size:17px;line-height:1.2}
+.panel .lede{font-size:13.5px;color:var(--ink2);margin:4px 0 12px}
 .panel .tile{background:var(--tint)}
 .panel .tiles{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
-.panel .tile .t-value{font-size:24px}
+.panel .tile .t-value{font-size:21px}
 .chart{width:100%;min-height:260px}
 .card{background:transparent}
 .says{font-size:15px;line-height:1.5;color:#33434B;background:var(--tint);border-radius:12px;padding:14px 16px}
@@ -296,14 +302,14 @@ tr.hidden{display:none}
 .tidechart{min-height:250px}.tide-next{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--ink2)}.tide-next b{color:var(--ink)}
 /* about */
 .about{padding-top:44px;padding-bottom:52px}
-.aboutgrid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:40px;align-items:start}
+.aboutgrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:40px;align-items:start}
 @media (max-width:900px){.aboutgrid{grid-template-columns:1fr}.aboutgrid .drawcard{max-width:320px}}
 .drawcard{border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.12);background:#fff}
 .drawcard img,.drawcard svg{display:block;width:100%;height:auto}
-.about h2{margin:0 0 14px;font-weight:800;font-size:clamp(28px,2.6vw,38px);line-height:1}
+.about h2{margin:0 0 12px;font-weight:800;font-size:clamp(24px,2.1vw,32px);line-height:1}
 .about .tabbar button{background:rgba(27,42,51,.08);color:var(--ink)}
 .about .tabbar button[aria-selected="true"]{background:var(--acc,#FFC145)}
-.about .tabpanel{font-size:15.5px;line-height:1.6;color:#33434B;max-width:820px}
+.about .tabpanel{font-size:15px;line-height:1.6;color:#33434B;max-width:820px}
 .about .tabpanel p{margin:0 0 12px}
 .about ul{padding-left:20px;margin:0 0 12px}.about li{margin:6px 0}
 .gloss{display:grid;grid-template-columns:220px minmax(0,1fr);gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--line)}
@@ -311,7 +317,7 @@ tr.hidden{display:none}
 @media (max-width:640px){.gloss{grid-template-columns:1fr}}
 .health{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:8px}
 .hl{position:relative;background:var(--tint);border-radius:14px;padding:14px 16px;cursor:default}
-.hl .v{font-weight:800;font-size:24px;color:var(--ink)}
+.hl .v{font-weight:800;font-size:21px;color:var(--ink)}
 .hl .st{font-weight:700;font-size:13px;background:#BFEBD6;color:var(--ink);padding:3px 10px;border-radius:999px;margin-left:10px;vertical-align:middle}
 .hl .st.w{background:#FFE3A3}.hl .st.b{background:#FFC9C0}
 .hl .what{font-size:14px;color:var(--ink2);margin-top:2px}
@@ -329,13 +335,13 @@ tr.hidden{display:none}
 .scard .ph.drawing{display:flex;align-items:center;justify-content:center}
 .scard .ph.drawing>img{position:static;height:92%;width:auto;border-radius:8px}
 .scard .rings{position:absolute;top:8px;left:8px;display:flex;gap:5px}.scard .rings svg{width:34px;height:34px}
-.scard .val{position:absolute;right:8px;bottom:8px;background:var(--paper);color:var(--ink);padding:5px 12px 6px;border-radius:999px;font-weight:800;font-size:19px;line-height:1}
+.scard .val{position:absolute;right:8px;bottom:8px;background:var(--paper);color:var(--ink);padding:4px 11px 5px;border-radius:999px;font-weight:800;font-size:17px;line-height:1}
 .scard .val small{font-weight:600;font-size:12.5px;margin-left:6px;color:var(--ink2)}
 .scard .val:empty{display:none}
 .scard .val.old{background:rgba(247,247,242,.82)}
 .scard .txt{padding:4px 6px 0;display:flex;flex-direction:column;gap:5px}
-.scard .nm{font-weight:800;font-size:20px;letter-spacing:-.01em;line-height:1.15}
-.scard .dt{font-size:14px;color:var(--ink2)}
+.scard .nm{font-weight:800;font-size:18px;letter-spacing:-.01em;line-height:1.15}
+.scard .dt{font-size:13.5px;color:var(--ink2)}
 /* home: four across */
 .cards4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;align-items:stretch}
 @media (max-width:1000px){.cards4{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -532,9 +538,29 @@ def about(kind, how_html, gloss_html, data_html, title='About this buoy'):
 CREDITS = ('<p><b>Questions:</b> Dr. Will Kochtitzky (monitoring network) · Dr. Emily Kelting (website + analysis).</p>')
 
 
+# instruments that share a place: the page header lets visitors switch between them
+SIBLINGS = {'biddeford-pool': [('biddeford-pool', 'wave', 'Wave buoy'), ('biddeford-pool-marsh', 'marsh', 'Salt marsh station'), ('great-pond', 'pond', 'Great Pond station')],
+            'ram-island': [('ram-island', 'wx', 'Weather station'), ('ram-island-radar', 'radar', 'Wave radar')],
+            'camp-ellis': [('camp-ellis', 'wave', 'Wave buoy'), ('fathom-buoy', 'wq', 'Fathom buoy')]}
+SIB_OF = {s: k for k, v in SIBLINGS.items() for s, _, _ in v}
+
+
+def siblings(slug, base='../'):
+    grp = SIBLINGS.get(SIB_OF.get(slug))
+    if not grp:
+        return ''
+    out = ''.join((f'<span class="sib on" aria-current="page">{ring(k, 24)}{html.escape(n)}</span>' if s == slug else
+                   f'<a class="sib" href="{base}{s}/">{ring(k, 24)}{html.escape(n)}</a>') for s, k, n in grp)
+    return f'<nav class="sibs" aria-label="Instruments at this place"><span class="sibl">At this place</span>{out}</nav>'
+
+
 def hero(slug, kind, name, sub_label, intro, pills, tiles_html, n_tiles, extra='', base='../'):
     src = photo_src(slug, base)
-    rings = ''.join(ring(k, 44, NAMES[k]) for k in kinds_at(slug))
+    grp = SIBLINGS.get(SIB_OF.get(slug))
+    if grp:     # the ring icons on the photo link to each instrument at this place
+        rings = ''.join((ring(k, 44, n) if s == slug else f'<a href="{base}{s}/" title="{html.escape(n)}">{ring(k, 44, n)}</a>') for s, k, n in grp)
+    else:
+        rings = ''.join(ring(k, 40, NAMES[k]) for k in kinds_at(slug))
     if src:
         ph = f'<div class="photo"><img src="{src}" alt="{html.escape(PHOTO_ALT.get(PHOTO[slug], name))}"><div class="rings">{rings}</div></div>'
     else:
@@ -542,7 +568,7 @@ def hero(slug, kind, name, sub_label, intro, pills, tiles_html, n_tiles, extra='
               f'</div>')
     return (f'<section class="pad" style="padding-top:32px;padding-bottom:44px"><div class="inner">'
             f'<div class="shero">{ph}<div><div class="lab" style="color:{LABEL[kind]}">{sub_label}</div>'
-            f'<h1>{html.escape(name)}</h1><p class="intro">{intro}</p><div class="pills">{pills}</div>'
+            f'<h1>{html.escape(name)}</h1>{siblings(slug, base)}<p class="intro">{intro}</p><div class="pills">{pills}</div>'
             f'<div class="grid tiles n{n_tiles}">{tiles_html}</div>{extra}</div></div></div></section>')
 
 
@@ -641,5 +667,5 @@ def title_block(kicker, title, lede, crumb, units=True, kicker_color=LABEL['wave
     u = f'<div style="margin-top:16px">{units_ctl("u-si", "u-us")}</div>' if units else ''
     return (f'<section class="pad" style="padding-top:32px;padding-bottom:24px;background:var(--paper)"><div class="inner">'
             f'<div class="lab" style="color:{kicker_color}">{kicker}</div>'
-            f'<h1 style="margin:6px 0 10px;font-weight:800;font-size:clamp(34px,3.6vw,52px);line-height:1;letter-spacing:-.02em;color:var(--ink)">{title}</h1>'
+            f'<h1 style="margin:6px 0 10px;font-weight:800;font-size:clamp(30px,2.9vw,42px);line-height:1;letter-spacing:-.02em;color:var(--ink)">{title}</h1>'
             f'<p style="font-size:17px;color:var(--ink2);max-width:780px;margin:0">{lede}</p>{u}</div></section>')
