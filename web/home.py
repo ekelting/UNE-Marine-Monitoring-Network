@@ -41,7 +41,7 @@ def hero_map():
     svg = open(os.path.join(HERE, 'img', 'hero-map.svg'), encoding='utf-8').read()
     svg = svg.replace(' xmlns="http://www.w3.org/2000/svg"', '', 1)
     # land colour and dots reach past the drawn map, for very wide or tall windows
-    svg = svg.replace('<rect width="1440" height="720" fill="#F7EFE0"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="#F7EFE0"/>', 1)
+    svg = svg.replace('<rect width="1440" height="720" fill="#F7EFE0"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="#EFE2C8"/>', 1)   # land: a few shades warmer than the page off-white
     svg = svg.replace('<rect width="1440" height="720" fill="url(#dots)"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="url(#dots)"/>', 1)
     svg = svg.replace('style="position:absolute;inset:0;width:100%;height:100%"', 'id="heromap" preserveAspectRatio="xMidYMid meet"', 1)
     svg = svg.replace('aria-label="Map of the Saco Bay coastline with each instrument marked and its latest reading"',
@@ -75,7 +75,7 @@ def build(out):
 <script src="./tripcheck.js"></script>
 <style>
 .hero{{position:relative;height:clamp(440px,40vw,640px);overflow:hidden;background:#F7EFE0}}
-#heromap{{position:absolute;inset:0;width:100%;height:100%;display:block;background:linear-gradient(90deg,#F7EFE0 0 52%,#8ECFD2 52%)}}
+#heromap{{position:absolute;inset:0;width:100%;height:100%;display:block;background:linear-gradient(90deg,#EFE2C8 0 52%,#8ECFD2 52%)}}
 #heromap a.mk{{cursor:pointer}}#heromap a.mk:hover circle,#heromap a.mk:focus circle{{stroke-width:6}}
 .hbox{{position:absolute;left:clamp(16px,3vw,40px);top:28px;width:min(430px,calc(100% - 32px));background:rgba(247,239,224,.93);padding:16px 18px}}
 .hbox .kick{{font-weight:700;font-size:13px;letter-spacing:.2em;color:var(--live,#0097A0);text-transform:uppercase}}
