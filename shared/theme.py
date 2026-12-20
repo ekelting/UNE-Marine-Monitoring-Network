@@ -56,10 +56,11 @@ KIND_OF = {'camp-ellis': 'wave', 'biddeford-pool': 'wave', 'ram-island-radar': '
 PHOTO = {'camp-ellis': 'camp-ellis', 'wood-island': 'wood-island', 'jordan-point': 'jordan-point',
          'ram-island': 'ram-island', 'ram-island-radar': 'ram-island', 'une-363-woods': 'une-363-woods',
          'biddeford-pool': 'biddeford-pool', 'biddeford-pool-marsh': 'biddeford-pool', 'great-pond': 'biddeford-pool',
-         'fathom-buoy': 'fathom-buoy'}
+         'fathom-buoy': 'fathom-buoy', 'ferry-beach': 'ferry-beach', 'goose-rocks-beach': 'goose-rocks-beach'}
 PHOTO_ALT = {'camp-ellis': 'Spotter wave buoy off Camp Ellis', 'wood-island': 'Wood Island lighthouse and boardwalk',
              'jordan-point': 'Jordan Point on the Saco River estuary', 'ram-island': 'Ram Island keeper’s house and boardwalk',
              'une-363-woods': 'Autumn canopy in the 363 Acre Woods', 'biddeford-pool': 'Aerial view of the Biddeford Pool salt marsh',
+             'ferry-beach': 'Sunset over the waves at Ferry Beach', 'goose-rocks-beach': 'A wave breaking at Goose Rocks Beach under a grey sky',
              'fathom-buoy': 'The Fathom plankton buoy, with its solar panel, on the water off Camp Ellis'}
 # the reading shown as a pill on each station photo: (latest.json key, label, kind of number)
 PILL = {'camp-ellis': ('hs_m', 'wave height', 'len'), 'biddeford-pool': ('hs_m', 'wave height', 'len'),
