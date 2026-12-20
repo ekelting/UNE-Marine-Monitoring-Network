@@ -239,7 +239,7 @@ footer.site a{color:var(--ink2)}
 .tile .arrow{display:inline-block;font-size:.8em}
 .tile .info,.tile button.i,.tile .ti{display:none}
 .tiles.season .tile{background:var(--tint)}
-.latest{font-size:15px;color:var(--ink2);margin:14px 0 0}
+.latest{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chip{background:var(--chip);border-radius:999px;padding:3px 10px;font-size:13px;color:var(--ink2)}
 .banner{background:var(--warn);border-left:4px solid var(--warnline);border-radius:10px;padding:10px 14px;margin-top:16px;color:var(--ink)}
