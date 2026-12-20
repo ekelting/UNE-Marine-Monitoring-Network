@@ -98,8 +98,7 @@ def build_figs(S):
                              rangeselector=dict(buttons=[dict(count=1, label='1 day', step='day', stepmode='backward'),
                                                          dict(count=3, label='3 days', step='day', stepmode='backward'),
                                                          dict(count=7, label='1 wk', step='day', stepmode='backward'),
-                                                         dict(count=1, label='1 mo', step='month', stepmode='backward'),
-                                                         dict(step='all', label='All')], y=1.0, yanchor='bottom')),
+                                                         dict(count=1, label='1 mo', step='month', stepmode='backward')], y=1.0, yanchor='bottom')),
                   shapes=[])
     traces = []
     for i, (title, tr) in enumerate(panels):
@@ -341,11 +340,11 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
         dl = '<div class="chips" style="margin-top:12px">' + ''.join(
             f'<a class="chip dl" href="{esc(h)}" download>{esc(lbl)}</a>' for lbl, h in downloads) + '</div>'
     rows = [('📍 Position', f'{bc.CFG["mooring_lat"]:.5f}° N, {abs(bc.CFG["mooring_lon"]):.5f}° W'),
-            ('🔬 Instrument', f'BlueSonde {esc(bc.DEV)} — ' + ', '.join(n for c, n in [('temp_c', 'temperature'), ('sal_psu', 'salinity'),
-                ('do_mgl', 'oxygen'), ('chl_ugl', 'chlorophyll'), ('trp_ppb', 'tryptophan'), ('turb_ntu', 'turbidity')] if c in S['df'])),
-            ('🕒 Reports', 'about every 15 minutes'),
-            ('🚀 Data since', f'{st["first"]:%B %d, %Y}')]
-    where = ''.join(f'<div class="kv"><span>{k}</span><b>{v}</b></div>' for k, v in rows)
+            ('🔬 Instrument', f'BlueSonde {esc(bc.DEV)}'),
+            ('🕒 Reports', 'about every 15 minutes')]
+    where = ''.join(f'<div class="kv"><span>{k}</span><b>{v}</b></div>' for k, v in rows) + theme.measure_pills(
+        n for c, n in [('temp_c', 'temperature'), ('sal_psu', 'salinity'), ('do_mgl', 'oxygen'), ('chl_ugl', 'chlorophyll'),
+                       ('trp_ppb', 'tryptophan'), ('turb_ntu', 'turbidity')] if c in S['df'])
     tide_st = str(bc.CFG.get('tide_station') or '')
     if tide_st:
         if False:  # tides moved off the station pages (redesign); the home page shows them
@@ -412,7 +411,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
         theme.recent_range(figs['timeline'])
     tabs = [('overview', 'overview', f'<div class="panels">{ov}</div>'),
             ('recent', 'recent', '<div class="panels">' + theme.panel('Every reading',
-                'The last 30 days, with the tide on top. Use the buttons to zoom to the last day or week, or "All" for everything since the buoy went in. '
+                'Up to the last 30 days, with the tide on top. Use the buttons to zoom to the last day or week. '
                 'Dashed lines on the oxygen panel mark the 5 mg/L stress and 2 mg/L hypoxia levels.', '<div id="timeline" class="chart"></div>', wide=True) + '</div>')]
     tide_txt = esc(f"{tide_st} ({bc.CFG.get('tide_station_name', '')})" if tide_st else 'n/a')
     pat = ''
@@ -446,7 +445,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
                              ['', 'Day', 'Reading'], ev_rows)
     if big:
         tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
-    full = theme.dl_panel(downloads) + theme.panel('Month by month', 'Averages, lows, and highs for each month (newest first).',
+    full = theme.panel('Month by month', 'Averages, lows, and highs for each month (newest first).',
                  f'<div class="tablewrap"><table class="mtable"><thead><tr>{mhead}</tr></thead><tbody>{mrows}</tbody></table></div>', wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
     dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))

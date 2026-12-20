@@ -362,7 +362,7 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     st, ev, lt = S['stats'], S['storms'], S['stats']['latest']
     figs = build_figs(S, bd)
     sfigs, sensor_block, stiles, gparts = build_sensor_figs(SS)
-    for _k in ('timeline', 'monthly', 'energy'):      # charts dropped in the redesign
+    for _k in ('monthly', 'energy'):      # charts dropped in the redesign
         figs.pop(_k, None)
     figs.update(sfigs)
     e, vname, vdesc = vibe(lt['hs'])
@@ -448,8 +448,7 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
                 ('🕒 Position time', f'{lt_where:%b %d, %Y %I:%M %p}'),
                 ('⚓ Distance from its anchor', f'{lastp["dist_m"]:.0f} m ({lastp["dist_m"] * 3.28084:.0f} ft)'),
                 ('🌊 Water depth', (f'about {depth * 3.28084:.0f} ft ({depth:g} m)' + (f' {esc(bc.CFG.get("depth_note"))}' if bc.CFG.get('depth_note') else ''))
-                                  if depth else 'not recorded yet'),
-                ('🚀 In the water since', f'{pd.Timestamp(bc.CFG.get("deployed_utc", st["first"])).tz_convert(bc.LOCAL_TZ):%B %d, %Y}')]
+                                  if depth else 'not recorded yet')]
         where = ''.join(f'<div class="kv"><span>{k}</span><b>{v}</b></div>' for k, v in rows)
     live = bc.CFG.get('source_url') or f'https://spotters.sofarocean.com/?spotter-filter={bc.SPOTTER_ID}'
     tide_st = str(bc.CFG.get('tide_station') or '')
@@ -536,8 +535,8 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     # tabs sorted by the question a visitor asks
     if 'pressure' in figs:
         theme.recent_range(figs['pressure'])
-    rec = theme.panel('Storms leave a fingerprint', 'The last 30 days. When air pressure (top) drops, the wind (middle) picks up and the waves (bottom) jump: '
-                      'a storm passing. Drag to look further back; double-click to see everything. Wind is estimated by the buoy from the waves.',
+    rec = theme.panel('Storms leave a fingerprint', 'Up to the last 30 days. When air pressure (top) drops, the wind (middle) picks up and the waves (bottom) jump: '
+                      'a storm passing. Wind is estimated by the buoy from the waves.',
                       '<div id="pressure" class="chart"></div>', wide=True)
     tabs = [('overview', 'overview', f'<div class="panels">{ov}</div>'), ('recent', 'recent', f'<div class="panels">{rec}</div>')]
     below = ''.join(gparts.get('temp', []) + gparts.get('cur_speed', []) + gparts.get('other', []) + gparts.get('do_conc', []) + gparts.get('do_sat', []))
@@ -558,7 +557,10 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
                       '<div class="tablewrap"><table><thead><tr><th>Rank</th><th>Started</th><th>Lasted</th><th>Peak waves</th><th>Period</th><th>From</th>'
                       f'<th>Lowest pressure (hPa)</th><th>Energy (kWh/m)</th></tr></thead><tbody>{srows}</tbody></table></div>{storm_btn}', wide=True)
     tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
-    full = theme.dl_panel(downloads)
+    full = ''
+    if 'timeline' in figs:
+        full += theme.panel('Every wave since day one', 'Hourly wave height for the whole record; orange bands are storms. Use the buttons or drag the slider underneath to zoom in.',
+                            '<div id="timeline" class="chart"></div>', wide=True)
     if SS and SS.get('has'):
         full += theme.panel('Every sensor channel', 'Every measurement the Smart Mooring sends, with simple statistics.', sensor_block, wide=True)
     if full:

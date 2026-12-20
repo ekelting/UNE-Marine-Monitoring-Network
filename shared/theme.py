@@ -218,7 +218,7 @@ footer.site a{color:var(--ink2)}
 .intro{font-size:15.5px;color:var(--ink2);margin:0}
 .pills{display:flex;gap:8px;margin:14px 0 14px;flex-wrap:wrap;align-items:center}
 .pill{font-weight:700;font-size:13px;padding:4px 11px;border-radius:999px;text-decoration:none;color:var(--ink);background:var(--tint);display:inline-block}
-.pill.live{background:var(--good)}.pill.stale{background:var(--warnline)}.pill.off{background:#D9DEE0}
+.pill.live{background:var(--good)}.pill.stale{background:var(--warnc)}.pill.off{background:#D9DEE0}
 .pill.dl{background:transparent;border:2px solid currentColor;padding:4px 12px}
 /* instruments at the same place */
 .sibs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 12px}
@@ -296,6 +296,7 @@ tr.hidden{display:none}
 .seg[aria-pressed="true"]{background:var(--ink);color:#fff}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .kv:last-child{border-bottom:0}.kv span{color:var(--ink2)}.kv b{text-align:right}
+.kv.kvm{flex-direction:column;gap:8px;align-items:stretch}.mpills{display:flex;flex-wrap:wrap;gap:6px}.kv span.mpill{background:#EAE9E4;color:var(--ink);font-weight:600;font-size:13px;line-height:1;padding:6px 11px;border-radius:999px;white-space:nowrap}
 .mapcard{display:flex;flex-direction:column}
 .t-sub{color:var(--muted);font-size:13px}
 .tidebox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.tidebox h3{font-size:18px;margin:0 0 6px}
@@ -660,9 +661,22 @@ PLOTLY_FONT = 'Figtree,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif'
 FORCE_LIGHT = "<script>try{localStorage.removeItem('buoy-theme');}catch(e){};document.documentElement.dataset.theme='light';</script>"
 
 
+PIN_HEIGHT_JS = ("(function(){if(!window.Plotly)return;['newPlot','react'].forEach(function(k){var f=Plotly[k];"
+    "Plotly[k]=function(gd){var r=f.apply(this,arguments),el=typeof gd==='string'?document.getElementById(gd):gd;"
+    "Promise.resolve(r).then(function(){if(el&&el.layout&&el.layout.height)el.style.height=el.layout.height+'px'});return r}})})();\n")
+
+
 def restyle_script(js):
     """Small tweaks to a page's existing chart script: the Figtree font."""
     js = strip_emoji(js)        # no emoji in chart labels, map pop-ups or messages either
+    # charts keep their height when the window resizes while their tab is hidden
+    pin = '<script>' + PIN_HEIGHT_JS + '</script>'
+    if '%%PLOTLY_TAG%%' in js:
+        js = js.replace('%%PLOTLY_TAG%%', '%%PLOTLY_TAG%%' + pin, 1)
+    else:
+        import re as _r
+        m = _r.search(r'<script[^>]+plotly[^>]*>\s*</script>', js)
+        if m: js = js[:m.end()] + pin + js[m.end():]
     return (js.replace("family:'system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif'", f"family:'{PLOTLY_FONT}'")
               .replace('family:"system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif"', f"family:'{PLOTLY_FONT}'"))
 
@@ -694,6 +708,15 @@ def title_block(kicker, title, lede, crumb, units=True, kicker_color=LABEL['wave
             f'<div class="lab" style="color:{kicker_color}">{kicker}</div>'
             f'<h1 style="margin:6px 0 10px;font-weight:800;font-size:clamp(30px,2.9vw,42px);line-height:1;letter-spacing:-.02em;color:var(--ink)">{title}</h1>'
             f'<p style="font-size:17px;color:var(--ink2);max-width:780px;margin:0">{lede}</p>{u}</div></section>')
+
+
+def measure_pills(names):
+    """'Measures' row on the overview: one grey pill per measurement, like the map labels."""
+    names = [n for n in names if n]
+    if not names:
+        return ''
+    return ('<div class="kv kvm"><span>Measures</span><div class="mpills">'
+            + ''.join(f'<span class="mpill">{html.escape(str(n))}</span>' for n in names) + '</div></div>')
 
 
 def recent_range(fig, days=30, axes=('xaxis',)):

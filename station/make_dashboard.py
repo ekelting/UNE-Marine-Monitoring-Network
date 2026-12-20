@@ -97,8 +97,7 @@ def build_figs(S):
                           rangeselector=dict(buttons=[dict(count=1, label='1 day', step='day', stepmode='backward'),
                                                       dict(count=3, label='3 days', step='day', stepmode='backward'),
                                                       dict(count=7, label='1 wk', step='day', stepmode='backward'),
-                                                      dict(count=1, label='1 mo', step='month', stepmode='backward'),
-                                                      dict(step='all', label='All')], x=0, y=1.0, yanchor='bottom')))
+                                                      dict(count=1, label='1 mo', step='month', stepmode='backward')], x=0, y=1.0, yanchor='bottom')))
     tr = []
     # Two versions of every line, swapped by the page as you zoom: zoomed out (more than ~5 weeks shown) each line is a
     # daily average with a light band from that day's low to high, and rain is daily totals; zoomed in it is every reading.
@@ -329,12 +328,9 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         dl = '<div class="chips" style="margin-top:12px">' + ''.join(
             f'<a class="chip dl" href="{esc(h)}" download>{esc(lbl)}</a>' for lbl, h in downloads) + '</div>'
     rows = [('📍 Position', f'{bc.CFG["mooring_lat"]:.5f}° N, {abs(bc.CFG["mooring_lon"]):.5f}° W'),
-            ('🔧 Measures', ', '.join(dict.fromkeys(v['label'].lower() for v in bc.VARS if v['key'] in df and v.get('agg') != 'dir'))),
-            ('🕒 Reports', 'every 5 minutes'),
-            ('🚀 Data since', f'{st["first"]:%B %d, %Y}')]
-    if archive_url:
-        rows.append(('🗄️ Full archive', f'<a href="{esc(archive_url)}">daily files on UNE Box</a>'))
-    where = ''.join(f'<div class="kv"><span>{k}</span><b>{v}</b></div>' for k, v in rows)
+            ('🕒 Reports', 'every 5 minutes')]
+    where = ''.join(f'<div class="kv"><span>{k}</span><b>{v}</b></div>' for k, v in rows) + theme.measure_pills(
+        dict.fromkeys(v['label'].lower() for v in bc.VARS if v['key'] in df and v.get('agg') != 'dir'))
     me = dict(lat=bc.CFG['mooring_lat'], lon=bc.CFG['mooring_lon'], kind=bc.CFG.get('kind', 'wx'), label=bc.SITE_SHORT,
               sub=bc.CFG.get('station_desc', 'UNE monitoring station'))
     mapdata = mapjs.mapdata(me, bc.SISTER_SITES, zoom=11)
@@ -378,8 +374,8 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         theme.recent_range(figs['timeline'])
     tabs = [('overview', 'overview', f'<div class="panels">{ov}</div>'),
             ('recent', 'recent', '<div class="panels">' + theme.panel('Every reading',
-                'The last 30 days, every reading. Zoom out (double-click) for the whole record as daily averages, with a light band from each day\'s low to its high; '
-                'gusts and sunlight show each day\'s peak, and rain shows daily totals.', '<div id="timeline" class="chart"></div>', wide=True) + '</div>')]
+                'Up to the last 30 days, every reading. Use the buttons to zoom to the last day or week. Gusts and sunlight show each day\'s peak, '
+                'and rain shows daily totals.', '<div id="timeline" class="chart"></div>', wide=True) + '</div>')]
     pat = ''
     if has('windcal'):
         pat += theme.panel('Wind, day by day', 'One arrow per day, newest month at the top. Each arrow points the way the wind blew, and the bigger the arrow, the windier the day: '
@@ -406,7 +402,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                              ['', 'Day', 'Reading'], ev_rows)
     if big:
         tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
-    full = theme.dl_panel(downloads)
+    full = ''
     if has('days'):
         full += theme.panel('Day by day', "Every day since the station started: each day's range (shaded) and average (line); bars are daily totals.",
                             '<div id="days" class="chart"></div>', wide=True)

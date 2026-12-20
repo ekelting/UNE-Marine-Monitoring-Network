@@ -42,8 +42,8 @@ def chap(cid, emoji, color, q, answer, sub, illus, facts, lvl2, lvl3, extra=''):
   </div>
 </section>'''
 
-def chart(cid, title, how, cls=''):
-    return f'<div class="chart-card"><h3>{title}</h3><p class="how"><b>How to read it:</b> {how}</p><div id="{cid}" class="plot {cls}"></div></div>'
+def chart(cid, title, how, cls='', wide=False):
+    return f'<div class="chart-card"{' style="grid-column:1/-1"' if wide else ''}><h3>{title}</h3><p class="how"><b>How to read it:</b> {how}</p><div id="{cid}" class="plot {cls}"></div></div>'
 
 def math_box(title, body):
     return f'<details class="mathbox"><summary>{title}</summary><div>{body}</div></details>'
@@ -86,7 +86,7 @@ chs = [
       [f'Surprise: this year\'s highest water ({h["hw_t"]}) wasn\'t a storm. It was mostly a <b>king tide</b>, when the Moon and Sun line up, plus a few inches of extra water.',
        f'The biggest storm surge this year was {L(sg["max"])} of extra water, on {sg["tmax"]}.'],
       chart('pamax', 'Highest water each year since 1912', 'each dot is one year\'s highest water, adjusted to today\'s sea level. Big orange dots reached the "1-in-10-year" level.'),
-      chart('psurge', 'Storm surge over the past year', 'how far above or below the tide tables the water ran (daily average). Orange bands are storms at Camp Ellis.')
+      chart('psurge', 'Storm surge over the past year', 'how far above or below the tide tables the water ran (daily average). Orange bands are storms at Camp Ellis.', wide=True)
       + math_box('How we measured it', f'<p>Generalized extreme value fit to the highest water of each year at Portland, shifted to today\'s sea level. "1-in-100-year" means a 1% chance in any year, not once a century. 100-year level {a["rl"]["100"]:.2f} m above MLLW (likely range {a["ci100"][0]:.2f}–{a["ci100"][1]:.2f}). Surge = measured water minus NOAA\'s predicted tide.</p>')),
  chap('c-temp', '🌡️', '--accent', 'Was it a warm year or a cold one?', f'The sea ran a little warm: about {dT(s["meanan"])} above normal.',
       f'Off Portland, the warmest months compared with normal were {s["warm"][0][0]} and {s["warm"][1][0]}. The Gulf of Maine has warmed about {dT(s["slope"]*10)} per decade since 1990.',
