@@ -583,7 +583,15 @@ def siblings(slug, base='../'):
     return f'<nav class="sibs" aria-label="Instruments at this place"><span class="sibl">At this place</span>{out}</nav>'
 
 
+PLACE_NAME = {'biddeford-pool': 'Biddeford Pool', 'ram-island': 'Ram Island', 'camp-ellis': 'Camp Ellis'}
+KICKER = {'great-pond': 'Great Pond Station', 'biddeford-pool-marsh': 'Salt Marsh Station',
+          'fathom-buoy': 'Fathom buoy · Water sensors + fish-tag receiver'}
+
+
 def hero(slug, kind, name, sub_label, intro, pills, tiles_html, n_tiles, extra='', base='../'):
+    # every instrument at a shared place carries the place's name; the kicker says which instrument it is
+    name = PLACE_NAME.get(SIB_OF.get(slug), name)
+    sub_label = KICKER.get(slug, sub_label)
     src = photo_src(slug, base)
     grp = SIBLINGS.get(SIB_OF.get(slug))
     if grp:     # the ring icons on the photo link to each instrument at this place

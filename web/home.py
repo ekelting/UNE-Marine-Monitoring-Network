@@ -272,7 +272,7 @@ HOME_JS = r"""
       const lab=(e.type==='H'?'High tide ':'Low tide ')+tm(e.t)+' · '+(e.v*k).toFixed(1)+u;
       g+=`<g class="tev" data-x="${x}" data-y="${y}" data-l="${lab}"><circle cx="${x}" cy="${y}" r="3.2" fill="#0097A0"/><circle cx="${x}" cy="${y}" r="11" fill="transparent"><title>${lab}</title></circle></g>`; }
     const c=at(now);
-    if(c){ const x=X(+now), y=Y(c.v*k); g+=`<line x1="${x}" x2="${x}" y1="0" y2="${H-14}" stroke="#F26649" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="5.5" fill="#F26649" stroke="#fff" stroke-width="2"/>`;
+    if(c){ const x=X(+now), y=Y(c.v*k); g+=`<line x1="${x}" x2="${x}" y1="0" y2="${H-14}" stroke="#F79026" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="5.5" fill="#F79026" stroke="#fff" stroke-width="2"/>`;
       $('t-now').textContent=(c.v*k).toFixed(1)+u+(c.rising?' · rising':' · falling'); }
     svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.innerHTML=g;
     const tip=$('t-tip');
