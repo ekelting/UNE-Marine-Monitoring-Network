@@ -327,6 +327,7 @@ tr.hidden{display:none}
 .scard .val{position:absolute;right:8px;bottom:8px;background:var(--paper);color:var(--ink);padding:5px 12px 6px;border-radius:999px;font-weight:800;font-size:19px;line-height:1}
 .scard .val small{font-weight:600;font-size:12.5px;margin-left:6px;color:var(--ink2)}
 .scard .val:empty{display:none}
+.scard .val.old{background:rgba(247,247,242,.82)}
 .scard .txt{padding:4px 6px 0;display:flex;flex-direction:column;gap:5px}
 .scard .nm{font-weight:800;font-size:20px;letter-spacing:-.01em;line-height:1.15}
 .scard .dt{font-size:14px;color:var(--ink2)}
@@ -401,8 +402,10 @@ LIVE_JS = r"""
     const [slug,key,kind,base]=el.dataset.live.split('|');
     try{ const r=await fetch(base+slug+'/data/latest.json?t='+Math.floor(Date.now()/300000),{cache:'no-store'}); if(!r.ok) return;
       const d=await r.json(), n=d.now||{}, v=n[key]; if(!fin(v)) return;
-      if (Date.now()-Date.parse(d.last_obs) > 2*864e5) return;
-      el.innerHTML=fmt[kind](v,n)+'<small>'+el.dataset.lbl+'</small>'; }catch(e){}
+      const old = Date.now()-Date.parse(d.last_obs) > 6*36e5;         // older than 6 h: say when it was measured
+      const when = old ? ' · '+new Date(d.last_obs).toLocaleDateString([], {month:'short', day:'numeric'}) : '';
+      el.classList.toggle('old', old);
+      el.innerHTML=fmt[kind](v,n)+'<small>'+el.dataset.lbl+when+'</small>'; }catch(e){}
   });
 })();
 """

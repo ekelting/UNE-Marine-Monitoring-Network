@@ -25,6 +25,8 @@ PLACES = [('camp-ellis', 'camp-ellis', 'hs_m', 'wave height', 'len', 'Waves, and
           ('ram-island', 'ram-island', 'wind_ms', 'wind', 'wind', 'Weather on the island, and the wave radar'),
           ('une-363-woods', 'une-363-woods', 'air_temp_c', 'air', 'temp', 'Weather and soil in the woods'),
           ('biddeford-pool', 'biddeford-pool-marsh', 'water_level_m', 'marsh level', 'len', 'Waves off the Pool, the marsh and Great Pond')]
+PLACES.sort(key=lambda p: next((x['name'] for x in theme.buoys() if x['slug'] == p[0]), p[0]).lower())   # alphabetical on the page
+
 
 INSTR = [('wave', 'Wave buoy'), ('wq', 'Water-quality buoy'), ('wx', 'Weather station'), ('marsh', 'Marsh &amp; pond station'), ('radar', 'Wave radar')]
 
@@ -47,6 +49,12 @@ def hero_map():
     svg = svg.replace('style="position:absolute;inset:0;width:100%;height:100%"', 'id="heromap" preserveAspectRatio="xMidYMid meet"', 1)
     svg = svg.replace('aria-label="Map of the Saco Bay coastline with each instrument marked and its latest reading"',
                       'aria-label="Map of the Saco Bay coastline with each instrument marked. Select one to open its page."')
+    # station labels as pills (rounded ends, a little wider so the text clears the curve)
+    def pill(m):
+        x, w = float(m.group(1)), float(m.group(2))
+        return f'<rect x="{x - 4:g}" y="{m.group(3)}" width="{w + 8:g}" height="26" rx="13" fill="#F7F7F2"'
+    svg = re.sub(r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="26" rx="0" fill="#F7F7F2"',
+                 lambda m: pill(type('M', (), {'group': lambda self, i: [None, m.group(1), m.group(3), m.group(2)][i]})()), svg)
     names = {b['name']: b['slug'] for b in theme.buoys()}
     names['Ram Island'] = 'ram-island'
     for name, slug in sorted(names.items(), key=lambda x: -len(x[0])):
@@ -76,6 +84,13 @@ def build(out):
 .hbox .kick{{font-weight:700;font-size:13px;letter-spacing:.2em;color:var(--live,#1F7A8C);text-transform:uppercase}}
 .hbox h1{{margin:8px 0 14px;font-weight:800;font-size:clamp(38px,4.1vw,60px);line-height:.98;letter-spacing:-.02em;color:var(--ink)}}
 .hbox h1 span{{display:block;white-space:nowrap}}
+.htide{{border-top:3px solid #525D63;padding:10px 14px 0;margin-top:2px}}
+.htide .htop{{display:flex;justify-content:space-between;gap:8px;align-items:baseline}}
+.htide .l{{font-weight:700;font-size:11.5px;letter-spacing:.1em;color:#525D63;text-transform:uppercase}}
+.htide .tnow{{font-weight:800;font-size:15px;color:var(--ink)}}
+#tide{{display:block;width:100%;height:78px;margin-top:4px;overflow:visible}}
+.tnext{{font-size:13px;color:#525D63;margin-top:2px}}.tnext b{{color:var(--ink)}}
+@media (min-width:761px) and (max-width:1000px){{.hbox{{width:min(400px,48%);padding:16px 18px}}.hbox h1{{font-size:clamp(30px,4.2vw,40px)}}.hcell .v{{font-size:clamp(22px,2.8vw,28px)}}}}
 .hcells{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 .hcell{{padding:12px 14px;border-top:3px solid #525D63;min-width:0}}
 .hcell .v{{font-weight:800;font-size:clamp(26px,2.4vw,36px);line-height:1;color:var(--ink);white-space:nowrap}}
@@ -99,7 +114,7 @@ def build(out):
 .duo .k{{font-weight:700;letter-spacing:.14em;font-size:13px}}
 .duo .h{{font-weight:800;font-size:clamp(26px,2.5vw,38px);white-space:nowrap;line-height:1.05;margin:16px 0 4px}}
 .duo .s{{font-size:16px;margin-top:10px}}
-@media (max-width:1000px){{
+@media (max-width:760px){{
  .hero{{height:auto;background:transparent}}
  #heromap{{position:relative;height:clamp(360px,60vw,520px)}}
  .hbox{{position:relative;left:auto;top:auto;width:auto;margin:0;padding:20px 16px;background:var(--paper)}}
@@ -122,6 +137,8 @@ def build(out):
   <div class="hcell"><div class="v" id="h-wind">—</div><div class="l" id="h-wind-l">Wind</div></div>
   <div class="hcell"><a href="./trip-check/"><span class="trip" id="h-trip">Checking…</span><div class="l">NOAA alerts · trip check →</div></a></div>
  </div>
+ <div class="htide"><div class="htop"><span class="l">Tide at Camp Ellis</span><span class="tnow" id="t-now"></span></div>
+  <svg id="tide" role="img" aria-label="Tide today at Camp Ellis"></svg><div class="tnext" id="t-next">Loading NOAA tide predictions…</div></div>
 </div>
 </section>
 
@@ -158,39 +175,79 @@ HOME_JS = r"""
   let si=false; try{ si=(localStorage.getItem('une-units')==='metric'); }catch(e){}
   const COMP=['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
   const compass=d=>fin(d)?COMP[Math.round(((d%360)+360)%360/22.5)%16]:'';
+  const $=id=>document.getElementById(id);
+  const tm=d=>d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
   const D={}, slugs=['camp-ellis','biddeford-pool','wood-island','jordan-point','ferry-beach','goose-rocks-beach','ram-island','une-363-woods'];
   const fresh=(d,h)=>d&&Date.now()-Date.parse(d.last_obs)<h*36e5;
   const get=s=>fetch('./'+s+'/data/latest.json?t='+Math.floor(Date.now()/300000),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{D[s]=j;}).catch(()=>{});
-  // the narrow-screen crop of the map keeps the instruments in view
-  // fit every station marker into the part of the map you can see (beside the headline box on wide screens), at any window size
-  const map=document.getElementById('heromap'), box=document.querySelector('.hbox');
+
+  // ---- fit every station marker into the open part of the map, beside or below the headline box, at any window size
+  const map=$('heromap'), box=document.querySelector('.hbox'), hero=document.querySelector('.hero');
   function fit(){
     if(!map) return;
+    const over = innerWidth>760;
+    if(over){ hero.style.minHeight=(box.offsetHeight+80)+'px'; } else hero.style.minHeight='';
     const marks=[...map.querySelectorAll('a.mk')]; if(!marks.length) return;
     let x1=1e9,y1=1e9,x2=-1e9,y2=-1e9;
     marks.forEach(m=>{ const b=m.getBBox(); x1=Math.min(x1,b.x); y1=Math.min(y1,b.y); x2=Math.max(x2,b.x+b.width); y2=Math.max(y2,b.y+b.height); });
-    const P=18; x1-=P; y1-=P; x2+=P; y2+=P;                       // breathing room around the outermost labels
+    const P=18; x1-=P; y1-=P; x2+=P; y2+=P;
     const r=map.getBoundingClientRect(), W=r.width, H=r.height; if(!W||!H) return;
-    let A={l:12,t:12,r:W-12,b:H-12};                               // free screen area, in pixels inside the map
-    if(innerWidth>1000 && box){ const q=box.getBoundingClientRect(); A.l=Math.min(q.right-r.left+24, W*0.62); }
-    const s=Math.min((A.r-A.l)/(x2-x1),(A.b-A.t)/(y2-y1), 2.2*Math.max(W/1440,H/720));
-    const vw=W/s, vh=H/s;
-    // keep the stations inside the free area; within that, stay on the drawn map where possible
+    const areas=[{l:12,t:12,r:W-12,b:H-12}];
+    if(over){ const q=box.getBoundingClientRect(), qr=q.right-r.left, qb=q.bottom-r.top;
+      areas.length=0; areas.push({l:qr+20,t:12,r:W-12,b:H-12});           // beside the box
+      if(H-qb>120) areas.push({l:12,t:qb+12,r:W-12,b:H-12}); }             // or below it
+    const cap=2.2*Math.max(W/1440,H/720);
+    let best=null;
+    for(const A of areas){ if(A.r-A.l<60||A.b-A.t<60) continue;
+      const s=Math.min((A.r-A.l)/(x2-x1),(A.b-A.t)/(y2-y1),cap); if(!best||s>best.s) best={s,A}; }
+    if(!best) return; const {s,A}=best, vw=W/s, vh=H/s;
     const clamp=(lo,hi,v)=>Math.min(hi,Math.max(lo,v));
     const xlo=x2-A.r/s, xhi=x1-A.l/s, ylo=y2-A.b/s, yhi=y1-A.t/s;
     const x0=clamp(xlo,xhi, vw<=1440 ? clamp(0,1440-vw,(xlo+xhi)/2) : (1440-vw)/2);
     const y0=clamp(ylo,yhi, vh<=720 ? clamp(0,720-vh,(ylo+yhi)/2) : (720-vh)/2);
     map.setAttribute('viewBox', `${x0.toFixed(1)} ${y0.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
   }
-  fit(); addEventListener('resize',fit); if(document.fonts) document.fonts.ready.then(fit);
-  Promise.all(slugs.map(get)).then(()=>{
+
+  // ---- tide today at Camp Ellis (NOAA predictions; smooth curve between highs and lows)
+  let TIDES=null;
+  async function loadTides(){
+    if(window.TC){ try{ TIDES=await TC.fetchTides(); return; }catch(e){} }
+    try{ const j=await (await fetch('./tides.json?t='+Math.floor(Date.now()/36e5))).json();
+      TIDES=(j.predictions||j).map(e=>({t:new Date(String(e.t).replace(' ','T')), v:+e.v, type:e.type})); }catch(e){}
+  }
+  function at(t){ if(window.TC) return TC.tideAt(TIDES,t);
+    for(let i=0;i<TIDES.length-1;i++){ const a=TIDES[i],b=TIDES[i+1]; if(a.t<=t&&t<b.t){ const f=(t-a.t)/(b.t-a.t); return {v:a.v+(b.v-a.v)*(1-Math.cos(Math.PI*f))/2, rising:b.type==='H'}; } } return null; }
+  function drawTide(){
+    const svg=$('tide'); if(!svg) return;
+    if(!TIDES||!TIDES.length){ $('t-next').textContent='Tide predictions are not available right now.'; svg.innerHTML=''; return; }
+    const W=Math.max(200,svg.clientWidth), H=78, now=new Date(), t0=new Date(now); t0.setHours(0,0,0,0); const t1=new Date(+t0+864e5);
+    const k=si?1/3.28084:1, u=si?' m':' ft', pts=[];
+    for(let t=+t0;t<=+t1;t+=15*60e3){ const v=at(new Date(t)); if(v) pts.push([t,v.v*k]); }
+    if(pts.length<2){ $('t-next').textContent='Tide predictions are not available right now.'; return; }
+    const lo=Math.min(...pts.map(p=>p[1])), hi=Math.max(...pts.map(p=>p[1])), pad=(hi-lo)*.18+.1;
+    const X=t=>(t-t0)/(t1-t0)*W, Y=v=>H-14-(v-lo+pad)/(hi-lo+2*pad)*(H-34);
+    const line=pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
+    let g=`<path d="${line} L${W} ${H-14} L0 ${H-14}Z" fill="#86CFE3" opacity=".55"/><path d="${line}" fill="none" stroke="#1F6FB2" stroke-width="2.2"/>`;
+    for(const h of [6,12,18]){ const x=X(+t0+h*36e5); g+=`<line x1="${x}" x2="${x}" y1="0" y2="${H-14}" stroke="#1B2A33" stroke-opacity=".12"/><text x="${x}" y="${H-2}" font-size="10.5" fill="#525D63" text-anchor="middle" font-family="Figtree,sans-serif">${h===12?'noon':(h%12)+(h<12?' am':' pm')}</text>`; }
+    for(const e of TIDES.filter(e=>e.t>=t0&&e.t<=t1)){ const x=X(+e.t), y=Y(e.v*k);
+      g+=`<circle cx="${x}" cy="${y}" r="3" fill="#1F6FB2"/><text x="${Math.min(W-34,Math.max(30,x))}" y="${y-7}" font-size="10.5" font-weight="700" fill="#1B2A33" text-anchor="middle" font-family="Figtree,sans-serif">${e.type==='H'?'high':'low'} ${tm(e.t).replace(':00','')}</text>`; }
+    const c=at(now);
+    if(c){ const x=X(+now), y=Y(c.v*k); g+=`<line x1="${x}" x2="${x}" y1="0" y2="${H-14}" stroke="#FF6B57" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${x}" cy="${y}" r="5.5" fill="#FF6B57" stroke="#fff" stroke-width="2"/>`;
+      $('t-now').textContent=(c.v*k).toFixed(1)+u+(c.rising?' · rising':' · falling'); }
+    svg.setAttribute('viewBox',`0 0 ${W} ${H}`); svg.innerHTML=g;
+    const nx=TIDES.filter(e=>e.t>now).slice(0,2);
+    $('t-next').innerHTML=nx.map(e=>`Next ${e.type==='H'?'high':'low'} <b>${tm(e.t)}</b> (${(e.v*k).toFixed(1)}${u})`).join(' · ')+'. NOAA predictions; storms can push the water higher.';
+  }
+
+  // ---- headline box: newest readings, refreshed every 10 minutes while the page is open
+  async function refresh(){
+    await Promise.all(slugs.map(get));
     let newest=0;
     const pick=(list,key,h=6)=>{ for(const s of list){ const d=D[s]; if(fresh(d,h)&&d.now&&fin(d.now[key])){ newest=Math.max(newest,Date.parse(d.last_obs)); return [d.now,s]; } } return [null,null]; };
     const [w]=pick(['wood-island','jordan-point','ferry-beach','goose-rocks-beach','camp-ellis'],'water_temp_c');
     const [v]=pick(['camp-ellis','biddeford-pool'],'hs_m');
-    let [wd,ws]=pick(['ram-island','une-363-woods'],'wind_ms'); let est=false;
-    if(!wd){ [wd,ws]=pick(['camp-ellis','biddeford-pool'],'wind_ms'); est=!!wd; }
-    const $=id=>document.getElementById(id);
+    let [wd]=pick(['ram-island','une-363-woods'],'wind_ms'); let est=false;
+    if(!wd){ [wd]=pick(['camp-ellis','biddeford-pool'],'wind_ms'); est=!!wd; }
     let seas='', water='';
     if(w){ const f=w.water_temp_c*9/5+32; $('h-water').textContent= si? w.water_temp_c.toFixed(1)+'°C' : f.toFixed(0)+'°F';
       water = f<45?'Cold water.':f<55?'Chilly water.':f<65?'Cool water.':f<72?'Mild water.':'Warm water.'; }
@@ -200,21 +257,22 @@ HOME_JS = r"""
     if(wd){ $('h-wind').textContent= si? wd.wind_ms.toFixed(1)+' m/s' : (wd.wind_ms*2.23694).toFixed(0)+' mph';
       $('h-wind-l').textContent='Wind'+(fin(wd.wind_dir)?' · '+compass(wd.wind_dir):'')+(est?' · estimated':''); }
     if(seas||water){ $('headline').innerHTML=(seas?'<span>'+seas+'</span>':'')+(water?'<span>'+water+'</span>':''); }
-    if(newest) $('kick').textContent='Saco Bay · Live · '+new Date(newest).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
-    trip();
-  });
+    if(newest) $('kick').textContent='Saco Bay · Live · '+tm(new Date(newest));
+    await loadTides(); drawTide(); fit(); trip();
+  }
   async function trip(){
-    const el=document.getElementById('h-trip'); if(!window.TC){ el.textContent='Trip check'; return; }
-    let alerts=[], alertErr=false, ndbc=null, tides=null;
+    const el=$('h-trip'); if(!window.TC){ el.textContent='Trip check'; return; }
+    let alerts=[], alertErr=false, ndbc=null;
     await Promise.all([TC.fetchAlerts().then(a=>alerts=a).catch(()=>alertErr=true),
-      TC.fetchTides().then(t=>tides=t).catch(()=>{}),
       fetch('./ndbc-44007.json?t='+Math.floor(Date.now()/600000)).then(r=>r.ok?r.json():null).then(j=>ndbc=j).catch(()=>{})]);
-    const {inp}=TC.liveInputs({local:D['camp-ellis'], wind:D['ram-island'], ndbc, alerts, tides});
+    const {inp}=TC.liveInputs({local:D['camp-ellis'], wind:D['ram-island'], ndbc, alerts, tides:TIDES});
     const res=TC.rate(inp); let lvl=Math.max(res.bands[0].lvl, res.bands[1].lvl);
     if(alertErr && lvl<1) lvl=1;
     el.className='trip l'+lvl; el.textContent=['All clear',"Captain's call",'Stay ashore'][lvl];
     el.title = alertErr ? 'NOAA alerts could not be checked' : res.bands[0].why.join('; ');
   }
+  fit(); addEventListener('resize',()=>{ fit(); drawTide(); }); if(document.fonts) document.fonts.ready.then(fit);
+  refresh(); setInterval(refresh, 10*60e3); setInterval(drawTide, 60e3);
 })();
 """
 

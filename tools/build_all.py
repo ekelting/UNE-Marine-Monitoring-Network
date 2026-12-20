@@ -40,6 +40,21 @@ def fetch_ndbc(path, station='44007'):
         print(f'::warning::NOAA buoy {station} unavailable ({e}); the trip check falls back to the local buoy')
 
 
+def fetch_tides(path, station='8418606'):
+    """NOAA high/low tide predictions for Camp Ellis, for the home page's tide plot (the page asks NOAA itself first)."""
+    import urllib.request
+    from datetime import datetime, timedelta
+    try:
+        d = (datetime.now() - timedelta(days=1)).strftime('%Y%m%d')
+        url = ('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=UNE_buoy'
+               f'&begin_date={d}&range=96&datum=MLLW&station={station}&time_zone=lst_ldt&units=english&interval=hilo&format=json')
+        j = json.loads(urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'UNE-Marine-Monitoring-Network/1.0'}), timeout=30).read())
+        if j.get('predictions'):
+            json.dump(j, open(path, 'w'))
+    except Exception as e:
+        print(f'::warning::NOAA tide predictions unavailable ({e}); the home page asks NOAA from the browser instead')
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=os.path.join(ROOT, 'site'))
@@ -88,6 +103,7 @@ def main():
     os.makedirs(os.path.join(a.out, 'trip-check'), exist_ok=True)
     shutil.copy(os.path.join(ROOT, 'web', 'trip-check', 'index.html'), os.path.join(a.out, 'trip-check', 'index.html'))
     fetch_ndbc(os.path.join(a.out, 'ndbc-44007.json'))
+    fetch_tides(os.path.join(a.out, 'tides.json'))
     shutil.copy(os.path.join(ROOT, 'buoys.json'), os.path.join(a.out, 'buoys.json'))
     open(os.path.join(a.out, '.nojekyll'), 'w').close()
     print(f'\n✅ built {len(buoys) - len(failed)} of {len(buoys)} buoy pages' + (f' — failed: {", ".join(failed)}' if failed else ''))
