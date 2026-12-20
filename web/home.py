@@ -66,6 +66,8 @@ def build(out):
     instr = ''
     for k, nm in INSTR:
         svg = open(os.path.join(HERE, 'img', f'instr-{k}.svg'), encoding='utf-8').read().replace(' xmlns="http://www.w3.org/2000/svg"', '', 1)
+        if k == 'marsh':   # this card stands for both the salt marsh and the Great Pond stations
+            svg = svg.replace('>air temp · humidity · pressure<', '>oxygen · salinity · weather<')
         svg = svg.replace('width="220" height="314"', 'width="100%"', 1)
         instr += f'<figure><div class="ic">{svg}</div></figure>'
     page = f"""<!doctype html>

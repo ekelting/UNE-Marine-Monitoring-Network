@@ -274,22 +274,33 @@ def build_sensor_figs(SS):
         units = ser[0]['units']
         tr = []
         unit_lbl = esc('cm/s' if g == 'cur_speed' else units)
+        SCOL = ['#163E70', '#0096D6', '#F26649', '#2E9B80', '#675894']
+        depths = bc.CFG.get('sensor_depths', {})          # optional: {"1": "2 m", ...} in site.json
+        is_t = g == 'temp' and 'c' in units.lower()
+        u_show = 'DEGU' if is_t else unit_lbl
+        rank = {}
+        if g == 'temp' and len(ser) > 1 and not depths:   # summer layering tells us the order on the line: warmest = shallowest
+            summ = {s['col']: H[s['col']][H.index.month.isin([6, 7, 8])].mean() for s in ser}
+            if all(v == v for v in summ.values()):
+                tags = ['shallowest', 'middle', 'deepest'] if len(ser) == 3 else ['shallower', 'deeper'] if len(ser) == 2 else []
+                for j, c in enumerate(sorted(summ, key=summ.get, reverse=True)):
+                    if j < len(tags):
+                        rank[c] = tags[j]
         for i, s in enumerate(ser):
             yy = H[s['col']] * (100 if g == 'cur_speed' else 1)
-            if g == 'cur_dir':
-                continue
             dly = yy.resample('1D').mean()
-            nm = s['pos_txt'] + ('' if g != 'other' else f" · {s['name']}")
-            tr.append(dict(type='scatter', mode='lines', name=nm + ' (daily avg)', legendgroup=nm,
+            inst = sn.instrument(s['dtype'])
+            nm = inst[:1].upper() + inst[1:]
+            if str(s['pos']) in depths:
+                nm += f" ({depths[str(s['pos'])]} down)"
+            elif s['col'] in rank:
+                nm += f" ({rank[s['col']]})"
+            if g == 'other':
+                nm += f" · {s['name']}"
+            tr.append(dict(type='scatter', mode='lines', name=nm, legendgroup=nm, meta='temp' if is_t else None,
                            x=[d.strftime('%Y-%m-%d 12:00') for d in dly.index], y=_clean(dly.tolist()),
-                           line=dict(color=CAT[i % len(CAT)], width=2.2), connectgaps=False,
-                           hovertemplate='%{x|%b %d %Y}<br>daily average <b>%{y:.2f} ' + unit_lbl + '</b><extra>'
-                           + esc(s['pos_txt']) + '</extra>'))
-            tr.append(dict(type='scatter', mode='lines', name=nm + ' (hourly)', legendgroup=nm, visible='legendonly',
-                           x=x, y=_clean(yy.tolist()), line=dict(color=CAT[i % len(CAT)], width=1), opacity=0.6,
-                           connectgaps=False,
-                           hovertemplate='%{x|%b %d %Y, %H:%M}<br><b>%{y:.2f} ' + unit_lbl + '</b><extra>'
-                           + esc(s['pos_txt']) + '</extra>'))
+                           line=dict(color=SCOL[i % len(SCOL)], width=2), connectgaps=False,
+                           hovertemplate='%{x|%b %d %Y}<br>daily average <b>%{y:.1f} ' + u_show + '</b><extra>' + esc(nm) + '</extra>'))
         shapes = []
         ul = units.lower()
         if g == 'do_conc' and ('mg' in ul or 'mol' in ul):
@@ -300,28 +311,29 @@ def build_sensor_figs(SS):
                 tr.append(dict(type='scatter', mode='lines', x=[None], y=[None], name=lab,
                                line=dict(color=col, width=1.5, dash='dash'), hoverinfo='skip'))
         fid = f'sens_{g}'
-        figs[fid] = _fig(tr, dict(shapes=shapes, yaxis=dict(title=f"{name} ({'cm/s' if g == 'cur_speed' else units})"),
+        figs[fid] = _fig(tr, dict(shapes=shapes, yaxis=dict(title=f"{name} ({'DEGU' if is_t else ('cm/s' if g == 'cur_speed' else units)})"),
                                   xaxis=dict(type='date'), margin=dict(l=60, r=20, t=80, b=40),
                                   legend=dict(orientation='h', y=1.02, yanchor='bottom', x=1, xanchor='right'),
                                   height=380, showlegend=True))
-        LEDE = {'temp': 'Each line is a different depth on the mooring line. When the lines come together, the water has mixed from top to bottom.',
+        LEDE = {'temp': ('Instruments clipped at different depths on the mooring line each record the water temperature. '
+                         'When their lines pull apart, the water is layered (warm on top, cool below); when they come together, it has mixed from top to bottom.'),
                 'do_conc': 'Oxygen that fish, crabs, and clams breathe. Dashed lines: 5 mg/L (stressful for many species) and 2 mg/L (hypoxia).',
                 'do_sat': '100% means the water holds as much oxygen as it naturally can at its temperature and saltiness.',
                 'cur_speed': 'How fast the water moves past the sensors.'}
         title = {'temp': 'Temperature at depth', 'do_conc': 'Dissolved oxygen', 'do_sat': 'Oxygen saturation',
                  'cur_speed': 'Current speed'}.get(g, name[:1].upper() + name[1:])
         gparts.setdefault(g, []).append(theme.panel(esc(title), LEDE.get(g, 'Daily averages from the Smart Mooring sensors.'),
-            f'<div id="{fid}" class="chart"></div><p class="t-sub" style="margin:6px 0 0">Daily averages. Click “hourly” in the legend for full detail.</p>'))
+            f'<div id="{fid}" class="chart"></div><p class="t-sub" style="margin:6px 0 0">Daily averages. Hover for exact values.</p>'))
         parts.append(gparts[g][-1])
         s0 = ser[0]
         if g == 'temp':
-            tiles.append(('🌡️', f'Water temp ({s0["pos_txt"]})', f'{s0["latest"]:.1f} °C', f'{s0["latest"] * 9 / 5 + 32:.0f} °F'))
+            tiles.append(('🌡️', f'Water temp ({sn.instrument(s0["dtype"])})', f'{s0["latest"]:.1f} °C', f'{s0["latest"] * 9 / 5 + 32:.0f} °F'))
         elif g == 'do_conc':
             mg = f'≈ {s0["latest"] * sn.UMOL_TO_MGL:.1f} mg/L · ' if 'mol' in units.lower() else ''
             tiles.append(('🫧', 'Dissolved oxygen', f'{s0["latest"]:.0f} {units}' if mg else f'{s0["latest"]:.1f} {units}',
-                          mg + s0['pos_txt']))
+                          mg + sn.instrument(s0['dtype'])))
         elif g == 'do_sat':
-            tiles.append(('🫧', 'Oxygen saturation', f'{s0["latest"]:.0f}%', s0['pos_txt']))
+            tiles.append(('🫧', 'Oxygen saturation', f'{s0["latest"]:.0f}%', sn.instrument(s0['dtype'])))
         elif g == 'cur_speed':
             tiles.append(('🌀', 'Current speed', f'{s0["latest"] * 100:.0f} cm/s', f'{s0["latest"] * 1.944:.1f} knots'))
     # current rose
@@ -690,7 +702,7 @@ a.chip.dl{background:rgba(255,255,255,.14);color:#fff;text-decoration:none;borde
 .insight p{margin:0;color:var(--ink2);font-size:14px}
 .chart{width:100%;min-height:260px}
 .two{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
-.banner{background:var(--warn);border-left:4px solid var(--warnline);border-radius:10px;padding:10px 14px;margin-top:16px;color:var(--ink)}
+.banner{background:#FDE9D2;border-left:4px solid #F79026;border-radius:10px;padding:10px 14px;margin-top:16px;color:var(--ink)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{color:var(--ink2);font-weight:600;font-size:13px}
@@ -806,7 +818,7 @@ let unit = 'ft';
 try { unit = localStorage.getItem('buoy-unit') || 'ft'; } catch (e) {}
 const ORIG = JSON.parse(JSON.stringify(FIGS));
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
-function sub(s,u){return typeof s==='string'? s.replaceAll('UNIT',u):s;}
+function sub(s,u){return typeof s==='string'? s.replaceAll('DEGU',u==='ft'?'°F':'°C').replaceAll('UNIT',u):s;}
 function scaleArr(a,k){return Array.isArray(a)? a.map(x=>Array.isArray(x)? scaleArr(x,k): (x==null? null: x*k)) : a;}
 function themed(layout){
   const ink=css('--ink2'), grid=css('--grid');
@@ -888,9 +900,10 @@ function render(){
     const el=document.getElementById(id); if(!el) continue;
     const f=JSON.parse(JSON.stringify(ORIG[id]));
     for (const t of f.data){
+      if (t.meta==='temp' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*1.8+32);
       if (t.meta==='len'){ if(t.y && t.type!=='heatmap') t.y=scaleArr(t.y,k); if(t.type==='heatmap'){t.z=scaleArr(t.z,k); t.zmax=t.zmax*k;}
         if(t.type==='box') for (const q of ['q1','median','q3','lowerfence','upperfence','mean']) if(t[q]) t[q]=scaleArr(t[q],k); }
-      t.hovertemplate=sub(t.hovertemplate,unit);
+      t.hovertemplate=sub(t.hovertemplate,unit); if (t.name) t.name=sub(t.name,unit);
       if (t.colorbar&&t.colorbar.title) t.colorbar.title.text=sub(t.colorbar.title.text,unit);
     }
     const L=themed(JSON.parse(sub(JSON.stringify(f.layout),unit)));

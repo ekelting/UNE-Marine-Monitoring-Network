@@ -568,7 +568,7 @@ a.chip.dl{background:rgba(255,255,255,.14);color:#fff;text-decoration:none;borde
 .insight p{margin:0;color:var(--ink2);font-size:14px}
 .chart{width:100%;min-height:260px}
 .two{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
-.banner{background:var(--warn);border-left:4px solid var(--warnline);border-radius:10px;padding:10px 14px;margin-top:16px;color:var(--ink)}
+.banner{background:#FDE9D2;border-left:4px solid #F79026;border-radius:10px;padding:10px 14px;margin-top:16px;color:var(--ink)}
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{color:var(--ink2);font-weight:600;font-size:13px}
@@ -753,7 +753,7 @@ function render(){
     for (const t of f.data){
       const fn = unit==='us' ? (t.meta==='temp'? toF : t.meta==='len'? toFt : null) : null;
       if (fn){ if (t.type==='heatmap'){ t.z=conv(t.z,fn); t.zmin=fn(t.zmin); t.zmax=fn(t.zmax);} else t.y=conv(t.y,fn); }
-      t.hovertemplate=sub(t.hovertemplate);
+      t.hovertemplate=sub(t.hovertemplate); t.name=sub(t.name);
       if (t.colorbar&&t.colorbar.title) t.colorbar.title.text=sub(t.colorbar.title.text);
     }
     const L=themed(JSON.parse(sub(JSON.stringify(f.layout))));

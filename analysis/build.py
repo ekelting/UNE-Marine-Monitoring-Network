@@ -41,8 +41,8 @@ def card_html(c, n):
     read = f'<div class="read"><b class="k">👀 How to read the chart</b>{c["read"]}</div>' if c['read'] else ''
     vk, vl = c['v']
     txt = f'''<div class="txt"><div class="hd"><span class="num">{n}</span><div><h3>{c["t"]}</h3><div class="where">{c["w"]}</div></div></div>
-  <div class="chips">{chips}</div><div class="plain"><b class="k">In plain words</b>{c["plain"]}</div>{read}{found}
-  <details class="sound"><summary><span class="verdict {vk}">{vl}</span><span>Is this sound?</span></summary><div class="body">{c["math"]}</div></details></div>'''
+  <div class="chips">{chips}</div><div class="plain"><b class="k">In plain words</b>{c["plain"]}</div>{read}{found}</div>'''
+    sound = f'<details class="sound" style="grid-column:1/-1"><summary><span class="verdict {vk}">{vl}</span><span>Is this sound?</span></summary><div class="body">{c["math"]}</div></details>'
     viz = ''
     if c.get('timeline'):
         viz += '<ol class="timeline">' + ''.join(f'<li><span class="tl-when">{e["when"]}</span><span class="tl-what">{e["what"]}</span></li>' for e in c['timeline']) + '</ol>'
@@ -70,7 +70,7 @@ def card_html(c, n):
         viz += f'<p class="cap">{c["cap"]}</p>'
     if c.get('src'):
         viz += f'<p class="src">Data: {c["src"]}</p>'
-    return f'<article class="opt" id="a{n}">{txt}<div class="viz">{viz}</div></article>'
+    return f'<article class="opt" id="a{n}">{txt}<div class="viz">{viz}</div>{sound}</article>'
 
 
 GLOSSARY = [('PSU', 'Practical salinity units: about grams of salt per kilogram of water. The ocean here is about 32; river water is 0.'),

@@ -242,7 +242,7 @@ footer.site a{color:var(--ink2)}
 .latest{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chip{background:var(--chip);border-radius:999px;padding:3px 10px;font-size:13px;color:var(--ink2)}
-.banner{background:var(--warn);border-left:4px solid var(--warnline);border-radius:10px;padding:10px 14px;margin-top:16px;color:var(--ink)}
+.banner{background:#FDE9D2;border-left:4px solid #F79026;border-radius:10px;padding:10px 14px;margin-top:16px;color:var(--ink)}
 /* units control */
 .seggrp{display:inline-flex;align-items:center;gap:8px}
 .seglbl{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
@@ -304,8 +304,8 @@ tr.hidden{display:none}
 .tidechart{min-height:250px}.tide-next{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--ink2)}.tide-next b{color:var(--ink)}
 /* about */
 .about{padding-top:44px;padding-bottom:52px}
-.aboutgrid{display:grid;grid-template-columns:230px minmax(0,1fr);gap:40px;align-items:start}
-@media (max-width:900px){.aboutgrid{grid-template-columns:1fr}.aboutgrid .drawcard{max-width:320px}}
+.aboutgrid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:48px;align-items:center}
+@media (max-width:900px){.aboutgrid{grid-template-columns:1fr}.aboutgrid .drawcard{max-width:360px}}
 .drawcard{border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.12);background:#fff}
 .drawcard img,.drawcard svg{display:block;width:100%;height:auto}
 .about h2{margin:0 0 12px;font-weight:800;font-size:clamp(24px,2.1vw,32px);line-height:1}
@@ -554,8 +554,11 @@ def glossary(keys, here=None):
     return ''.join(out)
 
 
-def about(kind, how_html, gloss_html, data_html, title='About this buoy'):
-    k = 'marsh' if kind == 'pond' else kind
+DRAWING_FOR = {'great-pond': 'pond', 'fathom-buoy': 'fathom'}   # stations whose card lists different measurements
+
+
+def about(kind, how_html, gloss_html, data_html, title='About this buoy', slug=''):
+    k = DRAWING_FOR.get(slug) or ('marsh' if kind == 'pond' else kind)
     return (f'<section class="about dots pad" id="about-this"><div class="inner aboutgrid">'
             f'<div class="drawcard"><img src="../img/instr-{k}.svg" alt="Labelled drawing of a {NAMES[kind].lower()}" width="320" height="457"></div>'
             f'<div><h2>{title}</h2>' + tabs('about', [('how-it-works', 'How it works', how_html),

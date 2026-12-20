@@ -374,8 +374,8 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         theme.recent_range(figs['timeline'])
     tabs = [('overview', 'overview', f'<div class="panels">{ov}</div>'),
             ('recent', 'recent', '<div class="panels">' + theme.panel('Every reading',
-                'Up to the last 30 days, every reading. Use the buttons to zoom to the last day or week. Gusts and sunlight show each day\'s peak, '
-                'and rain shows daily totals.', '<div id="timeline" class="chart"></div>', wide=True) + '</div>')]
+'Up to the last 30 days, every reading. Use the buttons to zoom to the last day or week.'
+                + (' Rain bars are hourly totals.' if 'rain_mm' in df and df['rain_mm'].notna().any() else ''), '<div id="timeline" class="chart"></div>', wide=True) + '</div>')]
     pat = ''
     if has('windcal'):
         pat += theme.panel('Wind, day by day', 'One arrow per day, newest month at the top. Each arrow points the way the wind blew, and the bigger the arrow, the windier the day: '
@@ -402,7 +402,8 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
     full = ''
     if has('days'):
-        full += theme.panel('Day by day', "Every day since the station started: each day's range (shaded) and average (line); bars are daily totals.",
+        full += theme.panel('Day by day', "Every day since the station started: each day's range (shaded) and average (line)"
+                            + ("; bars are daily totals." if any(v.get('agg') == 'sum' and v.get('daily') for v in bc.VARS if v['key'] in df and df[v['key']].notna().any()) else "."),
                             '<div id="days" class="chart"></div>', wide=True)
     mmeas = []
     for v in mvars:
@@ -438,8 +439,8 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     HOW = {'wx': '<p>A weather station on a mast: a wind vane and cup anemometer on top, a rain gauge, a shielded sensor for air temperature and humidity, '
                  'and a light sensor for sunlight. A solar-powered logger records every 5 minutes and sends the readings over the cell network.</p>',
            'marsh': '<p>A post driven into the marsh holds a pipe with a pressure sensor inside. The weight of the water above it tells us how deep the water is, '
-                    'so we can watch the tide flood and drain the marsh. A solar-powered logger records every 5 minutes and sends the readings over the cell network.</p>',
-           'pond': '<p>Sensors in a pipe at the edge of Great Pond measure the water level and how much oxygen the water holds. A solar-powered logger records '
+                    'so we can watch the tide flood and drain the marsh. Other sensors record the water and air temperature, humidity, and air pressure. A solar-powered logger records every 5 minutes and sends the readings over the cell network.</p>',
+           'pond': '<p>Sensors in a pipe at the edge of Great Pond measure the water level, temperature, saltiness, and how much oxygen the water holds. A solar-powered logger records '
                    'every 5 minutes and sends the readings over the cell network.</p>',
            'wq': '<p>The Fathom buoy carries water sensors and an acoustic receiver that logs tagged fish swimming past.</p>'}[tkind]
     howto = ('<li>This page updates itself <b>every hour</b> from the UNE monitoring data service. All times are US Eastern.</li>'
@@ -448,7 +449,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
              + ''.join(f'<li>{esc(n)}</li>' for n in bc.CFG.get('notes', [])))
     data_html = (f'<ul>{howto}</ul>' + theme.CREDITS
                  + f'<p class="gen">Page built {now:%b %d, %Y %I:%M %p %Z} from <a href="{bc.REPO_URL}">{bc.GITHUB_USER}/{bc.GITHUB_REPO}</a>.</p>')
-    ABOUT = theme.about(tkind, HOW, theme.glossary(exp_keys, here), data_html, title='About this station')
+    ABOUT = theme.about(tkind, HOW, theme.glossary(exp_keys, here), data_html, title='About this station', slug=slug)
     BODY = theme.strip_emoji(theme.header('../') + f'<main id="main" style="{theme.kind_style(tkind)}">' + HERO + DATA + ABOUT + theme.nearby(slug, '../') + '</main>' + theme.footer())
     page = TEMPLATE.replace('%%BODY%%', BODY)
 
@@ -544,7 +545,7 @@ a.chip.dl{background:rgba(255,255,255,.14);color:#fff;text-decoration:none;borde
 .insight h4{margin:0 0 4px;font-size:15px}.insight p{margin:0;color:var(--ink2);font-size:14px}
 .chart{width:100%;min-height:260px}
 .two{grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr))}
-.banner{background:var(--warn);border-left:4px solid var(--warnline);border-radius:10px;padding:10px 14px;margin-top:16px;color:var(--ink)}
+.banner{background:#FDE9D2;border-left:4px solid #F79026;border-radius:10px;padding:10px 14px;margin-top:16px;color:var(--ink)}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 th,td{text-align:left;padding:6px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{color:var(--ink2);font-weight:600;font-size:13px;white-space:normal;vertical-align:bottom;line-height:1.25}

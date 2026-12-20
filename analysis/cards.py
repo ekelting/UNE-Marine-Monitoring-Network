@@ -293,7 +293,7 @@ def build(R):
         away = 'north, away from Camp Ellis and the Saco River jetty, toward Old Orchard and Pine Point' if nd == 'north' else 'south, toward the Saco River jetty'
         add(g='phys', t='Littoral drift: which way does the sand go, and why?', w='Camp Ellis wave buoy · wave direction vs the beach', c=[OC, GE, ME],
             plain='When waves hit a beach at an angle, they push sand along the shore like a conveyor belt. Which way the belt runs depends on which side of "straight on" the waves come from. The compass shows where Camp Ellis\'s wave energy comes from, with the beach drawn in.',
-            read='The thick yellow line is the beach. The dotted arrow points the way a wave would come if it hit the beach straight on. Dark petals show where the wave energy comes from. Petals in the blue half push sand north; petals in the orange half push it south.',
+            read='The thick orange line is the beach. The dotted arrow points the way a wave would come if it hit the beach straight on. Dark petals show where the wave energy comes from. Petals in the blue half push sand north; petals in the orange half push it south.',
             found=[f'Most wave energy arrives from the <b>{DIRS[d["top_dirs"][0]]}</b> and <b>{DIRS[d["top_dirs"][1]]}</b>. The beach just north of the Camp Ellis jetty faces east-northeast, so these waves arrive from slightly south of straight on.' if nd == 'north'
                    else f'Most wave energy arrives from the <b>{DIRS[d["top_dirs"][0]]}</b> and <b>{DIRS[d["top_dirs"][1]]}</b>.',
                    f'Of the energy that reaches the beach at an angle, <b>{d["with_share"]:.0f}%</b> pushes sand <b>{away}</b>.',
