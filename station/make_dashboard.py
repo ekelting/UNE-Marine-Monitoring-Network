@@ -368,7 +368,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                  '<button class="seg" data-map="chart" aria-pressed="false">Nautical chart</button></div>'
                  f'<div id="map" style="height:380px;border-radius:12px;overflow:hidden"></div>{mapjs.LEGEND}<div style="margin-top:10px">{where}</div>')
     ov = (theme.panel('What the data says', 'Written automatically from the numbers; it changes as new data arrives.', theme.insight_list(cards, 5))
-          + theme.panel('Where is the station?', f'{esc(bc.SITE_SHORT)} is the ring. Dots are the other instruments, in their colours.', where_map))
+          + theme.panel('Where is the station?', f'{esc(theme.ring_name(bc.SITE_SHORT))} is the ring. Dots are the other instruments, in their colours.', where_map))
     # tabs sorted by the question a visitor asks
     if 'timeline' in figs:
         theme.recent_range(figs['timeline'])

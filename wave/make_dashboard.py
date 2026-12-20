@@ -531,7 +531,7 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
                       f'<div class="grid tiles season">{season_tiles}</div>'
                       f'<h3 style="font-size:18px;margin:18px 0 8px">What the data says</h3>' + theme.insight_list(cards)
                       + '<p class="t-sub" style="margin:8px 0 0">Written automatically from the numbers; it changes as new data arrives.</p>')
-          + theme.panel('Where is the buoy?', f'{esc(bc.SITE_SHORT)} is the ring; the blue line is where it drifted around its anchor over the last week. Dots are the other instruments, in their colours.', where_map))
+          + theme.panel('Where is the buoy?', f'{esc(theme.ring_name(bc.SITE_SHORT))} is the ring; the blue line is where it drifted around its anchor over the last week. Dots are the other instruments, in their colours.', where_map))
     # tabs sorted by the question a visitor asks
     if 'pressure' in figs:
         theme.recent_range(figs['pressure'])

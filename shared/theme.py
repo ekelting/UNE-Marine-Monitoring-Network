@@ -588,6 +588,15 @@ KICKER = {'great-pond': 'Great Pond Station', 'biddeford-pool-marsh': 'Salt Mars
           'fathom-buoy': 'Fathom buoy · Water sensors + fish-tag receiver'}
 
 
+RING_NAME = {'great-pond': 'The Great Pond station', 'biddeford-pool-marsh': 'The salt marsh station', 'fathom-buoy': 'The Fathom buoy'}
+
+
+def ring_name(name):
+    """How the map caption names this instrument ('… is the ring')."""
+    by_name = {'Great Pond': 'great-pond', 'Biddeford Pool Marsh': 'biddeford-pool-marsh', 'Fathom Buoy': 'fathom-buoy'}
+    return RING_NAME.get(by_name.get(name, ''), name)
+
+
 def hero(slug, kind, name, sub_label, intro, pills, tiles_html, n_tiles, extra='', base='../'):
     # every instrument at a shared place carries the place's name; the kicker says which instrument it is
     name = PLACE_NAME.get(SIB_OF.get(slug), name)
