@@ -297,7 +297,7 @@ tr.hidden{display:none}
 .seg[aria-pressed="true"]{background:var(--ink);color:#fff}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .kv:last-child{border-bottom:0}.kv span{color:var(--ink2)}.kv b{text-align:right}
-.rcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.rcard{background:var(--paper,#F6F5F0);border-radius:12px;padding:12px 14px}.rk{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--lab,#00669A)}.rv{font-size:26px;font-weight:800;margin:4px 0 0;line-height:1.15}.rd{font-size:13px;color:var(--ink2);margin-bottom:6px}.rr{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}.rr span{color:var(--ink2)}.rmore{margin-top:12px}.rmore summary{cursor:pointer;display:inline-block;background:var(--tint,#EAE9E4);border-radius:999px;padding:6px 13px;font-weight:700;font-size:13px;margin-bottom:10px}.mpills-b{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.mpills-b button{font:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:6px 13px;background:#EAE9E4;color:var(--ink);cursor:pointer}.mpills-b button[aria-pressed="true"]{background:var(--ink);color:#fff}.mblock{display:none}.mblock.on{display:block}.mrow{display:grid;grid-template-columns:86px 104px minmax(0,1fr) minmax(170px,auto);gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.mm{font-weight:700}.md{color:var(--ink2);font-size:13px;white-space:nowrap}.mt{text-align:right}.mt small{color:var(--ink2);font-size:12.5px}.mbar{position:relative;height:14px}.mbar i{position:absolute;top:4px;height:6px;border-radius:3px;background:var(--acc,#F26649);opacity:.35}.mbar i.tot{opacity:.8}.mbar b{position:absolute;top:0;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--acc,#F26649);box-shadow:0 0 0 2px #fff}.mnote{font-size:12.5px;color:var(--ink2);margin:8px 0 0}@media (max-width:640px){.mrow{grid-template-columns:70px minmax(0,1fr);gap:4px 10px}.md{display:none}.mt{grid-column:1/-1;text-align:left}}
+.rcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.rcard{background:var(--paper,#F6F5F0);border-radius:12px;padding:12px 14px}.rk{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--lab,#00669A)}.rv{font-size:26px;font-weight:800;margin:4px 0 0;line-height:1.15}.rd{font-size:13px;color:var(--ink2);margin-bottom:6px}.rr{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}.rr span{color:var(--ink2)}.rmore{margin-top:12px}.rmore summary{cursor:pointer;display:inline-block;background:var(--tint,#EAE9E4);border-radius:999px;padding:6px 13px;font-weight:700;font-size:13px;margin-bottom:10px}.mpills-b{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.mpills-b button{font:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:6px 13px;background:#EAE9E4;color:var(--ink);cursor:pointer}.mpills-b button[aria-pressed="true"]{background:var(--ink);color:#fff}.mblock{display:none}.mblock.on{display:block}.mrow{display:grid;grid-template-columns:86px 104px minmax(0,1fr) minmax(170px,auto);gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.mm{font-weight:700}.md{color:var(--ink2);font-size:13px;white-space:nowrap}.mt{text-align:right}.mt small{color:var(--ink2);font-size:12.5px}.mbar{position:relative;height:14px}.mbar i{position:absolute;top:4px;height:6px;border-radius:3px;background:var(--acc,#F26649);opacity:.35}.mbar i.tot{opacity:.8}.mbar b{position:absolute;top:0;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--acc,#F26649);box-shadow:0 0 0 2px #fff}.mnote{font-size:12.5px;color:var(--ink2);margin:8px 0 0}.mbar.mg{height:16px}.mbar i.g{top:2px;height:12px;opacity:1;border-radius:0}.mbar.mg b{top:1px;width:14px;height:14px;background:#fff;box-shadow:0 0 0 2.5px var(--ink)}.mscale{border-bottom:0;padding-bottom:2px}.mstrip{position:relative;display:block;height:28px}.mstrip>span{position:absolute;left:0;right:0;top:0;height:8px;border-radius:4px}.mstrip em{position:absolute;top:11px;font-style:normal;font-size:12px;color:var(--ink2);white-space:nowrap}.mstrip em:last-child{right:0}@media (max-width:640px){.mrow{grid-template-columns:70px minmax(0,1fr);gap:4px 10px}.md{display:none}.mt{grid-column:1/-1;text-align:left}}
 .kv.kvm{flex-direction:column;gap:8px;align-items:stretch}.mpills{display:flex;flex-wrap:wrap;gap:6px}.kv span.mpill{background:#EAE9E4;color:var(--ink);font-weight:600;font-size:13px;line-height:1;padding:6px 11px;border-radius:999px;white-space:nowrap}
 .mapcard{display:flex;flex-direction:column}
 .t-sub{color:var(--muted);font-size:13px}
@@ -832,7 +832,9 @@ def storm_cards(title, lede, storms, show=10):
 
 def month_picker(group, measures):
     """Month by month: pick a measurement, then one row per month with a low-to-high bar (dot = average).
-    measures = [dict(name, unit_note, rows=[dict(month, days, lo, mean, hi, text_html)], total=bool)] ; rows newest first."""
+    measures = [dict(name, note, rows=[dict(month, days, lo, mean, hi, text_html)], total=bool,
+                     ramp=[colours] (optional), lo_txt/hi_txt=fmt function (optional))] ; rows newest first.
+    With a ramp, each bar shows its slice of one colour scale shared by every month (and a scale strip sits on top)."""
     measures = [m for m in measures if m['rows']]
     if not measures:
         return ''
@@ -844,6 +846,8 @@ def month_picker(group, measures):
         lo, hi = (min(vals), max(vals)) if vals else (0, 1)
         span = (hi - lo) or 1
         pos = lambda x: max(0.0, min(100.0, (x - lo) / span * 100))
+        ramp = m.get('ramp')
+        grad = f'linear-gradient(90deg,{",".join(ramp)})' if ramp else ''
         rows = ''
         for r in m['rows']:
             bar = ''
@@ -852,13 +856,21 @@ def month_picker(group, measures):
                     bar = f'<i class="tot" style="left:0;width:{pos(r["hi"]):.1f}%"></i>'
             else:
                 if r['lo'] is not None and r['lo'] == r['lo'] and r['hi'] == r['hi']:
-                    bar = f'<i style="left:{pos(r["lo"]):.1f}%;width:{max(pos(r["hi"]) - pos(r["lo"]), 0.8):.1f}%"></i>'
+                    a, b = pos(r['lo']), max(pos(r['hi']), pos(r['lo']) + 0.8)
+                    if ramp:   # the whole scale is painted across the track; the bar shows only its own slice of it
+                        bar = f'<i class="g" style="left:0;width:100%;background:{grad};clip-path:inset(0 {100 - b:.1f}% 0 {a:.1f}% round 4px)"></i>'
+                    else:
+                        bar = f'<i style="left:{a:.1f}%;width:{b - a:.1f}%"></i>'
                 if r['mean'] is not None and r['mean'] == r['mean']:
                     bar += f'<b style="left:{pos(r["mean"]):.1f}%"></b>'
             rows += (f'<div class="mrow"><span class="mm">{html.escape(r["month"])}</span><span class="md">{html.escape(r["days"])}</span>'
-                     f'<span class="mbar">{bar}</span><span class="mt">{r["text_html"]}</span></div>')
+                     f'<span class="mbar{" mg" if ramp else ""}">{bar}</span><span class="mt">{r["text_html"]}</span></div>')
+        scale = ''
+        if ramp and m.get('fmt'):
+            scale = (f'<div class="mrow mscale"><span class="mm"></span><span class="md">Scale</span>'
+                     f'<span class="mstrip"><span style="background:{grad}"></span><em>{m["fmt"](lo)}</em><em>{m["fmt"](hi)}</em></span><span class="mt"></span></div>')
         note = html.escape(m.get('note', ''))
-        blocks += f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}">{rows}<p class="mnote">{note}</p></div>'
+        blocks += f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}">{scale}{rows}<p class="mnote">{note}</p></div>'
     return f'<div class="mpick" id="mp-{group}"><div class="mpills-b">{pills}</div>{blocks}</div>'
 
 

@@ -239,6 +239,17 @@ def level(v, cuts):
     return cuts[-1][1]
 
 
+GRADIENT_MONTHS = {'jordan-point'}          # trying value-coloured month bars here first
+MONTH_RAMPS = {
+    'temp_c':   ['#163E70', '#0096D6', '#7DB7D2', '#FCE6B6', '#F79026', '#F26649'],   # cold to warm
+    'sal_psu':  ['#E6F3F8', '#7DB7D2', '#0096D6', '#163E70'],                         # fresh to salty
+    'do_mgl':   ['#DDF0F1', '#8ECFD2', '#0097A0', '#00717A'],                         # less to more oxygen (all healthy here; no warning colours)
+    'chl_ugl':  ['#F2F7D6', '#C4D82E', '#2E9B80', '#1F6E5B'],                         # little algae to lots
+    'trp_ppb':  ['#FCE6B6', '#F79026', '#81720F'],                                    # little to lots of organic matter
+    'turb_ntu': ['#E6F3F8', '#C9B37E', '#81720F'],                                    # clear to murky
+}
+
+
 def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
     st = S['stats']
     lt = st['latest']
@@ -458,7 +469,11 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
             rows.append(dict(month=r['label'], days=f'{int(r["days_with_data"])} of {int(r["days_in_month"])} days',
                              lo=None if pd.isna(lo_) else float(lo_), mean=float(m_), hi=None if pd.isna(hi_) else float(hi_),
                              text_html=f'<b>{fm(m_)}</b> avg{rng}'))
-        mmeas.append(dict(name=name, rows=rows, note='Bar = lowest to highest reading that month; dot = monthly average.'))
+        m_ = dict(name=name, rows=rows, note='Bar = lowest to highest reading that month; dot = monthly average.')
+        if slug in GRADIENT_MONTHS:   # trial: bars coloured by value on one scale for the whole record
+            m_.update(ramp=MONTH_RAMPS[key], fmt=fm,
+                      note='Bar = lowest to highest reading that month, coloured on one scale for the whole record; white dot = monthly average.')
+        mmeas.append(m_)
     full = theme.panel('Month by month', 'Pick a measurement to see each month, newest first.', theme.month_picker('mo', mmeas), wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
     dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
