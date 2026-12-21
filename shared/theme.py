@@ -122,10 +122,14 @@ def place_labels(slug):
     return '<span class="sep"> · </span>'.join(f'<span style="color:{LABEL[k]}">{n}</span>' for k, n in items)
 
 
+TINT_STRENGTH = {'wq': (.10, .24)}   # (tiles, data band); coral is strong, so its tints are a little lighter. Others: (.14, .32)
+
+
 def kind_style(kind):
     """The instrument's own colours for tiles, labels and the active tab."""
-    return (f'--tint:{tint(kind)};--lab:{LABEL.get(kind, LABEL["wave"])};--acc:{ACC.get(kind, ACC["wave"])};'
-            f'--bandc:{tint(kind, .32)};--acc-ink:{"#FFFFFF" if kind == "radar" else INK}')
+    tt, bt = TINT_STRENGTH.get(kind, (.14, .32))
+    return (f'--tint:{tint(kind, tt)};--lab:{LABEL.get(kind, LABEL["wave"])};--acc:{ACC.get(kind, ACC["wave"])};'
+            f'--bandc:{tint(kind, bt)};--acc-ink:{"#FFFFFF" if kind == "radar" else INK}')
 
 
 def dl_menu(links_html, inner_id=''):
