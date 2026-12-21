@@ -259,7 +259,7 @@ function renderTiles(){
   const [ve,vw]=vibe(D.pct.sparkle);
   t.push(tile(ve,'Surface roughness <a class="ti" href="#ex-radar_rough" title="What is this?">ⓘ</a>', vw, D.pct.sparkle==null?'still learning what normal is':`rougher than ${D.pct.sparkle}% of scans`));
   if(L.buoy_hs!=null) t.push(tile('🌊','Waves at the buoy', `${H(L.buoy_hs).toFixed(1)} ${Hu()}`, [L.buoy_tp?`every ${L.buoy_tp.toFixed(0)} s`:'', L.buoy_dm!=null?`from the ${compass(L.buoy_dm)}`:''].filter(Boolean).join(' · ')));
-  if(L.buoy_wspd!=null) t.push(tile('🌬️','Wind at the buoy*', `${W(L.buoy_wspd).toFixed(0)} ${Wu()}`, '*estimated by the buoy'));
+  if(L.buoy_wspd!=null) t.push(tile('🌬️','Wind at the buoy*', `${W(L.buoy_wspd).toFixed(0)} ${Wu()}`, '*estimated by the Camp Ellis buoy'));
   t.push(tile('🚤','Moving targets', L.n_tracks==null?'—':String(L.n_tracks), L.max_speed_kn!=null?`fastest ${L.max_speed_kn.toFixed(0)} kn (${(L.max_speed_kn*1.15078).toFixed(0)} mph)`:'in the last scan'));
   if(L.whitewater_m2!=null){ const a=A(L.whitewater_m2), small=L.whitewater_m2<50000;
     t.push(tile('💥','Whitewater <a class="ti" href="#ex-radar_white" title="What is this?">ⓘ</a>', small?'barely any':Afmt(L.whitewater_m2), small?'no more than a calm day':`more breaking water than a calm day`)); }

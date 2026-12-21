@@ -140,6 +140,26 @@ def _lane(mid, y0, y1, y2, y3):   # a soft vertical band: 0 at y0, 1 from y1 to 
 _LANES = _lane('swE', -1, 0, 96, 122) + _lane('swESE', 100, 124, 150, 176) + _lane('swSE', 154, 180, 282, 283)
 _bands = _swell(0, .6, 9, 2.4, 'swE') + _swell(22.5, .6, 10, 2.4, 'swESE') + _swell(45, .6, 11, 2.4, 'swSE')
 _pt = _SM['pts']
+# stations on the sand map: small rings in each instrument's colour, like the markers on the home map
+_STN_COL = {'wave': '#FFC425', 'wq': '#F26649', 'wx': '#0096D6', 'marsh': '#2E9B80', 'radar': '#675894'}
+_STATIONS = [('camp-ellis', 'wave', -70.36053, 43.4727), ('biddeford-pool', 'wave', -70.3492272, 43.4376128),
+             ('wood-island', 'wq', -70.317699, 43.455593), ('jordan-point', 'wq', -70.389691, 43.460893),
+             ('ferry-beach', 'wq', -70.379113, 43.497213), ('fathom-buoy', 'wq', -70.3509, 43.4769),
+             ('ram-island', 'wx', -70.356328, 43.467126), ('ram-island-radar', 'radar', -70.356464, 43.467048),
+             ('une-363-woods', 'wx', -70.411302, 43.457447), ('biddeford-pool-marsh', 'marsh', -70.372845, 43.453479),
+             ('great-pond', 'marsh', -70.348578, 43.44379)]
+def _ring(x, y, col, r=3.6):
+    return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="#FFFFFF" stroke="{col}" stroke-width="2.2"/>'
+def _stn_rings():
+    out = []
+    for slug, kind, lon, lat in _STATIONS:
+        x, y = _sandmap.P(lon, lat)
+        if slug == 'ram-island-radar':
+            x += 5.5                         # the radar shares Ram Island with the weather station: sit it alongside
+        if 0 <= x <= 320 and 0 <= y <= 282:
+            out.append(_ring(x, y, _STN_COL[kind]))
+    return '<g filter="url(#sh)">' + ''.join(out) + '</g>'
+_STN_RINGS = _stn_rings()
 SAND_SVG = f'''<svg viewBox="0 0 320 282" {FRAME} role="img" aria-label="Map of Saco Bay from Biddeford Pool and Camp Ellis north to Old Orchard Beach. Waves arrive from the east, east-southeast, and southeast and push sand north along the beach, away from the Camp Ellis jetties.">
   <rect width="320" height="282" fill="var(--pp-w3)"/>
   <defs>{_LANES}</defs>
@@ -151,7 +171,7 @@ SAND_SVG = f'''<svg viewBox="0 0 320 282" {FRAME} role="img" aria-label="Map of 
   <path d="{_SM['river']}" fill="var(--pp-river)"/>
   <g {SH}>{''.join(f'<path d="{p}" fill="var(--pp-rock)" stroke="var(--pp-rock)" stroke-width="3.2" stroke-linejoin="round"/>' for p in _SM['jetties'])}{''.join(f'<path d="{p}" fill="var(--pp-wood)" stroke="var(--pp-wood2)" stroke-width="1.6"/>' for p in _SM['pier'])}</g>
   <g>{''.join(f'<circle r="2.1" fill="var(--pp-grain)"><animateMotion dur="12s" begin="-{i*1:.2f}s" repeatCount="indefinite" path="{_SM['grains']}"/></circle>' for i in range(12))}</g>
-  {''.join(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.4" fill="var(--pp-buoy)" stroke="var(--pp-ink2)" stroke-width=".8"/>' for x, y in (_SM['buoy'], _pt['wibuoy']))}
+  {_STN_RINGS}
   {arrow(_cx[170] + 18, 170, _cx[120] + 16, 118, w=5, head=11, hw=7)}
   <g stroke="var(--sw-arrow)" stroke-width="1.3" stroke-linecap="round" fill="none">
     <path d="M306 84 L268 84 M273 80.5 L268 84 L273 87.5"/>
@@ -160,8 +180,8 @@ SAND_SVG = f'''<svg viewBox="0 0 320 282" {FRAME} role="img" aria-label="Map of 
   </g>
   <g style="fill:var(--sw-arrow);font:700 8.5px var(--f-body)"><text x="270" y="79">E</text><text x="272" y="108">ESE</text><text x="284" y="146">SE</text></g>
   <text x="262" y="68" text-anchor="middle" style="fill:var(--sw-arrow);font:700 8.5px var(--f-body)">waves from</text>
-  {tab(_cx[140] + 28, 142, 100, 'Sand drifts north', anchor='start', h=16, cls='il-s il-b il-xs')}
-  {tab(124, 174, 126, 'Camp Ellis: loses sand', anchor='start', h=16, cls='il-s il-b il-xs')}<path d="M128 182 L{_pt['campellis'][0]+2:.1f} {_pt['campellis'][1]:.1f}" stroke="var(--pp-card)" stroke-width="1.2" stroke-dasharray="2 3"/>
+  {tab(116, 100, 100, 'Sand drifts north', anchor='start', h=16, cls='il-s il-b il-xs')}
+  {tab(176, 192, 126, 'Camp Ellis: loses sand', anchor='start', h=16, cls='il-s il-b il-xs')}<path d="M180 192 L{_pt['campellis'][0]+2:.1f} {_pt['campellis'][1]:.1f}" stroke="var(--pp-card)" stroke-width="1.2" stroke-dasharray="2 3"/>
   {tab(8, 96, 70, 'Ferry Beach', anchor='start', h=15, cls='il-s il-b il-xs')}
   {tab(8, 22, 104, 'Old Orchard Beach', anchor='start', h=15, cls='il-s il-b il-xs')}<path d="M112 22 L{_pt['oob'][0]:.1f} {_pt['oob'][1]+4:.1f}" stroke="var(--pp-card)" stroke-width="1.2" stroke-dasharray="2 3"/>
   {tab(8, 152, 66, 'Saco River', anchor='start', h=15, cls='il-s il-b il-xs')}
@@ -215,8 +235,8 @@ RIVER_SVG = f'''<div class="sl-wrap"><svg viewBox="0 0 320 250" {FRAME} role="im
   </g>
   <g {SH}><rect x="268" y="62" width="30" height="8" rx="4" transform="rotate(-14 268 66)" fill="var(--pp-rock)"/></g>
   <path d="{' '.join(f'M{x} {y} l2 -6 l2 6' for x, y in [(84,20),(96,26),(110,30),(126,34),(140,38),(116,24),(132,28),(150,32),(166,40),(180,36)])}" fill="var(--pp-g1)"/>
-  <g class="bob" {SH}><circle cx="106" cy="122" r="6" fill="var(--pp-buoy)" stroke="var(--pp-ink2)" stroke-width=".8"/><circle cx="106" cy="122" r="2" fill="var(--pp-accent)"/></g>
-  {tab(54, 172, 72, 'UNE buoy', h=18, cls='il-s il-b')}<path d="M70 163 L102 127" stroke="var(--pp-card)" stroke-width="1.5" stroke-dasharray="2 3"/>
+  <g class="bob" {SH}><circle cx="106" cy="122" r="6" fill="#FFFFFF" stroke="#F26649" stroke-width="3"/></g>
+  {tab(50, 172, 80, 'UNE buoy', h=18, cls='il-s il-b')}<path d="M70 163 L102 127" stroke="var(--pp-card)" stroke-width="1.5" stroke-dasharray="2 3"/>
   {tab(160, 146, 74, 'Jordan Point', h=18, cls='il-s il-b')}<path d="M150 137 L126 108" stroke="var(--pp-card)" stroke-width="1.5" stroke-dasharray="2 3"/>
   {tab(46, 70, 66, 'Saco River', h=18, cls='il-s il-b')}
   {tab(232, 12, 64, 'Camp Ellis', h=18, cls='il-s il-b')}
