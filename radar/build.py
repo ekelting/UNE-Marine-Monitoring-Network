@@ -404,7 +404,7 @@ def main():
     page = page.replace('%%EXCSS%%', explain.CSS).replace('%%EXPLAIN%%', explain.SECTION.format(cards=explain.cards(keys, here)))
     page = page.replace('%%NAV%%', mapjs.nav_buttons(CFG.get('sister_sites', []), extra='<span id="sisters" style="display:contents"></span>'))
     page = page.replace('%%DATA%%', blob).replace('%%SHORT%%', CFG.get('title_name') or CFG.get('short_name', 'Radar'))
-    page = coastal_modern(page, CFG, latest, here, keys, months=radar_months(ok))
+    page = coastal_modern(page, CFG, latest, here, keys, months=radar_months(ok) if RADAR_MONTHS else '')
     with open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8') as fh:
         fh.write(page)
     # summary for the network home page (same shape as the buoy/station latest.json files)
@@ -425,6 +425,9 @@ def main():
     open(os.path.join(a.out, '.nojekyll'), 'w').close()
     print(f'✅ site built in {time.time() - t0:.0f}s — {len(ok)} scans, latest {latest.get("time_utc")}')
 
+
+
+RADAR_MONTHS = False   # set True to show month by month in the radar's full record
 
 
 def radar_months(ok):

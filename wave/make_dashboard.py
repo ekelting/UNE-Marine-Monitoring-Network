@@ -372,6 +372,9 @@ def build_sensor_figs(SS):
     return figs, block, tiles, gparts
 
 
+WAVE_MONTHS = False   # set True to show month by month in the wave buoys' full record
+
+
 def _wave_months(S, SS=None):
     """Month by month for a wave buoy: wave height, period, wind, air pressure and, with a Smart Mooring,
     water temperature, oxygen, and current below the surface (one series each), from the hourly record."""
@@ -654,10 +657,12 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     if 'timeline' in figs:
         full += theme.panel('Every wave since day one', 'Hourly wave height for the whole record; orange bands are storms. Use the buttons or drag the slider underneath to zoom in.',
                             '<div id="timeline" class="chart"></div>', wide=True)
-    mp = _wave_months(S, SS)
+    mp = _wave_months(S, SS) if WAVE_MONTHS else ''   # month by month: built, switched off for now
     if mp:
         full += theme.panel('Month by month', 'Pick a measurement to see each month, newest first.'
                             + (' Every sensor channel is in the Download data menu.' if SS and SS.get('has') else ''), mp, wide=True)
+    elif SS and SS.get('has'):
+        full += theme.panel('Every sensor channel', 'Every measurement the Smart Mooring sends, with simple statistics.', sensor_block, wide=True)
     if full:
         tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
     dl_links = ''.join(f'<a href="{esc(href)}" download>{esc(lbl)} ↓</a>' for lbl, href in (downloads or []))
