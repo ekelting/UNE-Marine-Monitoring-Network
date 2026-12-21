@@ -404,7 +404,7 @@ def main():
     page = page.replace('%%EXCSS%%', explain.CSS).replace('%%EXPLAIN%%', explain.SECTION.format(cards=explain.cards(keys, here)))
     page = page.replace('%%NAV%%', mapjs.nav_buttons(CFG.get('sister_sites', []), extra='<span id="sisters" style="display:contents"></span>'))
     page = page.replace('%%DATA%%', blob).replace('%%SHORT%%', CFG.get('title_name') or CFG.get('short_name', 'Radar'))
-    page = coastal_modern(page, CFG, latest, here, keys)
+    page = coastal_modern(page, CFG, latest, here, keys, months=radar_months(ok))
     with open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8') as fh:
         fh.write(page)
     # summary for the network home page (same shape as the buoy/station latest.json files)
@@ -427,7 +427,42 @@ def main():
 
 
 
-def coastal_modern(page, CFG, latest, here, keys):
+def radar_months(ok):
+    """Month by month for the radar: sea roughness, whitewater above a calm day, and boats per scan."""
+    import theme
+    if ok is None or not len(ok):
+        return ''
+    L = ok.copy()
+    if 'active_pct' in L:   # rain or sea clutter (over 30% of the circle 'active') is not the sea surface: leave those scans out
+        ap = L['active_pct'].astype(float)
+        L = L[ap.notna() & (ap <= 30)]   # (a scan with no zone numbers at all is broken too)
+    L.index = pd.DatetimeIndex(L['t']).tz_convert(TZ).tz_localize(None)
+    L = L[~L.index.duplicated(keep='first')].sort_index()
+    ww = lambda m2: f'{m2 / 1e6 * 0.386102:.2f} mi² ({m2 / 1e6:.2f} km²)'
+    spec = [('sparkle_ring_pct', 'Sea roughness', lambda v: f'{v:.1f}%', ['#BFE0EC', '#0096D6', '#675894', '#F79026', '#F26649']),
+            ('whitewater_m2', 'Whitewater', ww, ['#F0EEF6', '#A79FC9', '#675894']),
+            ('n_tracks', 'Boats per scan', lambda v: f'{v:.1f}', ['#E6F3F8', '#7DB7D2', '#163E70'])]
+    meas = []
+    for col, name, fm, ramp in spec:
+        if col not in L or not L[col].notna().any():
+            continue
+        x = L[col].dropna().astype(float)
+        rows = []
+        for per, g in x.groupby(x.index.to_period('M')):
+            if len(g) < 20:
+                continue
+            rows.append(dict(month=per.strftime('%b %Y'), days=f'{g.index.normalize().nunique()} of {per.days_in_month} days, {len(g):,} scans',
+                             lo=float(g.min()), mean=float(g.mean()), hi=float(g.max()), text_html='',
+                             avg_html=fm(g.mean()), lo_html=fm(g.min()), hi_html=fm(g.max())))
+        if rows:
+            meas.append(dict(name=name, rows=rows[::-1], ramp=ramp, fmt=fm,
+                             note='Bar = lowest to highest scan that month, coloured on one scale for the whole record; dot (coloured on the same scale) and number = '
+                                  'monthly average. Hover or tap a month for its days, scans, low, and high. Scans cluttered by rain are left out.'
+                                  + (' Whitewater is measured above a calm day.' if col == 'whitewater_m2' else '')))
+    return theme.month_picker('rmo', meas)
+
+
+def coastal_modern(page, CFG, latest, here, keys, months=''):
     """Dec 2026 redesign: same charts and maps (same element ids, same script), new page around them."""
     import theme
     head_end = page.index('</head>')
@@ -487,7 +522,8 @@ def coastal_modern(page, CFG, latest, here, keys):
             ('recent', 'recent', f'<div class="panels">{tl}{wh}{boats}</div>'),
             ('patterns', 'patterns', f'<div class="panels">{pat}</div>'),
             ('full-record', 'full record', '<div class="panels">' + theme.panel('Radar diary', 'How many scans the radar delivered each day since it started. Gaps mean it was offline or being serviced.',
-                                                                         '<div id="diary" class="chart"></div>', wide=True) + '</div>')]
+                                                                         '<div id="diary" class="chart"></div>', wide=True)
+                                         + (theme.panel('Month by month', 'Pick a measurement to see each month, newest first.', months, wide=True) if months else '') + '</div>')]
     data = ('<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
             '<span class="sub">Every scan since the radar started reporting</span><span class="r">' + theme.dl_menu('', 'downloads') + '</span></div>'
             + theme.TAB_HELP.replace('<b>big events</b>: the days that stood out · ', '') + theme.tabs('data', tabs) + '</div></section>')

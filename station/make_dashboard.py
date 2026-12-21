@@ -463,7 +463,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                                  lo_html='' if lo_ is None else cv(lo_, v), hi_html='' if hi_ is None else cv(hi_, v)))
         mmeas.append(dict(name=v['label'], rows=rows, total=tot, ramp=month_ramp(v), fmt=(lambda x, v=v: cv(x, v, 2 if tot else None)),
                           note=('Bar = that month\'s total, coloured on one scale for the whole record. Hover or tap a month for its days.' if tot else
-                                'Bar = lowest to highest reading that month, coloured on one scale for the whole record; dark dot and number = monthly average. '
+                                'Bar = lowest to highest reading that month, coloured on one scale for the whole record; dot (coloured on the same scale) and number = monthly average. '
                                 'Hover or tap a month for its days, low, and high.')))
     full += theme.panel('Month by month', 'Pick a measurement to see each month, newest first.', theme.month_picker('mo', mmeas), wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))

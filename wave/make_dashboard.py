@@ -372,6 +372,63 @@ def build_sensor_figs(SS):
     return figs, block, tiles, gparts
 
 
+def _wave_months(S, SS=None):
+    """Month by month for a wave buoy: wave height, period, wind, air pressure and, with a Smart Mooring,
+    water temperature, oxygen, and current below the surface (one series each), from the hourly record."""
+    H = S.get('hourly')
+    if H is None or not len(H):
+        return ''
+    L = H.copy()
+    if SS and SS.get('has'):
+        import sensors as sn
+        SH = SS['hourly']
+        def pick(g):
+            ser = [x for x in SS['series'] if x['group'] == g and x['col'] in SH]
+            if not ser:
+                return None
+            if g == 'temp' and len(ser) > 1:   # the shallowest sensor = warmest in summer
+                summ = {x['col']: SH[x['col']][pd.DatetimeIndex(SH.index).month.isin([6, 7, 8])].mean() for x in ser}
+                ser.sort(key=lambda x: -(summ[x['col']] if summ[x['col']] == summ[x['col']] else -99))
+            return ser[0]
+        for g, key, k in [('temp', 'sub_temp', 1), ('do_conc', 'sub_do', 1), ('cur_speed', 'sub_cur', 100)]:
+            x = pick(g)
+            if x is not None:
+                L[key] = SH[x['col']].reindex(L.index) * k if SH.index.equals(L.index) else (SH[x['col']] * k).reindex(L.index, method='nearest', tolerance=pd.Timedelta('40min'))
+        if 'sub_temp' in L:   # sea water freezes near -1.8 °C: anything colder (or above 30 °C) is a sensor glitch
+            L['sub_temp'] = L['sub_temp'].where(L['sub_temp'].between(-1.8, 30))
+    idx = pd.DatetimeIndex(L.index)
+    L.index = (idx.tz_convert('America/New_York') if idx.tz is not None else idx.tz_localize('UTC').tz_convert('America/New_York')).tz_localize(None)
+    L = L[~L.index.duplicated(keep='first')].sort_index()
+    ln = lambda m: f'<span class="len" data-m="{m:.4f}">{bc.ft(m):.1f} ft</span>'
+    sp = lambda ms: f'<span class="spd" data-ms="{ms:.3f}">{ms * 2.23694:.0f} mph</span>'
+    spec = [('hs', 'Wave height', ln, ['#E6F3F8', '#7DB7D2', '#0096D6', '#163E70']),
+            ('tp', 'Wave period', lambda v: f'{v:.1f} s', ['#F0EEF6', '#A79FC9', '#675894']),
+            ('wspd', 'Wind', sp, ['#E3F2EE', '#8DC9B8', '#2E9B80']),
+            ('pres', 'Air pressure', lambda v: f'{v:.0f} hPa', ['#F26649', '#F79026', '#FCE6B6', '#7DB7D2', '#163E70']),
+            ('sub_temp', 'Water temp below', lambda c: f'<span class="tmp" data-c="{c:.3f}">{c * 9 / 5 + 32:.1f} °F</span>',
+             ['#163E70', '#0096D6', '#7DB7D2', '#FCE6B6', '#F79026', '#F26649']),
+            ('sub_do', 'Oxygen below', lambda v: f'{v:.1f} mg/L', ['#E6F3F8', '#7DB7D2', '#0096D6', '#163E70']),
+            ('sub_cur', 'Current', lambda v: f'{v:.0f} cm/s', ['#DDF0F1', '#8ECFD2', '#0097A0', '#00717A'])]
+    meas = []
+    for col, name, fm, ramp in spec:
+        if col not in L or not L[col].notna().any():
+            continue
+        rows = []
+        for per, g in L[col].dropna().groupby(L[col].dropna().index.to_period('M')):
+            if len(g) < 24:
+                continue
+            days = g.index.normalize().nunique()
+            rows.append(dict(month=per.strftime('%b %Y'), days=f'{days} of {per.days_in_month} days', lo=float(g.min()), mean=float(g.mean()),
+                             hi=float(g.max()), text_html='', avg_html=fm(g.mean()), lo_html=fm(g.min()), hi_html=fm(g.max())))
+        if rows:
+            meas.append(dict(name=name, rows=rows[::-1], ramp=ramp, fmt=fm,
+                             note='Bar = lowest to highest hourly value that month, coloured on one scale for the whole record; dot (coloured on the same scale) '
+                                  'and number = monthly average. Hover or tap a month for its days, low, and high.'
+                                  + (' Low pressure (orange) means stormy weather.' if col == 'pres' else '')
+                                  + (' From the Smart Mooring sensor nearest the surface.' if col == 'sub_temp' else '')))
+    return theme.month_picker('wmo', meas)
+
+
 def _storm_why(r):
     """Weather and sea level during a storm (Ram Island wind and rain, Portland storm surge), for the flip side of its card."""
     try:
@@ -597,8 +654,10 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     if 'timeline' in figs:
         full += theme.panel('Every wave since day one', 'Hourly wave height for the whole record; orange bands are storms. Use the buttons or drag the slider underneath to zoom in.',
                             '<div id="timeline" class="chart"></div>', wide=True)
-    if SS and SS.get('has'):
-        full += theme.panel('Every sensor channel', 'Every measurement the Smart Mooring sends, with simple statistics.', sensor_block, wide=True)
+    mp = _wave_months(S, SS)
+    if mp:
+        full += theme.panel('Month by month', 'Pick a measurement to see each month, newest first.'
+                            + (' Every sensor channel is in the Download data menu.' if SS and SS.get('has') else ''), mp, wide=True)
     if full:
         tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
     dl_links = ''.join(f'<a href="{esc(href)}" download>{esc(lbl)} ↓</a>' for lbl, href in (downloads or []))
@@ -942,6 +1001,10 @@ function render(){
     } catch(e) { console.error('chart '+id, e); }
   }
   document.querySelectorAll('[data-map]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.map===mapMode));
+  document.querySelectorAll('.tmp').forEach(el=>{const c=parseFloat(el.dataset.c); if(isNaN(c))return;
+    el.textContent = unit==='ft'? (c*9/5+32).toFixed(1)+' °F' : c.toFixed(1)+' °C';});
+  document.querySelectorAll('.spd').forEach(el=>{const v=parseFloat(el.dataset.ms); if(isNaN(v))return;
+    el.textContent = unit==='ft'? (v*2.23694).toFixed(0)+' mph' : v.toFixed(1)+' m/s';});
   document.querySelectorAll('.len').forEach(el=>{const m=parseFloat(el.dataset.m); if(isNaN(m))return;
     const v = unit==='ft'? m*M2FT : m; const lt = el.dataset.lt? '<':'';
     el.textContent = lt + (unit==='ft'? v.toFixed(el.dataset.lt?0:1)+' ft' : v.toFixed(el.dataset.lt?1:2)+' m');});

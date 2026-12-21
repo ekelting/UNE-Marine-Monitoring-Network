@@ -509,7 +509,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
         m_ = dict(name=name, rows=rows, note='Bar = lowest to highest reading that month; dot = monthly average.')
         if slug in GRADIENT_MONTHS:   # trial: bars coloured by value on one scale for the whole record
             m_.update(ramp=MONTH_RAMPS[key], fmt=fm,
-                      note='Bar = lowest to highest reading that month, coloured on one scale for the whole record; dark dot and number = monthly average. Hover or tap a month for its days, low, and high.')
+                      note='Bar = lowest to highest reading that month, coloured on one scale for the whole record; dot (coloured on the same scale) and number = monthly average. Hover or tap a month for its days, low, and high.')
         mmeas.append(m_)
     full = theme.panel('Month by month', 'Pick a measurement to see each month, newest first.', theme.month_picker('mo', mmeas), wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
