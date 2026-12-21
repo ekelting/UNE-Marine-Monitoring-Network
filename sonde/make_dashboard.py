@@ -243,6 +243,7 @@ def level(v, cuts):
 
 
 SUSTAINED = ('chl_ugl', 'turb_ntu')          # records and month highs/lows use a rolling 75-minute median for these
+DARK_BAND = {'jordan-point': '#B4513D'}     # trial: a dark data band with white headings and tabs
 WHY_PAGES = {'jordan-point'}               # trying flip-over 'why' cards here first
 GRADIENT_MONTHS = {'jordan-point'}          # trying value-coloured month bars here first
 MONTH_RAMPS = {
@@ -409,7 +410,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
     # ---------------- Coastal modern page body ----------------
     slug = _os.path.basename(_os.path.normpath(_os.environ.get('BUOY_DIR', ''))) or 'wood-island'
     live_url = bc.CFG["cumulus_url"]
-    pills = theme.live_pill(st['last'], age_days > 0.5) + f'<a class="pill" href="{esc(live_url)}">Live source: CUMULUS sensor page ↗</a>'
+    pills = theme.live_pill(st['last'], age_days > 0.5) + f'<a class="pill" href="{esc(live_url)}"' + (f' style="background:{DARK_BAND[slug]};color:#fff"' if slug in DARK_BAND else '') + '>Live source: CUMULUS sensor page ↗</a>'
     hero_extra = (f'<p class="latest">Latest reading: <b>{st["last"]:%A, %b %d %Y at %I:%M %p}</b>.</p>'
                   f'<div style="margin-top:14px">{theme.units_ctl("u-si", "u-us")}</div>{stale}')
     intro = esc(bc.CFG.get('intro') or f'A BlueSonde water-quality buoy {bc.SITE_PHRASE}. It measures how warm, salty, and oxygen-rich the water is, about every 15 minutes.')
@@ -507,7 +508,9 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
     full = theme.panel('Month by month', 'Pick a measurement to see each month, newest first.', theme.month_picker('mo', mmeas), wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
     dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
-    DATA = (f'<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
+    DATA = (f'<section class="databand pad{" dark" if slug in DARK_BAND else ""}" id="data"'
+            + (f' style="--bandc:{DARK_BAND[slug]}"' if slug in DARK_BAND else '') + '><div class="inner">'
+            + f'<div class="bandhead"><h2>The data</h2>'
             f'<span class="sub">Every reading since {st["first"]:%B %-d, %Y}</span><span class="r">{theme.dl_menu(dl_links)}</span></div>'
             + theme.TAB_HELP + theme.tabs('data', tabs) + '</div></section>')
     # buoy health: current readings, history on hover

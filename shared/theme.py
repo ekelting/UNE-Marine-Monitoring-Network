@@ -259,6 +259,7 @@ footer.site a{color:var(--ink2)}
 .databand .tabbar button[aria-selected="true"]{background:var(--ink);color:#fff}
 .databand .tabbar button:focus-visible{outline-color:var(--ink)}
 .databand .panel{background:#FFFFFF}
+.databand.dark{color:#fff}.databand.dark .bandhead a{color:#fff}.databand.dark .bandhead .sub{color:rgba(255,255,255,.85)}.databand.dark .tabbar button{background:rgba(255,255,255,.16);color:#fff}.databand.dark .tabbar button[aria-selected="true"]{background:#fff;color:var(--ink)}.databand.dark .tabbar button:focus-visible{outline-color:#fff}.databand.dark .tabhelp{opacity:.9!important}.databand.dark .panel{color:var(--ink)}.databand.dark .dlmenu .dlist a{color:var(--ink)}
 .tabbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:18px}
 .tabbar button{cursor:pointer;font:700 13.5px Figtree,sans-serif;padding:7px 14px;border-radius:999px;border:0;background:rgba(255,255,255,.18);color:#fff}
 .tabbar button[aria-selected="true"]{background:var(--acc,#FFC425);color:var(--ink)}
