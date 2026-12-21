@@ -254,29 +254,28 @@ HOME_JS = r"""
   // ---- zoom and pan. The map loads fitted to the screen (zoom 1); people can zoom in, or out only as far as the
   // drawn coastline reaches (tools/make_hero_map.py draws x -1100…2700, y -700…1420), so the edge never shows.
   const EXT={x1:-1100, y1:-700, x2:2700, y2:1420};
-  let BASE=null, Z=1, CX=0, CY=0;
+  let BASE=null, Z=1, CX=0, CY=0, MOVED=false;          // MOVED: the visitor has zoomed or dragged since the last fit
   function zmin(){ return BASE ? Math.max(BASE.w/(EXT.x2-EXT.x1), BASE.h/(EXT.y2-EXT.y1), .5) : 1; }   // at most twice as far out as the start
   function setBase(x,y,w,h){
     const first=!BASE; BASE={x,y,w,h};
-    if(first || Z===1){ Z=1; CX=x+w/2; CY=y+h/2; }
+    if(first || !MOVED){ Z=1; CX=x+w/2; CY=y+h/2; }
     view();
   }
   function view(){
     if(!BASE) return;
     Z=Math.min(8, Math.max(zmin(), Z));
     const w=BASE.w/Z, h=BASE.h/Z;
-    if(Math.abs(Z-1)<1e-3){ Z=1; CX=BASE.x+BASE.w/2; CY=BASE.y+BASE.h/2; }       // back at the start: exactly the fitted view
     CX=Math.min(EXT.x2-w/2, Math.max(EXT.x1+w/2, CX)); CY=Math.min(EXT.y2-h/2, Math.max(EXT.y1+h/2, CY));
     map.setAttribute('viewBox', `${(CX-w/2).toFixed(1)} ${(CY-h/2).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
     markScale(MK/Math.sqrt(Z));                                              // markers grow a little as you zoom in, not with the map
-    map.style.touchAction = Z>1.001 ? 'none' : 'pan-y';                      // when zoomed, one finger pans the map
-    map.style.cursor = Z>1.001 ? 'grab' : '';
-    const r=$('mz-reset'); if(r) r.hidden = Z===1;
+    map.style.touchAction = Z>1.001 ? 'none' : 'pan-y';                      // phones: zoomed in, one finger pans; at the start, up/down still scrolls the page
+    if(!map.classList.contains('dragging')) map.style.cursor='grab';
+    const r=$('mz-reset'); if(r) r.hidden = !MOVED;
   }
   function toMap(px,py){ const r=map.getBoundingClientRect(), vb=map.viewBox.baseVal, k=Math.max(vb.width/r.width, vb.height/r.height);
     return {x: vb.x+vb.width/2+(px-r.left-r.width/2)*k, y: vb.y+vb.height/2+(py-r.top-r.height/2)*k, k}; }
   function zoomAt(f, px, py){                                                // zoom by f, keeping the point under the cursor still
-    if(!BASE) return; const old=Z; Z=Math.min(8, Math.max(zmin(), Z*f)); if(Z===old) return;
+    if(!BASE) return; const old=Z; Z=Math.min(8, Math.max(zmin(), Z*f)); if(Z===old) return; MOVED=true;
     if(px!=null){ const p=toMap(px,py); CX=p.x+(CX-p.x)*old/Z; CY=p.y+(CY-p.y)*old/Z; }
     view();
   }
@@ -286,7 +285,7 @@ HOME_JS = r"""
     ctl.innerHTML='<button type="button" id="mz-in" aria-label="Zoom in">+</button><button type="button" id="mz-out" aria-label="Zoom out">−</button>'
       +'<button type="button" id="mz-reset" aria-label="Fit the map to the screen" hidden>Fit</button>';
     map.parentNode.appendChild(ctl);
-    $('mz-in').onclick=()=>zoomAt(1.5); $('mz-out').onclick=()=>zoomAt(1/1.5); $('mz-reset').onclick=()=>{ Z=1; view(); };
+    $('mz-in').onclick=()=>zoomAt(1.5); $('mz-out').onclick=()=>zoomAt(1/1.5); $('mz-reset').onclick=()=>{ MOVED=false; Z=1; CX=BASE.x+BASE.w/2; CY=BASE.y+BASE.h/2; view(); };
     // trackpad pinch and Ctrl/⌘ + scroll zoom; a plain scroll still scrolls the page
     map.addEventListener('wheel', e=>{ if(!(e.ctrlKey||e.metaKey)) return; e.preventDefault(); zoomAt(Math.min(1.25, Math.max(.8, Math.exp(-e.deltaY*0.004))), e.clientX, e.clientY); }, {passive:false});
     map.addEventListener('dblclick', e=>{ if(e.target.closest('a.mk')) return; e.preventDefault(); zoomAt(e.shiftKey?1/1.8:1.8, e.clientX, e.clientY); });
@@ -294,13 +293,14 @@ HOME_JS = r"""
     const pts=new Map(); let drag=null, pinch=null, moved=false;
     map.addEventListener('pointerdown', e=>{ pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved=false;
       if(pts.size===2){ const [a,b]=[...pts.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y), z:Z}; drag=null; }
-      else if(Z>1.001){ drag={x:e.clientX,y:e.clientY,cx:CX,cy:CY,k:toMap(0,0).k}; } });
+      else if(e.button===0 && !e.target.closest('.mzoom')){ drag={x:e.clientX,y:e.clientY,cx:CX,cy:CY,k:toMap(0,0).k}; } });
     map.addEventListener('pointermove', e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
       if(pinch && pts.size===2){ const [a,b]=[...pts.values()], d=Math.hypot(a.x-b.x,a.y-b.y); zoomAt(pinch.z*d/pinch.d/Z, (a.x+b.x)/2, (a.y+b.y)/2); moved=true; return; }
-      if(drag){ const dx=e.clientX-drag.x, dy=e.clientY-drag.y; if(Math.abs(dx)+Math.abs(dy)>4){ moved=true; map.style.cursor='grabbing';
-        try{ map.setPointerCapture(e.pointerId); }catch(_){} }
+      if(drag){ const dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+        if(!moved && Math.abs(dx)+Math.abs(dy)<=4) return;
+        if(!moved){ moved=true; MOVED=true; map.classList.add('dragging'); map.style.cursor='grabbing'; try{ map.setPointerCapture(e.pointerId); }catch(_){} }
         CX=drag.cx-dx*drag.k; CY=drag.cy-dy*drag.k; view(); } });
-    const up=e=>{ pts.delete(e.pointerId); if(pts.size<2) pinch=null; if(!pts.size){ drag=null; if(Z>1.001) map.style.cursor='grab'; } };
+    const up=e=>{ pts.delete(e.pointerId); if(pts.size<2) pinch=null; if(!pts.size){ drag=null; map.classList.remove('dragging'); map.style.cursor='grab'; } };
     map.addEventListener('pointerup', up); map.addEventListener('pointercancel', up);
     map.addEventListener('click', e=>{ if(moved){ e.preventDefault(); e.stopPropagation(); moved=false; } }, true);   // a drag is not a click on a station
   })();
