@@ -325,7 +325,7 @@ tr.hidden{display:none}
 .hl .what{font-size:14px;color:var(--ink2);margin-top:2px}
 .hl .what u{text-decoration:underline dotted}
 .hl .hist{display:none;position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:5;background:var(--paper);border-radius:12px;padding:10px 12px;box-shadow:0 10px 26px rgba(0,0,0,.18)}
-.hl:hover .hist,.hl:focus-within .hist,.hl.open .hist{display:block}
+.hl.open .hist,.hl:focus-visible .hist{display:block}@media (hover:hover){.hl:hover .hist{display:block}}.hl .tap{display:none}@media (hover:none){.hl .tap{display:inline}.hl .hov{display:none}}
 /* nearby / station cards */
 .nearband{background:var(--deep);color:var(--paper);padding-top:44px;padding-bottom:52px}
 .cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:stretch}
@@ -413,7 +413,12 @@ document.addEventListener('click',function(e){var b=e.target.closest('.mpills-b 
     prev.onclick=()=>track.scrollBy({left:-track.clientWidth,behavior:'smooth'}); next.onclick=()=>track.scrollBy({left:track.clientWidth,behavior:'smooth'});
     track.addEventListener('scroll',()=>requestAnimationFrame(sync)); sync();
   });
-  document.querySelectorAll('.hl').forEach(h=>{ h.tabIndex=0; h.onclick=()=>h.classList.toggle('open'); });
+  document.querySelectorAll('.hl').forEach(h=>{ h.tabIndex=0;
+    h.onclick=e=>{ e.stopPropagation(); const o=!h.classList.contains('open');
+      document.querySelectorAll('.hl.open').forEach(x=>x.classList.remove('open')); h.classList.toggle('open',o); if(!o) h.blur(); }; });
+  document.addEventListener('click',()=>document.querySelectorAll('.hl.open').forEach(x=>{ x.classList.remove('open'); x.blur(); }));
+  addEventListener('scroll',()=>document.querySelectorAll('.hl.open').forEach(x=>x.classList.remove('open')),{passive:true});
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.hl.open').forEach(x=>{ x.classList.remove('open'); x.blur(); }); });
   // station cards: description, type label and name each stay on one line; the text shrinks (the same for every card in a row of cards)
   function fitCards(){
     document.querySelectorAll('.cards3,.cards4').forEach(grid=>{
@@ -675,7 +680,7 @@ def spark(values, labels=None, color='#163E70', unit='', w=300, h=90, lo=None, h
 def health_tile(value_txt, status, status_cls, what, hist_svg):
     st = f'<span class="st {status_cls}">{html.escape(status)}</span>' if status else ''
     return (f'<div class="hl"><div><span class="v">{value_txt}</span>{st}</div>'
-            f'<div class="what">{what} · <u>hover for history</u></div><div class="hist">{hist_svg}</div></div>')
+            f'<div class="what">{what} · <u><span class="hov">hover</span><span class="tap">tap</span> for history</u></div><div class="hist">{hist_svg}</div></div>')
 
 
 TITLE_FIX = {'Ram Island Radar wave radar': 'Ram Island wave radar', 'Fathom Buoy': 'Camp Ellis Fathom buoy',
