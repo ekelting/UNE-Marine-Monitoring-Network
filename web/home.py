@@ -78,7 +78,8 @@ def build(out):
 <style>
 .hero{{position:relative;height:clamp(440px,40vw,640px);overflow:hidden;background:#F6F5F0}}
 #heromap{{position:absolute;inset:0;width:100%;height:100%;display:block;background:linear-gradient(90deg,#ECE9E1 0 52%,#8ECFD2 52%)}}
-#heromap a.mk{{cursor:pointer}}#heromap a.mk:hover circle,#heromap a.mk:focus circle{{stroke-width:6}}
+.mzoom{{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:6px;z-index:3}}.mzoom button{{font:700 18px/1 Figtree,system-ui,sans-serif;min-width:36px;height:36px;padding:0 10px;border:0;border-radius:999px;background:#F6F5F0;color:#231F20;box-shadow:0 1px 4px rgba(35,31,32,.18);cursor:pointer}}.mzoom button:hover{{background:#fff}}.mzoom #mz-reset{{font-size:13px}}.mzoom button[hidden]{{display:none}}
+#heromap{{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}#heromap a.mk{{cursor:pointer}}#heromap a.mk:hover circle,#heromap a.mk:focus circle{{stroke-width:6}}
 .hbox{{position:absolute;left:clamp(16px,3vw,40px);top:28px;width:min(430px,calc(100% - 32px));background:rgba(246,245,240,.93);padding:16px 18px}}
 .hbox .kick{{font-weight:700;font-size:13px;letter-spacing:.2em;color:var(--live,#0097A0);text-transform:uppercase}}
 .hbox h1{{margin:6px 0 12px;font-weight:800;font-size:clamp(32px,3.3vw,50px);line-height:.98;letter-spacing:-.02em;color:var(--ink)}}
@@ -241,14 +242,68 @@ HOME_JS = r"""
       x0=clamp(x2-(W-12)/s, x1-left/s, (x1+x2)/2-(left+W-12)/(2*s));
       y0=(y1+y2)/2-vh/2;
       hero.style.height=H+'px'; map.style.height=H+'px';
-      map.setAttribute('viewBox', `${x0.toFixed(1)} ${y0.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`);
+      setBase(x0, y0, vw, vh);
       const nk=Math.min(1.35,Math.max(.8,1/s)); if(!pass && Math.abs(nk-MK)>.02){ MK=nk; fit(1); }
     } else {
       hero.style.height=''; s=(W-24)/(x2-x1); H=(y2-y1)*s; map.style.height=H+'px';
       const vw=W/s; x0=(x1+x2)/2-vw/2;
-      map.setAttribute('viewBox', `${x0.toFixed(1)} ${y1.toFixed(1)} ${vw.toFixed(1)} ${(H/s).toFixed(1)}`);
+      setBase(x0, y1, vw, H/s);
     }
   }
+
+  // ---- zoom and pan. The map loads fitted to the screen (zoom 1); people can zoom in, or out only as far as the
+  // drawn coastline reaches (tools/make_hero_map.py draws x -1100…2700, y -700…1420), so the edge never shows.
+  const EXT={x1:-1100, y1:-700, x2:2700, y2:1420};
+  let BASE=null, Z=1, CX=0, CY=0;
+  function zmin(){ return BASE ? Math.max(BASE.w/(EXT.x2-EXT.x1), BASE.h/(EXT.y2-EXT.y1), .5) : 1; }   // at most twice as far out as the start
+  function setBase(x,y,w,h){
+    const first=!BASE; BASE={x,y,w,h};
+    if(first || Z===1){ Z=1; CX=x+w/2; CY=y+h/2; }
+    view();
+  }
+  function view(){
+    if(!BASE) return;
+    Z=Math.min(8, Math.max(zmin(), Z));
+    const w=BASE.w/Z, h=BASE.h/Z;
+    if(Math.abs(Z-1)<1e-3){ Z=1; CX=BASE.x+BASE.w/2; CY=BASE.y+BASE.h/2; }       // back at the start: exactly the fitted view
+    CX=Math.min(EXT.x2-w/2, Math.max(EXT.x1+w/2, CX)); CY=Math.min(EXT.y2-h/2, Math.max(EXT.y1+h/2, CY));
+    map.setAttribute('viewBox', `${(CX-w/2).toFixed(1)} ${(CY-h/2).toFixed(1)} ${w.toFixed(1)} ${h.toFixed(1)}`);
+    markScale(MK/Math.sqrt(Z));                                              // markers grow a little as you zoom in, not with the map
+    map.style.touchAction = Z>1.001 ? 'none' : 'pan-y';                      // when zoomed, one finger pans the map
+    map.style.cursor = Z>1.001 ? 'grab' : '';
+    const r=$('mz-reset'); if(r) r.hidden = Z===1;
+  }
+  function toMap(px,py){ const r=map.getBoundingClientRect(), vb=map.viewBox.baseVal, k=Math.max(vb.width/r.width, vb.height/r.height);
+    return {x: vb.x+vb.width/2+(px-r.left-r.width/2)*k, y: vb.y+vb.height/2+(py-r.top-r.height/2)*k, k}; }
+  function zoomAt(f, px, py){                                                // zoom by f, keeping the point under the cursor still
+    if(!BASE) return; const old=Z; Z=Math.min(8, Math.max(zmin(), Z*f)); if(Z===old) return;
+    if(px!=null){ const p=toMap(px,py); CX=p.x+(CX-p.x)*old/Z; CY=p.y+(CY-p.y)*old/Z; }
+    view();
+  }
+  (function zoomUI(){
+    if(!map) return;
+    const ctl=document.createElement('div'); ctl.className='mzoom';
+    ctl.innerHTML='<button type="button" id="mz-in" aria-label="Zoom in">+</button><button type="button" id="mz-out" aria-label="Zoom out">−</button>'
+      +'<button type="button" id="mz-reset" aria-label="Fit the map to the screen" hidden>Fit</button>';
+    map.parentNode.appendChild(ctl);
+    $('mz-in').onclick=()=>zoomAt(1.5); $('mz-out').onclick=()=>zoomAt(1/1.5); $('mz-reset').onclick=()=>{ Z=1; view(); };
+    // trackpad pinch and Ctrl/⌘ + scroll zoom; a plain scroll still scrolls the page
+    map.addEventListener('wheel', e=>{ if(!(e.ctrlKey||e.metaKey)) return; e.preventDefault(); zoomAt(Math.min(1.25, Math.max(.8, Math.exp(-e.deltaY*0.004))), e.clientX, e.clientY); }, {passive:false});
+    map.addEventListener('dblclick', e=>{ if(e.target.closest('a.mk')) return; e.preventDefault(); zoomAt(e.shiftKey?1/1.8:1.8, e.clientX, e.clientY); });
+    // drag to pan (when zoomed in) and two-finger pinch on touch screens
+    const pts=new Map(); let drag=null, pinch=null, moved=false;
+    map.addEventListener('pointerdown', e=>{ pts.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved=false;
+      if(pts.size===2){ const [a,b]=[...pts.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y), z:Z}; drag=null; }
+      else if(Z>1.001){ drag={x:e.clientX,y:e.clientY,cx:CX,cy:CY,k:toMap(0,0).k}; } });
+    map.addEventListener('pointermove', e=>{ if(!pts.has(e.pointerId)) return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(pinch && pts.size===2){ const [a,b]=[...pts.values()], d=Math.hypot(a.x-b.x,a.y-b.y); zoomAt(pinch.z*d/pinch.d/Z, (a.x+b.x)/2, (a.y+b.y)/2); moved=true; return; }
+      if(drag){ const dx=e.clientX-drag.x, dy=e.clientY-drag.y; if(Math.abs(dx)+Math.abs(dy)>4){ moved=true; map.style.cursor='grabbing';
+        try{ map.setPointerCapture(e.pointerId); }catch(_){} }
+        CX=drag.cx-dx*drag.k; CY=drag.cy-dy*drag.k; view(); } });
+    const up=e=>{ pts.delete(e.pointerId); if(pts.size<2) pinch=null; if(!pts.size){ drag=null; if(Z>1.001) map.style.cursor='grab'; } };
+    map.addEventListener('pointerup', up); map.addEventListener('pointercancel', up);
+    map.addEventListener('click', e=>{ if(moved){ e.preventDefault(); e.stopPropagation(); moved=false; } }, true);   // a drag is not a click on a station
+  })();
 
   // ---- tide today at Camp Ellis (NOAA predictions; smooth curve between highs and lows)
   let TIDES=null;
@@ -281,8 +336,12 @@ HOME_JS = r"""
     const tip=$('t-tip');
     svg.querySelectorAll('.tev').forEach(el=>{ const show=()=>{ tip.textContent=el.dataset.l; tip.hidden=false;
         const x=+el.dataset.x, y=+el.dataset.y; tip.style.left=Math.min(W-tip.offsetWidth, Math.max(0, x-tip.offsetWidth/2))+'px'; tip.style.top=(y-30+4)+'px'; };
-      el.addEventListener('mouseenter',show); el.addEventListener('focus',show); el.addEventListener('click',show);
-      el.addEventListener('mouseleave',()=>tip.hidden=true); });
+      el.addEventListener('pointerenter',e=>{ if(e.pointerType==='mouse') show(); }); el.addEventListener('focus',e=>{ if(el.matches(':focus-visible')) show(); });
+      el.addEventListener('click',e=>{ e.stopPropagation(); if(!tip.hidden && tip.textContent===el.dataset.l){ tip.hidden=true; return; }   // tap again to close
+        show(); clearTimeout(tip._t); tip._t=setTimeout(()=>tip.hidden=true, 4000); });
+      el.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse') tip.hidden=true; }); el.addEventListener('blur',()=>tip.hidden=true); });
+    if(!svg._closer){ svg._closer=1; document.addEventListener('click',()=>{ tip.hidden=true; });          // tap anywhere else to close
+      document.addEventListener('scroll',()=>{ tip.hidden=true; }, {passive:true}); }
     const nx=TIDES.filter(e=>e.t>now).slice(0,2);
     $('t-next').innerHTML=nx.map(e=>`Next ${e.type==='H'?'high':'low'} <b>${tm(e.t)}</b> (${(e.v*k).toFixed(1)}${u})`).join(' · ')+'. NOAA predictions; storms can push the water higher.';
   }

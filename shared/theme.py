@@ -218,7 +218,7 @@ footer.site a{color:var(--ink2)}
 .intro{font-size:15.5px;color:var(--ink2);margin:0}
 .pills{display:flex;gap:8px;margin:14px 0 14px;flex-wrap:wrap;align-items:center}
 .pill{font-weight:700;font-size:13px;padding:4px 11px;border-radius:999px;text-decoration:none;color:var(--ink);background:var(--tint);display:inline-block}
-.pill.live{background:var(--good)}.pill.stale{background:var(--warnc)}.pill.off{background:#D9DEE0}
+.pill.live{background:#A7CE3F}.pill.stale{background:var(--warnc)}.pill.off{background:#D9DEE0}
 .pill.dl{background:transparent;border:2px solid currentColor;padding:4px 12px}
 /* instruments at the same place */
 .sibs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:2px 0 12px}
@@ -383,6 +383,10 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;font-size:15p
 
 # tab bars (data band and "About" both use this) and phone carousels
 JS = r"""
+// phones: a tapped chart's hover label stays up, so a tap outside the chart (or a scroll) closes it
+(function(){ function close(except){ if(!window.Plotly||!Plotly.Fx) return; document.querySelectorAll('.js-plotly-plot').forEach(function(g){ if(g!==except){ try{ Plotly.Fx.unhover(g); }catch(e){} } }); }
+  document.addEventListener('touchstart',function(e){ close(e.target.closest && e.target.closest('.js-plotly-plot')); },{passive:true});
+  var st; window.addEventListener('scroll',function(){ clearTimeout(st); st=setTimeout(function(){ if(matchMedia('(hover: none)').matches) close(null); },120); },{passive:true}); })();
 document.addEventListener('click',function(e){var b=e.target.closest('.mpills-b button');if(!b)return;var w=b.closest('.mpick');
   w.querySelectorAll('.mpills-b button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
   w.querySelectorAll('.mblock').forEach(function(x){x.classList.toggle('on',x.dataset.m===b.dataset.m)});});
