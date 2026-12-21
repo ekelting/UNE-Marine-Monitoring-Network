@@ -122,14 +122,15 @@ def place_labels(slug):
     return '<span class="sep"> · </span>'.join(f'<span style="color:{LABEL[k]}">{n}</span>' for k, n in items)
 
 
-TINT_STRENGTH = {'wq': (.10, .24)}   # (tiles, data band); coral is strong, so its tints are a little lighter. Others: (.14, .32)
+TINT_STRENGTH = {}   # (tiles, data band) per instrument, e.g. {'wq': (.10, .24)} for lighter coral (tried, not kept). Default (.14, .32)
 
 
 def kind_style(kind):
     """The instrument's own colours for tiles, labels and the active tab."""
     tt, bt = TINT_STRENGTH.get(kind, (.14, .32))
     return (f'--tint:{tint(kind, tt)};--lab:{LABEL.get(kind, LABEL["wave"])};--acc:{ACC.get(kind, ACC["wave"])};'
-            f'--bandc:{tint(kind, bt)};--acc-ink:{"#FFFFFF" if kind == "radar" else INK}')
+            f'--bandc:{tint(kind, bt)};--acc-ink:#FFFFFF;'
+            f'--acc-bg:{LABEL["wave"] if kind == "wave" else ACC.get(kind, ACC["wave"])}')   # selected 'About' pill: white text; yellow is too light, so gold
 
 
 def dl_menu(links_html, inner_id=''):
@@ -302,7 +303,7 @@ tr.hidden{display:none}
 .seg[aria-pressed="true"]{background:var(--ink);color:#fff}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
 .kv:last-child{border-bottom:0}.kv span{color:var(--ink2)}.kv b{text-align:right}
-.rcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.rcard{background:var(--paper,#F6F5F0);border-radius:12px;padding:12px 14px}.rk{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--lab,#00669A)}.rv{font-size:26px;font-weight:800;margin:4px 0 0;line-height:1.15}.rd{font-size:13px;color:var(--ink2);margin-bottom:6px}.rr{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}.rr span{color:var(--ink2)}.rcard.flip{background:none;padding:0;perspective:1100px;cursor:pointer;outline-offset:3px}.flip .rin{display:grid;height:100%;transition:transform .55s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}.flip .rf,.flip .rb{grid-area:1/1;background:var(--paper,#F6F5F0);border-radius:12px;padding:12px 14px;-webkit-backface-visibility:hidden;backface-visibility:hidden;display:flex;flex-direction:column}.flip .rb{transform:rotateY(180deg)}.flip.on .rin{transform:rotateY(180deg)}.rwhy{margin-top:auto;padding-top:8px;align-self:flex-start;font-size:12.5px;font-weight:700;color:var(--lab,#00669A)}.rwl{margin:6px 0 0;padding-left:15px;font-size:12.5px;line-height:1.4}.rwl li{margin:0 0 4px}.rsrc{font-size:11px;color:var(--ink2);margin:4px 0 0;line-height:1.35}@media (prefers-reduced-motion:reduce){.flip .rin{transition:none}}.rmore{margin-top:12px}.rmore summary{cursor:pointer;display:inline-block;background:var(--tint,#EAE9E4);border-radius:999px;padding:6px 13px;font-weight:700;font-size:13px;margin-bottom:10px}.mpills-b{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.mpills-b button{font:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:6px 13px;background:#EAE9E4;color:var(--ink);cursor:pointer}.mpills-b button[aria-pressed="true"]{background:var(--ink);color:#fff}.mblock{display:none}.mblock.on{display:block}.mrow{display:grid;grid-template-columns:86px 104px minmax(0,1fr) minmax(170px,auto);gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.mm{font-weight:700}.md{color:var(--ink2);font-size:13px;white-space:nowrap}.mt{text-align:right}.mt small{color:var(--ink2);font-size:12.5px}.mbar{position:relative;height:14px}.mbar i{position:absolute;top:4px;height:6px;border-radius:3px;background:var(--acc,#F26649);opacity:.35}.mbar i.tot{opacity:.8}.mbar b{position:absolute;top:0;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--acc,#F26649);box-shadow:0 0 0 2px #fff}.mnote{font-size:12.5px;color:var(--ink2);margin:8px 0 0}.mrow.mc{position:relative;grid-template-columns:96px minmax(0,1fr) 84px;cursor:default}.mrow.mc .mt{text-align:right}.mrow.mc .mt.mhi{text-align:left}.mrow.mc .mtip{display:none;position:absolute;left:96px;bottom:calc(100% - 4px);z-index:4;background:var(--ink);color:#fff;font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:999px;white-space:nowrap;pointer-events:none}.mrow.mc .mtip *{color:#fff}.mrow.mc.open .mtip,.mrow.mc:focus-visible .mtip{display:block}@media (hover:hover){.mrow.mc:hover .mtip{display:block}.mrow.mc:hover{background:rgba(35,31,32,.03)}}@media (max-width:640px){.mrow.mc{grid-template-columns:68px minmax(0,1fr) 60px;gap:8px}.mrow.mc .mm,.mrow.mc .mt{white-space:nowrap}.mrow.mc .md{display:none}.mrow.mc .mt{grid-column:auto}.mrow.mc .mtip{left:0}.mrow.mc .mm{font-size:13px}}.mbar.mg{height:16px}.mbar i.g{top:2px;height:12px;opacity:1;border-radius:0}.mbar.mg b{top:1px;width:14px;height:14px;background:#fff;box-shadow:0 0 0 1.25px var(--ink)}.mscale{border-bottom:0;padding-bottom:2px}.mscale .mm{font-weight:600;color:var(--ink2);font-size:13px}.mstrip{display:block}.mstrip>span{display:block;height:10px;border-radius:5px}.mscale .mlo{text-align:right;font-size:12.5px;font-weight:400;color:var(--ink2)}.mscale .mhi{text-align:left;font-size:12.5px;color:var(--ink2)}@media (max-width:640px){.mrow{grid-template-columns:70px minmax(0,1fr);gap:4px 10px}.md{display:none}.mt{grid-column:1/-1;text-align:left}}
+.rcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}.rcard{background:var(--paper,#F6F5F0);border-radius:12px;padding:12px 14px}.rk{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--lab,#00669A)}.rv{font-size:26px;font-weight:800;margin:4px 0 0;line-height:1.15}.rd{font-size:13px;color:var(--ink2);margin-bottom:6px}.rr{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}.rr span{color:var(--ink2)}.rcard.flip{background:none;padding:0;perspective:1100px;cursor:pointer;outline-offset:3px}.flip .rin{display:grid;height:100%;transition:transform .55s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}.flip .rf,.flip .rb{grid-area:1/1;background:var(--paper,#F6F5F0);border-radius:12px;padding:12px 14px;-webkit-backface-visibility:hidden;backface-visibility:hidden;display:flex;flex-direction:column}.flip .rb{transform:rotateY(180deg)}.flip.on .rin{transform:rotateY(180deg)}.rwhy{margin-top:auto;padding-top:8px;align-self:flex-start;font-size:12.5px;font-weight:700;color:var(--lab,#00669A)}.rwl{margin:6px 0 0;padding-left:15px;font-size:12.5px;line-height:1.4}.rwl li{margin:0 0 4px}.rsrc{font-size:11px;color:var(--ink2);margin:4px 0 0;line-height:1.35}@media (prefers-reduced-motion:reduce){.flip .rin{transition:none}}.rmore{margin-top:12px}.rmore summary{cursor:pointer;display:inline-block;background:var(--tint,#EAE9E4);border-radius:999px;padding:6px 13px;font-weight:700;font-size:13px;margin-bottom:10px}.mpills-b{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.mpills-b button{font:inherit;font-size:13px;font-weight:700;border:0;border-radius:999px;padding:6px 13px;background:#EAE9E4;color:var(--ink);cursor:pointer}.mpills-b button[aria-pressed="true"]{background:var(--ink);color:#fff}.mblock{display:none}.mblock.on{display:block}.mrow{display:grid;grid-template-columns:86px 104px minmax(0,1fr) minmax(170px,auto);gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.mm{font-weight:700}.md{color:var(--ink2);font-size:13px;white-space:nowrap}.mt{text-align:right}.mt small{color:var(--ink2);font-size:12.5px}.mbar{position:relative;height:14px}.mbar i{position:absolute;top:4px;height:6px;border-radius:3px;background:var(--acc,#F26649);opacity:.35}.mbar i.tot{opacity:.8}.mbar b{position:absolute;top:0;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--acc,#F26649);box-shadow:0 0 0 2px #fff}.mnote{font-size:12.5px;color:var(--ink2);margin:8px 0 0}.mrow.mc{position:relative;grid-template-columns:96px minmax(0,1fr) 84px;cursor:default}.mrow.mc .mt{text-align:right}.mrow.mc .mt.mhi{text-align:left}.mrow.mc .mtip{display:none;position:absolute;left:96px;bottom:calc(100% - 4px);z-index:4;background:var(--ink);color:#fff;font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:999px;white-space:nowrap;pointer-events:none}.mrow.mc .mtip *{color:#fff}.mrow.mc.open .mtip,.mrow.mc:focus-visible .mtip{display:block}@media (hover:hover){.mrow.mc:hover .mtip{display:block}.mrow.mc:hover{background:rgba(35,31,32,.03)}}@media (max-width:640px){.mrow.mc{grid-template-columns:68px minmax(0,1fr) 60px;gap:8px}.mrow.mc .mm,.mrow.mc .mt{white-space:nowrap}.mrow.mc .md{display:none}.mrow.mc .mt{grid-column:auto}.mrow.mc .mtip{left:0}.mrow.mc .mm{font-size:13px}}.mbar.mg{height:16px}.mbar i.g{top:2px;height:12px;opacity:1;border-radius:0}.mbar.mg b{top:1px;width:14px;height:14px;background:var(--ink);box-shadow:0 0 0 2px #fff}.mscale{border-bottom:0;padding-bottom:2px}.mscale .mm{font-weight:600;color:var(--ink2);font-size:13px}.mstrip{display:block}.mstrip>span{display:block;height:10px;border-radius:5px}.mscale .mlo{text-align:right;font-size:12.5px;font-weight:400;color:var(--ink2)}.mscale .mhi{text-align:left;font-size:12.5px;color:var(--ink2)}@media (max-width:640px){.mrow{grid-template-columns:70px minmax(0,1fr);gap:4px 10px}.md{display:none}.mt{grid-column:1/-1;text-align:left}}
 .kv.kvm{flex-direction:column;gap:8px;align-items:stretch}.mpills{display:flex;flex-wrap:wrap;gap:6px}.kv span.mpill{background:#EAE9E4;color:var(--ink);font-weight:600;font-size:13px;line-height:1;padding:6px 11px;border-radius:999px;white-space:nowrap}
 .mapcard{display:flex;flex-direction:column}
 .t-sub{color:var(--muted);font-size:13px}
@@ -316,7 +317,7 @@ tr.hidden{display:none}
 .drawcard img,.drawcard svg{display:block;width:100%;height:auto}
 .about h2{margin:0 0 12px;font-weight:800;font-size:clamp(24px,2.1vw,32px);line-height:1}
 .about .tabbar button{background:rgba(35,31,32,.08);color:var(--ink)}
-.about .tabbar button[aria-selected="true"]{background:var(--acc,#FFC425);color:var(--acc-ink,var(--ink))}
+.about .tabbar button[aria-selected="true"]{background:var(--acc-bg,var(--acc,#FFC425));color:#fff}
 .about .tabpanel{font-size:15px;line-height:1.6;color:#33434B;max-width:820px}
 .about .tabpanel p{margin:0 0 12px}
 .about ul{padding-left:20px;margin:0 0 12px}.about li{margin:6px 0}
@@ -838,20 +839,27 @@ def record_cards(title, lede, groups, backs=None):
     return panel(title, lede, f'<div class="rcards">{cards}</div>' + (f'<p class="rsrc" style="margin-top:10px">{html.escape(note)}</p>' if note else ''), wide=True)
 
 
-def storm_cards(title, lede, storms, show=10):
+def storm_cards(title, lede, storms, show=10, storm_note=''):
     """Wave-buoy storm leaderboard as record cards. storms = [dict(date, peak_html, sub, lines=[(k, v)])], biggest first."""
     if not storms:
         return panel(title, lede, '<p>No storm events yet.</p>', wide=True)
     def card(i, s):
-        return (f'<div class="rcard"><div class="rk">#{i + 1} · {html.escape(s["date"])}</div><div class="rv">{s["peak_html"]}</div>'
-                f'<div class="rd">{html.escape(s["sub"])}</div>'
-                + ''.join(f'<div class="rr"><span>{html.escape(k)}</span><b>{v}</b></div>' for k, v in s['lines']) + '</div>')
+        front = (f'<div class="rk">#{i + 1} · {html.escape(s["date"])}</div><div class="rv">{s["peak_html"]}</div>'
+                 f'<div class="rd">{html.escape(s["sub"])}</div>'
+                 + ''.join(f'<div class="rr"><span>{html.escape(k)}</span><b>{v}</b></div>' for k, v in s['lines']))
+        if s.get('why'):   # flips over to show what the weather and the sea level were doing
+            back = (f'<div class="rk">What drove it</div><ul class="rwl">' + ''.join(f'<li>{html.escape(x)}</li>' for x in s['why']) + '</ul>'
+                    + '<span class="rwhy">↺ Back</span>')
+            return (f'<div class="rcard flip" tabindex="0" role="button" aria-pressed="false" aria-label="Storm {i + 1}: show what drove it">'
+                    f'<div class="rin"><div class="rf">{front}<span class="rwhy">Why? ↻</span></div><div class="rb" aria-hidden="true">{back}</div></div></div>')
+        return f'<div class="rcard">{front}</div>'
     top = ''.join(card(i, s) for i, s in enumerate(storms[:show]))
     more = ''
     if len(storms) > show:
         more = (f'<details class="rmore"><summary>Show all {len(storms)} storms</summary><div class="rcards">'
                 + ''.join(card(i + show, s) for i, s in enumerate(storms[show:])) + '</div></details>')
-    return panel(title, lede, f'<div class="rcards">{top}</div>{more}', wide=True)
+    note = (f'<p class="rsrc" style="margin-top:10px">{html.escape(storm_note)}</p>' if storm_note and any(x.get('why') for x in storms) else '')
+    return panel(title, lede + (' Tap a card to see what drove it.' if note else ''), f'<div class="rcards">{top}</div>{more}{note}', wide=True)
 
 
 def month_picker(group, measures):
@@ -877,7 +885,8 @@ def month_picker(group, measures):
             bar = ''
             if m.get('total'):
                 if r['hi'] is not None and r['hi'] == r['hi']:
-                    bar = f'<i class="tot" style="left:0;width:{pos(r["hi"]):.1f}%"></i>'
+                    bar = (f'<i class="g" style="left:0;width:100%;background:{grad};clip-path:inset(0 {100 - max(pos(r["hi"]), .8):.1f}% 0 0 round 4px)"></i>'
+                           if ramp else f'<i class="tot" style="left:0;width:{pos(r["hi"]):.1f}%"></i>')
             else:
                 if r['lo'] is not None and r['lo'] == r['lo'] and r['hi'] == r['hi']:
                     a, b = pos(r['lo']), max(pos(r['hi']), pos(r['lo']) + 0.8)

@@ -16,6 +16,8 @@ import mapjs  # noqa: E402
 import chartfit  # noqa: E402
 import explain  # noqa: E402
 import theme  # noqa: E402
+_sys.path.append(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'sonde'))
+import why  # noqa: E402
 
 # palette (validated reference palette from the dataviz method)
 # Coastal modern chart colours: bright blues (no teal), the page's sun yellow and coral for accents
@@ -370,6 +372,21 @@ def build_sensor_figs(SS):
     return figs, block, tiles, gparts
 
 
+def _storm_why(r):
+    """Weather and sea level during a storm (Ram Island wind and rain, Portland storm surge), for the flip side of its card."""
+    try:
+        t0 = pd.Timestamp(r.start)
+        t0 = (t0.tz_convert('America/New_York') if t0.tzinfo else t0).tz_localize(None)
+        lines = why.storm_reasons(t0, r.hours)
+        pr = getattr(r, 'min_pres', None)
+        if pr == pr and pr is not None and pr < 1005:
+            lines.insert(0, f'A low-pressure storm: the barometer on the buoy fell to {pr:.0f} hPa.')
+        return lines[:3]
+    except Exception as e:   # context is a nice-to-have
+        print(f'::warning::storm why: {e}')
+        return []
+
+
 def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=None, downloads=None, notice='', tides=None):
     st, ev, lt = S['stats'], S['storms'], S['stats']['latest']
     figs = build_figs(S, bd)
@@ -571,9 +588,10 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
             scards.append(dict(date=f'{r.start:%b %-d, %Y}', peak_html=f'<span class="len" data-m="{r.peak_hs}">{bc.ft(r.peak_hs):.1f} ft</span>',
                                sub=f'{r.hours:.0f} hours · waves from {r.dir}',
                                lines=[('Wave period', f'{r.tp_at_peak:.0f} s'), ('Lowest pressure', f'{r.min_pres:.0f} hPa'),
-                                      ('Wave energy', f'{r.energy_mj_m / 3.6:,.0f} kWh/m')]))
+                                      ('Wave energy', f'{r.energy_mj_m / 3.6:,.0f} kWh/m')], why=_storm_why(r)))
     big = theme.storm_cards('Storm leaderboard', f'The biggest storm events, ranked by peak wave height ({n_ev} in total). '
-                            'A storm here means waves above 1 m (3.3 ft) for 6 hours or more.', scards)
+                            'A storm here means waves above 1 m (3.3 ft) for 6 hours or more.', scards,
+                            storm_note='What drove it, from UNE Ram Island weather and the NOAA Portland tide gauge (actual minus predicted water level).')
     tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
     full = ''
     if 'timeline' in figs:

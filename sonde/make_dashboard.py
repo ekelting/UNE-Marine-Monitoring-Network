@@ -20,7 +20,7 @@ import why  # noqa: E402
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
     '#163E70', '#F26649', '#0096D6', '#F79026', '#9E3D96', '#2E9B80', '#675894', '#860038')
 _SLUG = _os.path.basename(_os.path.normpath(_os.environ.get('BUOY_DIR', ''))) or 'wood-island'
-SALC = '#0097A0' if _SLUG in ('jordan-point',) else BLUE    # trial: chart colours match the month-by-month colour scales
+SALC = '#0097A0'    # salinity is teal everywhere, to match its month-by-month colour scale
 SEQ = ['#E6F3F8', '#BFE0EC', '#7DB7D2', '#3FA9D8', '#0096D6', '#0B6AA8', '#163E70']   # UNE blues, light to dark
 WARM = ['#163E70', '#0096D6', '#BFE0EC', '#FCE6B6', '#F79026', '#F26649', '#860038']   # cold → warm (UNE)
 GRNS = ['#F2F7D6', '#DDEB97', '#C4D82E', '#8FBF4A', '#2E9B80', '#1F6E5B', '#0E4A3C']   # chlorophyll: UNE lime to green
@@ -242,10 +242,16 @@ def level(v, cuts):
     return cuts[-1][1]
 
 
+class _All:
+    """Every page (the Jordan Point trials are now on all water-quality buoys)."""
+    def __contains__(self, _):
+        return True
+
+
 SUSTAINED = ('chl_ugl', 'turb_ntu')          # records and month highs/lows use a rolling 75-minute median for these
 DARK_BAND = {}     # e.g. {'jordan-point': '#B4513D'}: a dark data band with white headings and tabs (tried on Jordan Point, not kept)
-WHY_PAGES = {'jordan-point'}               # trying flip-over 'why' cards here first
-GRADIENT_MONTHS = {'jordan-point'}          # trying value-coloured month bars here first
+WHY_PAGES = _All()                         # flip-over 'why' cards on the record cards
+GRADIENT_MONTHS = _All()                   # value-coloured month bars on one scale
 MONTH_RAMPS = {
     'temp_c':   ['#163E70', '#0096D6', '#7DB7D2', '#FCE6B6', '#F79026', '#F26649'],   # cold to warm
     'sal_psu':  ['#DDF0F1', '#8ECFD2', '#0097A0', '#00717A'],                         # fresh to salty
@@ -467,7 +473,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
             dayser = ser.loc[day0:day0 + pd.Timedelta('23h59min')]
             t0 = dayser.idxmax() if how == 'max' else dayser.idxmin()
             try:
-                lines = why.reasons(f'{col.split("_")[0]}_{how}', t0, float(top.iloc[0]), dfl, tide_local)
+                lines = why.reasons(f'{col.split("_")[0]}_{how}', t0, float(top.iloc[0]), dfl, tide_local, estuary=slug in ('jordan-point', 'saco-river-estuary'))
             except Exception as e:   # context is a nice-to-have: never break the page over it
                 print(f'::warning::why {label}: {e}')
                 lines = []
@@ -503,7 +509,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
         m_ = dict(name=name, rows=rows, note='Bar = lowest to highest reading that month; dot = monthly average.')
         if slug in GRADIENT_MONTHS:   # trial: bars coloured by value on one scale for the whole record
             m_.update(ramp=MONTH_RAMPS[key], fmt=fm,
-                      note='Bar = lowest to highest reading that month, coloured on one scale for the whole record; white dot and number = monthly average. Hover or tap a month for its days, low, and high.')
+                      note='Bar = lowest to highest reading that month, coloured on one scale for the whole record; dark dot and number = monthly average. Hover or tap a month for its days, low, and high.')
         mmeas.append(m_)
     full = theme.panel('Month by month', 'Pick a measurement to see each month, newest first.', theme.month_picker('mo', mmeas), wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))

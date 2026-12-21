@@ -17,6 +17,24 @@ import explain  # noqa: E402
 import theme  # noqa: E402
 import mapjs  # noqa: E402
 import chartfit  # noqa: E402
+_sys.path.append(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'sonde'))
+import why  # noqa: E402
+
+# UNE colours for the measurement colours in each station's site.json (written before the palette change)
+_UNE = {'#eb6834': '#F26649', '#2a78d6': '#0096D6', '#1baf7a': '#2E9B80', '#4a3aa7': '#675894', '#eda100': '#F79026',
+        '#008300': '#C4D82E', '#8a6d3b': '#81720F', '#0d366b': '#163E70'}
+for _v in bc.VARS:
+    if _v.get('color'):
+        _v['color'] = _UNE.get(_v['color'].lower(), _v['color'])
+_TEMP_RAMP = ['#163E70', '#0096D6', '#7DB7D2', '#FCE6B6', '#F79026', '#F26649']
+
+
+def month_ramp(v):
+    """Colour scale for a measurement's month bars: temperatures run cold to warm; others run from a pale tint to the chart colour."""
+    if v['key'].endswith('temp_c') or v['key'].startswith('soil_t') or v['key'] == 'dewpt_c':
+        return _TEMP_RAMP
+    col = v.get('color') or '#0096D6'
+    return [theme.mix('#F6F5F0', col, .12), theme.mix('#F6F5F0', col, .55), col]
 
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
     '#163E70', '#F26649', '#0096D6', '#F79026', '#9E3D96', '#2E9B80', '#675894', '#860038')
@@ -387,17 +405,31 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     if pat:
         tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
     # big events: the days that stood out
-    groups = []
+    groups, backs = [], {}
+    dfl = bc.naive(df).sort_index()
     for key, label, how in [('air_temp_c', 'Hottest day', 'max'), ('air_temp_c', 'Coldest day', 'min'), ('rain_mm', 'Wettest day', 'sum'),
                             ('gust_ms', 'Strongest gust', 'max'), ('water_level_m', 'Highest water', 'max'), ('water_temp_c', 'Warmest water', 'max'),
                             ('do_mgl', 'Lowest oxygen', 'min')]:
         v = bc.VBY.get(key)
         if v is None or key not in df or not df[key].notna().any():
             continue
-        d = getattr(df[key].dropna().resample('1D'), how)().dropna()
+        ser = dfl[key].dropna()
+        d = getattr(ser.resample('1D'), how)().dropna()   # Maine calendar days
         top = d.nsmallest(3) if how == 'min' else d.nlargest(3)
         groups.append((label, [(f'{t:%b %-d, %Y}', cv(x, v, 2) if how == 'sum' else cv(x, v)) for t, x in top.items()]))
-    big = theme.record_cards('Days that stood out', 'The most extreme day for each measurement since the station started, with the next two underneath (daily highs, lows, and totals).', groups)
+        if len(top):   # the record card flips over to show what was going on that day
+            day0 = top.index[0]
+            dayser = ser.loc[day0:day0 + pd.Timedelta('23h59min')]
+            t0 = dayser.idxmin() if how == 'min' else dayser.idxmax()
+            try:
+                lines = why.station_reasons(f'{key}_{how}', t0, float(top.iloc[0]), dfl)
+            except Exception as e:   # context is a nice-to-have: never break the page over it
+                print(f'::warning::why {label}: {e}')
+                lines = []
+            if lines:
+                backs[label] = (f'Why {day0:%b %-d}?', lines, why.SOURCES)
+    big = theme.record_cards('Days that stood out', 'The most extreme day for each measurement since the station started, with the next two underneath (daily highs, lows, and totals).'
+                             + (' Tap a card to see what was going on that day.' if backs else ''), groups, backs)
     if big:
         tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
     full = ''
@@ -417,7 +449,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                 if x is None or pd.isna(x):
                     continue
                 rows.append(dict(month=r['label'], days=f'{int(r["days_with_data"])} of {int(r["days_in_month"])} days', lo=0, mean=None, hi=float(x),
-                                 text_html=f'<b>{cv(x, v, 2)}</b> total'))
+                                 text_html=f'<b>{cv(x, v, 2)}</b> total', avg_html=cv(x, v, 2)))
             else:
                 m_, lo_, hi_ = r.get(f'{k}_mean'), r.get(f'{k}_min'), r.get(f'{k}_max')
                 if m_ is None or pd.isna(m_):
@@ -427,9 +459,12 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                 lo_ = None if (lo_ is None or pd.isna(lo_) or not v.get('month_range', True)) else float(lo_)
                 hi_ = None if (hi_ is None or pd.isna(hi_) or not v.get('month_range', True)) else float(hi_)
                 rows.append(dict(month=r['label'], days=f'{int(r["days_with_data"])} of {int(r["days_in_month"])} days',
-                                 lo=lo_, mean=float(m_), hi=hi_, text_html=f'<b>{cv(m_, v)}</b> avg{rng}'))
-        mmeas.append(dict(name=v['label'], rows=rows, total=tot,
-                          note='Bar = that month\'s total.' if tot else 'Bar = lowest to highest reading that month; dot = monthly average.'))
+                                 lo=lo_, mean=float(m_), hi=hi_, text_html=f'<b>{cv(m_, v)}</b> avg{rng}', avg_html=cv(m_, v),
+                                 lo_html='' if lo_ is None else cv(lo_, v), hi_html='' if hi_ is None else cv(hi_, v)))
+        mmeas.append(dict(name=v['label'], rows=rows, total=tot, ramp=month_ramp(v), fmt=(lambda x, v=v: cv(x, v, 2 if tot else None)),
+                          note=('Bar = that month\'s total, coloured on one scale for the whole record. Hover or tap a month for its days.' if tot else
+                                'Bar = lowest to highest reading that month, coloured on one scale for the whole record; dark dot and number = monthly average. '
+                                'Hover or tap a month for its days, low, and high.')))
     full += theme.panel('Month by month', 'Pick a measurement to see each month, newest first.', theme.month_picker('mo', mmeas), wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
     dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
