@@ -431,7 +431,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
     dfd = S['df']
     groups = []
     for col, label, how, fmt, unit in [('temp_c', 'Warmest water', 'max', None, ''), ('temp_c', 'Coldest water', 'min', None, ''),
-                                       ('sal_psu', 'Freshest water', 'min', '{:.1f}', ' PSU'), ('sal_psu', 'Saltiest water', 'max', '{:.1f}', ' PSU'),
+                                       ('sal_psu', 'Saltiest water', 'max', '{:.1f}', ' PSU'), ('sal_psu', 'Freshest water', 'min', '{:.1f}', ' PSU'),
                                        ('do_mgl', 'Lowest oxygen', 'min', '{:.1f}', ' mg/L'), ('chl_ugl', 'Most algae', 'max', '{:.1f}', ' µg/L'),
                                        ('turb_ntu', 'Cloudiest water', 'max', '{:.0f}', ' NTU')]:
         if col not in dfd or not dfd[col].notna().any():

@@ -80,8 +80,8 @@ SEA_SVG = f'''<div class="sl-wrap">
 <svg viewBox="0 0 320 260" {FRAME} role="img" aria-label="A tide staff on a pier piling; the water climbs the staff as you drag the year slider. Height is exaggerated six times.">
   <rect width="320" height="260" fill="var(--pp-sky)"/>
   {cloud(28, 24, 1.1)}{cloud(240, 44, .8, 4)}
-  <g {SH}><path d="M0 128 C40 104 90 108 130 122 C160 110 190 108 220 122 V150 H0Z" fill="var(--pp-g1)"/>
-    <path d="M0 136 C50 120 110 126 170 136 V150 H0Z" fill="var(--pp-g2)"/></g>
+  <g {SH}><path d="M0 128 C40 104 90 108 130 122 C160 110 190 108 220 122 V260 H0Z" fill="var(--pp-g1)"/>
+    <path d="M0 136 C50 120 110 126 170 136 V260 H0Z" fill="var(--pp-g2)"/></g>
   <g {SH}><rect x="198" y="-6" width="34" height="272" rx="3" fill="var(--pp-wood)"/><rect x="172" y="6" width="24" height="260" rx="2" fill="var(--pp-card)"/></g>
   <g id="slsurf">
     <rect id="slwater" x="0" y="300" width="1" height="1" fill="none"/>
