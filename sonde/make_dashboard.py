@@ -19,6 +19,8 @@ import why  # noqa: E402
 
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
     '#163E70', '#F26649', '#0096D6', '#F79026', '#9E3D96', '#2E9B80', '#675894', '#860038')
+_SLUG = _os.path.basename(_os.path.normpath(_os.environ.get('BUOY_DIR', ''))) or 'wood-island'
+SALC = '#0097A0' if _SLUG in ('jordan-point',) else BLUE    # trial: chart colours match the month-by-month colour scales
 SEQ = ['#E6F3F8', '#BFE0EC', '#7DB7D2', '#3FA9D8', '#0096D6', '#0B6AA8', '#163E70']   # UNE blues, light to dark
 WARM = ['#163E70', '#0096D6', '#BFE0EC', '#FCE6B6', '#F79026', '#F26649', '#860038']   # cold → warm (UNE)
 GRNS = ['#F2F7D6', '#DDEB97', '#C4D82E', '#8FBF4A', '#2E9B80', '#1F6E5B', '#0E4A3C']   # chlorophyll: UNE lime to green
@@ -81,7 +83,7 @@ def build_figs(S):
                        y=_clean(T.tolist()), line=dict(color=VIOLET, width=1.4), meta='len',
                        hovertemplate='%{x|%b %d %I:%M %p}<br>water level %{y:.1f} LUNIT<extra></extra>')))
     spec = [('temp_c', 'Water temp (TUNIT)', ORANGE, 'temp', '%{y:.1f} TUNIT'),
-            ('sal_psu', 'Salinity (PSU)', BLUE, None, '%{y:.2f} PSU'),
+            ('sal_psu', 'Salinity (PSU)', SALC, None, '%{y:.2f} PSU'),
             ('do_mgl', 'Oxygen (mg/L)', AQUA, None, '%{y:.2f} mg/L'),
             ('chl_ugl', 'Chlorophyll (µg/L)', GREEN, None, '%{y:.2f} µg/L'),
             ('trp_ppb', 'Tryptophan (ppb)', MAGENTA, None, '%{y:.1f} ppb'),
@@ -118,7 +120,7 @@ def build_figs(S):
     # 2) tide phase small multiples -----------------------------------------------------
     pt = S.get('phase_tab')
     if pt is not None and len(pt):
-        items = [(c, t, col, m) for c, t, col, m in [('sal_psu', 'Salinity (PSU)', BLUE, None), ('temp_c', 'Water temp (TUNIT)', ORANGE, 'temp'),
+        items = [(c, t, col, m) for c, t, col, m in [('sal_psu', 'Salinity (PSU)', SALC, None), ('temp_c', 'Water temp (TUNIT)', ORANGE, 'temp'),
                                                      ('do_pct', 'Oxygen saturation (%)', AQUA, None), ('turb_ntu', 'Turbidity (NTU)', '#81720F', None)]
                  if (c, 'mean') in pt]
         tr, lay = [], dict(showlegend=False, height=460, margin=dict(l=60, r=20, t=30, b=50), annotations=[], shapes=[])
@@ -248,7 +250,7 @@ MONTH_RAMPS = {
     'sal_psu':  ['#DDF0F1', '#8ECFD2', '#0097A0', '#00717A'],                         # fresh to salty
     'do_mgl':   ['#E6F3F8', '#7DB7D2', '#0096D6', '#163E70'],                         # less to more oxygen (no warning colours)
     'chl_ugl':  ['#F2F7D6', '#C4D82E', '#2E9B80', '#1F6E5B'],                         # little algae to lots
-    'trp_ppb':  ['#FCE6B6', '#F79026', '#81720F'],                                    # little to lots of organic matter
+    'trp_ppb':  ['#F2DCEF', '#C77BBF', '#9E3D96'],                                    # matches the magenta tryptophan chart                                    # little to lots of organic matter
     'turb_ntu': ['#E6F3F8', '#C9B37E', '#81720F'],                                    # clear to murky
 }
 
@@ -307,14 +309,15 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
 
     season = [tile('📆', 'Days on watch', f'{st["days"]:.0f}', f'since {st["first"]:%b %d, %Y}'),
               tile('📡', 'Readings', f'{st["n"]:,}', f'{st["coverage_pct"]:.0f}% of hours covered')]
-    if 'temp_c' in st:
+    _trial = (_os.path.basename(_os.path.normpath(_os.environ.get('BUOY_DIR', ''))) or 'wood-island') in WHY_PAGES
+    if 'temp_c' in st and not _trial:   # on the trial page the records live only in big events
         season += [tile('🔥', 'Warmest water', T(st['temp_c']['max']), f'{st["temp_c"]["tmax"]:%b %d, %Y}'),
                    tile('🧊', 'Coldest water', T(st['temp_c']['min']), f'{st["temp_c"]["tmin"]:%b %d, %Y}')]
-    if 'sal_psu' in st:
+    if 'sal_psu' in st and not _trial:
         season.append(tile('💧', 'Freshest water', f'{st["sal_psu"]["min"]:.1f} PSU', f'{st["sal_psu"]["tmin"]:%b %d, %Y}'))
-    if 'do_mgl' in st:
+    if 'do_mgl' in st and not _trial:
         season.append(tile('🫧', 'Lowest oxygen', f'{st["do_mgl"]["min"]:.1f} mg/L', f'{st["do_mgl"]["tmin"]:%b %d, %Y}'))
-    if 'chl_ugl' in st:
+    if 'chl_ugl' in st and not _trial:
         season.append(tile('🌿', 'Most algae', f'{st["chl_ugl"]["max"]:.1f} µg/L', f'{st["chl_ugl"]["tmax"]:%b %d, %Y}'))
     season_tiles = ''.join(season)
 
