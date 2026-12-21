@@ -218,6 +218,7 @@ footer.site a{color:var(--ink2)}
 .intro{font-size:15.5px;color:var(--ink2);margin:0}
 .pills{display:flex;gap:8px;margin:14px 0 14px;flex-wrap:wrap;align-items:center}
 .pill{font-weight:700;font-size:13px;padding:4px 11px;border-radius:999px;text-decoration:none;color:var(--ink);background:var(--tint);display:inline-block}
+.pills a.pill{background:var(--bandc,var(--tint))}
 .pill.live{background:#A7CE3F}.pill.stale{background:var(--warnc)}.pill.off{background:#D9DEE0}
 .pill.dl{background:transparent;border:2px solid currentColor;padding:4px 12px}
 /* instruments at the same place */
