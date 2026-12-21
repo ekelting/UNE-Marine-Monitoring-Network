@@ -243,7 +243,7 @@ def level(v, cuts):
 
 
 SUSTAINED = ('chl_ugl', 'turb_ntu')          # records and month highs/lows use a rolling 75-minute median for these
-DARK_BAND = {'jordan-point': '#B4513D'}     # trial: a dark data band with white headings and tabs
+DARK_BAND = {}     # e.g. {'jordan-point': '#B4513D'}: a dark data band with white headings and tabs (tried on Jordan Point, not kept)
 WHY_PAGES = {'jordan-point'}               # trying flip-over 'why' cards here first
 GRADIENT_MONTHS = {'jordan-point'}          # trying value-coloured month bars here first
 MONTH_RAMPS = {
