@@ -15,6 +15,7 @@ import mapjs  # noqa: E402
 import chartfit  # noqa: E402
 import explain  # noqa: E402
 import theme  # noqa: E402
+import why  # noqa: E402
 
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
     '#163E70', '#F26649', '#0096D6', '#F79026', '#9E3D96', '#2E9B80', '#675894', '#860038')
@@ -239,6 +240,8 @@ def level(v, cuts):
     return cuts[-1][1]
 
 
+SUSTAINED = ('chl_ugl', 'turb_ntu')          # records and month highs/lows use a rolling 75-minute median for these
+WHY_PAGES = {'jordan-point'}               # trying flip-over 'why' cards here first
 GRADIENT_MONTHS = {'jordan-point'}          # trying value-coloured month bars here first
 MONTH_RAMPS = {
     'temp_c':   ['#163E70', '#0096D6', '#7DB7D2', '#FCE6B6', '#F79026', '#F26649'],   # cold to warm
@@ -440,17 +443,34 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
         tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
     # big events: the days that stood out
     dfd = S['df']
-    groups = []
+    groups, backs = [], {}
+    tide_local = bc.naive(S['tide'].to_frame('v'))['v'].sort_index() if len(S.get('tide', [])) else None
+    dfl = bc.naive(dfd).sort_index()
     for col, label, how, fmt, unit in [('temp_c', 'Warmest water', 'max', None, ''), ('temp_c', 'Coldest water', 'min', None, ''),
                                        ('sal_psu', 'Saltiest water', 'max', '{:.1f}', ' PSU'), ('sal_psu', 'Freshest water', 'min', '{:.1f}', ' PSU'),
                                        ('do_mgl', 'Lowest oxygen', 'min', '{:.1f}', ' mg/L'), ('chl_ugl', 'Most algae', 'max', '{:.1f}', ' µg/L'),
                                        ('turb_ntu', 'Cloudiest water', 'max', '{:.0f}', ' NTU')]:
         if col not in dfd or not dfd[col].notna().any():
             continue
-        d = getattr(dfd[col].dropna().resample('1D'), how)().dropna()
+        ser = dfl[col].dropna()
+        if col in SUSTAINED:   # optical sensors: a record has to last, not be one odd reading
+            ser = ser.rolling('75min', min_periods=2).median().dropna()
+        d = getattr(ser.resample('1D'), how)().dropna()   # Maine calendar days
         top = (d.nsmallest(3) if how == 'min' else d.nlargest(3))
         groups.append((label, [(f'{t:%b %-d, %Y}', T(v) if fmt is None else fmt.format(v) + unit) for t, v in top.items()]))
-    big = theme.record_cards('Days that stood out', 'The most extreme day for each measurement since the buoy went in, with the next two underneath (daily lows and highs).', groups)
+        if slug in WHY_PAGES and len(top):   # trial: the record card flips over to show what was going on that day
+            day0 = top.index[0]
+            dayser = ser.loc[day0:day0 + pd.Timedelta('23h59min')]
+            t0 = dayser.idxmax() if how == 'max' else dayser.idxmin()
+            try:
+                lines = why.reasons(f'{col.split("_")[0]}_{how}', t0, float(top.iloc[0]), dfl, tide_local)
+            except Exception as e:   # context is a nice-to-have: never break the page over it
+                print(f'::warning::why {label}: {e}')
+                lines = []
+            if lines:
+                backs[label] = (f'Why {day0:%b %-d}?', lines, why.SOURCES)
+    big = theme.record_cards('Days that stood out', 'The most extreme day for each measurement since the buoy went in, with the next two underneath (daily lows and highs).'
+                             + (' Tap a card to see what was going on that day.' if backs else ''), groups, backs)
     if big:
         tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
     mmeas = []
@@ -461,8 +481,14 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
             continue
         fm = (lambda v: T(v)) if temp else (lambda v, f=f, unit=unit: f.format(v) + unit)
         rows = []
+        sus = None
+        if key in SUSTAINED and key in dfl:   # month lows and highs that lasted (see SUSTAINED)
+            sm = dfl[key].dropna().rolling('75min', min_periods=2).median().dropna()
+            sus = {k.strftime('%b %Y'): (g.min(), g.max()) for k, g in sm.groupby(sm.index.to_period('M'))}
         for r in mo.to_dict('records')[::-1]:
             m_, lo_, hi_ = r.get(f'{key}_mean'), r.get(f'{key}_min'), r.get(f'{key}_max')
+            if sus and r['label'] in sus:
+                lo_, hi_ = sus[r['label']]
             if m_ is None or pd.isna(m_):
                 continue
             rng = f' <small>({fm(lo_)} to {fm(hi_)})</small>' if not (pd.isna(lo_) or pd.isna(hi_)) else ''

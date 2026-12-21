@@ -137,6 +137,15 @@ def clean(raw):
             bad |= spike.fillna(False)
         removed[c] = int(bad.sum())
         df.loc[bad, c] = np.nan
+    # chlorophyll and turbidity glitches (a bubble, a bit of weed or a fish on the optics) last one or two readings and can be
+    # 50-100x their neighbours. Real blooms and muddy water last hours, so drop readings far above the 7-reading median around them.
+    for c, thr in [('chl_ugl', 10.0), ('turb_ntu', 20.0)]:
+        if c in df and df[c].notna().any():
+            s = df[c]
+            med = s.rolling(7, center=True, min_periods=3).median()
+            spike = (s > 4 * med.clip(lower=0) + thr).fillna(False)
+            removed[c] = removed.get(c, 0) + int(spike.sum())
+            df.loc[spike, c] = np.nan
     for c in ['chl_ugl', 'turb_ntu']:      # small negative readings are offset noise → treat as zero
         if c in df:
             df[c] = df[c].clip(lower=0)
