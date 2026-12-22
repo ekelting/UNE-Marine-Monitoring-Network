@@ -101,7 +101,13 @@ def main():
     for f in ('basemaps.js', 'tripcheck.js', 'river.json', 'bands.json'):                     # the "On the water today" panel and the trip-check page
         shutil.copy(os.path.join(ROOT, 'web', f), os.path.join(a.out, f))
     os.makedirs(os.path.join(a.out, 'trip-check'), exist_ok=True)
-    shutil.copy(os.path.join(ROOT, 'web', 'trip-check', 'index.html'), os.path.join(a.out, 'trip-check', 'index.html'))
+    tc = open(os.path.join(ROOT, 'web', 'trip-check', 'index.html'), encoding='utf-8').read()   # static page: give it the shared header, footer and tab icon
+    import re
+    tc = re.sub(r'<header class="site">.*?</header>', lambda m: theme.header('../', 'trip'), tc, count=1, flags=re.S)
+    tc = re.sub(r'<footer class="site">.*?</footer>', lambda m: theme.footer(), tc, count=1, flags=re.S)
+    tc = re.sub(r'<link rel="icon" href="[^"]*">', lambda m: theme.FAVICON, tc, count=1)
+    tc = tc.replace('UNE Marine Monitoring Network</title>', theme.SITE_NAME + '</title>')
+    open(os.path.join(a.out, 'trip-check', 'index.html'), 'w', encoding='utf-8').write(tc)
     fetch_ndbc(os.path.join(a.out, 'ndbc-44007.json'))
     fetch_tides(os.path.join(a.out, 'tides.json'))
     shutil.copy(os.path.join(ROOT, 'buoys.json'), os.path.join(a.out, 'buoys.json'))

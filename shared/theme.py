@@ -149,11 +149,35 @@ def type_labels(kinds):
 # ---------------- page chrome ----------------
 FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">')
-FAVICON = ('<link rel="icon" href="data:image/svg+xml,' + ('<svg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'-22 -22 44 44\'>'
-           '<circle r=\'18\' fill=\'%23F6F5F0\' stroke=\'%230097A0\' stroke-width=\'6\'/></svg>') + '">')
+# logo: wave-on-axes mark. Header = line version T4 (teal outline, ink axes, teal wave); footer = T2 (deep teal tile, white axes, sea-teal wave).
+def logo_mark(size=36, style='line', small=False):
+    sw, ww = (8, 10) if small else (3.5, 5)
+    ax = 'M22 74V22M22 74h52' if small else 'M20 76V20M20 76h58'
+    wv = 'M26 54c7-18 14-18 21 0s14 18 21 0' if small else 'M22 54c7-16 14-16 21 0s14 16 21 0 9-11 12-8'
+    if style == 'line':
+        box, axc, wc = '<rect x="2" y="2" width="92" height="92" rx="21" fill="#FFFFFF" stroke="#0097A0" stroke-width="4"/>', '#231F20', '#0097A0'
+    else:
+        box, axc, wc = '<rect width="96" height="96" rx="22" fill="#00717A"/>', '#FFFFFF', '#8ECFD2'
+    arrows = '' if small else f'<path d="M18 18l2-4 2 4M80 74l4 2-4 2" stroke="{axc}" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'
+    return (f'<svg class="lmark" width="{size}" height="{size}" viewBox="0 0 96 96" aria-hidden="true">{box}'
+            f'<path d="{ax}" stroke="{axc}" stroke-width="{sw}" stroke-linecap="round" fill="none"/>{arrows}'
+            f'<path d="{wv}" stroke="{wc}" stroke-width="{ww}" fill="none" stroke-linecap="round"/></svg>')
+
+
+def wordmark(ink='#231F20', wave='#0097A0', sub='#00717A', cls=''):
+    e = (f'<svg class="we" viewBox="0 0 62 54" aria-hidden="true"><path d="M7 30c8-22 16-22 24 0s16 22 24 0" stroke="{wave}" '
+         f'stroke-width="11" fill="none" stroke-linecap="round"/></svg>')
+    return (f'<span class="wm {cls}"><span class="w1" style="color:{ink}">Curr{e}nt</span>'
+            f'<span class="w2" style="color:{sub}">ANALYSIS · UNE</span></span>')
+
+
+SITE_NAME = 'Current Analysis by UNE'
+FAVICON = ('<link rel="icon" href="data:image/svg+xml,' + logo_mark(64, 'line', small=True).replace('class="lmark" ', 'xmlns="http://www.w3.org/2000/svg" ')
+           .replace(' aria-hidden="true"', '').replace('#', '%23').replace('"', "'") + '">')
 
 NAV = [('stations', 'Stations', '#stations'), ('trip', 'Trip check', 'trip-check/'),
-       ('explained', 'Saco Bay, explained', 'saco-bay/'), ('analyses', 'Data analyses', 'analysis/')]
+       ('explained', 'Saco Bay, explained', 'saco-bay/'), ('analyses', 'Analyses', 'analysis/')]
+LIVE_URL = 'https://data.iceandclimate.org/'
 
 
 def header(base='../', active=''):
@@ -162,17 +186,19 @@ def header(base='../', active=''):
             return '#stations' if base == './' else base + '#stations'
         return base + h
     links = ''.join(f'<a href="{href(k, h)}"{" aria-current=page" if k == active else ""}>{t}</a>' for k, t, h in NAV)
-    return (f'<header class="site"><a class="brand" href="{base}">UNE Marine Monitoring Network</a>'
+    links += f'<a class="live" href="{LIVE_URL}">Live readings on the UNE network ↗</a>'
+    return (f'<header class="site"><a class="brand" href="{base}" aria-label="{SITE_NAME}, home">{logo_mark(38)}{wordmark()}</a>'
             f'<button class="navbtn" aria-expanded="false" aria-controls="mainnav" onclick="this.setAttribute(\'aria-expanded\',this.getAttribute(\'aria-expanded\')!==\'true\')">Menu</button>'
             f'<nav id="mainnav" aria-label="Main">{links}</nav></header>')
 
 
 def footer(extra=''):
-    return ('<footer class="site"><div><b>Monitoring Network + Stations</b><br>'
-            '<a href="mailto:wkochtitzky@une.edu">Dr. Will Kochtitzky</a></div>'
-            '<div><b>The Fathom buoy</b><br><a href="mailto:pthibodeau1@une.edu">Dr. Tricia Thibodeau</a></div>'
-            '<div><b>Dashboards + Analysis</b><br><a href="mailto:ekelting@une.edu">Dr. Emily Kelting</a></div>'
-            f'<div class="fr">University of New England · Biddeford, Maine{("<br>" + extra) if extra else ""}</div></footer>')
+    return ('<footer class="site"><div class="fbrand">' + logo_mark(60, 'matte') + wordmark('#FFFFFF', '#8ECFD2', '#8ECFD2', 'st') + '</div>'
+            '<div><b>Data</b><br>Monitoring network: <a href="mailto:wkochtitzky@une.edu">Dr. Will Kochtitzky</a>. '
+            'Fathom buoy: <a href="mailto:pthibodeau1@une.edu">Dr. Tricia Thibodeau</a>. Plus NOAA, USGS, and NWS.</div>'
+            '<div><b>Analysis and website</b><br><a href="mailto:ekelting@une.edu">Dr. Emily Kelting</a>, School of Mathematics and Data Science</div>'
+            '<div><b>Using these data</b><br>Please credit the University of New England Marine and Environmental Monitoring program.'
+            f'{("<br>" + extra) if extra else ""}</div></footer>')
 
 
 CSS = r"""
@@ -199,9 +225,17 @@ header.site nav a[aria-current]{border-bottom-color:var(--ink)}
 @media (max-width:900px){.navbtn{display:block}header.site nav{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;gap:0;background:var(--paper);border-bottom:2px solid var(--ink);padding:6px 16px 12px}
  header.site nav a{padding:10px 0;border-bottom:1px solid var(--line)}.navbtn[aria-expanded="true"]+nav{display:flex}}
 /* footer */
-footer.site{display:flex;flex-wrap:wrap;gap:16px 44px;padding:26px clamp(16px,3vw,40px);background:var(--paper);color:var(--ink2);font-size:14px;border-top:2px solid var(--ink)}
-footer.site b{color:var(--ink)}footer.site .fr{margin-left:auto}
-footer.site a{color:var(--ink2)}
+footer.site{display:grid;grid-template-columns:200px repeat(3,minmax(0,1fr));gap:20px 40px;align-items:start;padding:36px clamp(16px,3vw,40px);background:var(--ink);color:#C9C6BE;font-size:14px;line-height:1.5}
+footer.site b{color:#FFFFFF}footer.site a{color:#C9C6BE}
+footer.site .fbrand{display:flex;flex-direction:column;align-items:center;gap:10px}
+@media (max-width:900px){footer.site{grid-template-columns:1fr}footer.site .fbrand{align-items:flex-start}}
+.wm{display:inline-flex;flex-direction:column;gap:3px;line-height:1}.wm .w1{font-weight:800;font-size:21px;letter-spacing:-.02em;white-space:nowrap}
+.wm .we{display:inline-block;width:.6em;height:.52em;margin:0 1px;vertical-align:baseline}.wm .w2{font-weight:600;font-size:8.5px;letter-spacing:.18em;white-space:nowrap}
+.wm.st{align-items:center}.wm.st .w1{font-size:26px}.wm.st .w2{font-size:10.5px}
+header.site .brand{display:flex;align-items:center;gap:10px}header.site .lmark{flex:none}
+header.site nav a.live{background:#0097A0;color:#fff;border-radius:999px;padding:7px 14px;border:0;letter-spacing:.03em}header.site nav{align-items:center}
+@media (max-width:900px){header.site nav a.live{align-self:flex-start;margin-top:8px}}
+@media (max-width:520px){header.site .wm{display:none}}
 .gen{font-size:13px;color:var(--muted)}
 /* layout */
 .pad{padding-left:clamp(16px,3vw,40px);padding-right:clamp(16px,3vw,40px)}
@@ -720,6 +754,7 @@ def fix_title(page):
 
 
 def head(title, desc=''):
+    title = title.replace('UNE Marine Monitoring Network', SITE_NAME)
     first, sep, rest = title.partition(' · ')
     title = TITLE_FIX.get(first, first) + sep + rest
     d = f'<meta name="description" content="{html.escape(desc)}">' if desc else ''
