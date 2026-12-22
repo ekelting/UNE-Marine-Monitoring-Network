@@ -843,7 +843,7 @@ def record_cards(title, lede, groups, backs=None):
     return panel(title, lede, f'<div class="rcards">{cards}</div>' + (f'<p class="rsrc" style="margin-top:10px">{html.escape(note)}</p>' if note else ''), wide=True)
 
 
-def storm_cards(title, lede, storms, show=10, storm_note=''):
+def storm_cards(title, lede, storms, show=5, storm_note=""):
     """Wave-buoy storm leaderboard as record cards. storms = [dict(date, peak_html, sub, lines=[(k, v)])], biggest first."""
     if not storms:
         return panel(title, lede, '<p>No storm events yet.</p>', wide=True)

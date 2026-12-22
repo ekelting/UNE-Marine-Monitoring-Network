@@ -16,6 +16,7 @@ import wxfull
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'shared'))
 import explain  # noqa: E402
 import theme  # noqa: E402
+import envfull  # noqa: E402
 import mapjs  # noqa: E402
 import chartfit  # noqa: E402
 _sys.path.append(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'sonde'))
@@ -44,7 +45,7 @@ BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
     '#163E70', '#F26649', '#0096D6', '#F79026', '#9E3D96', '#2E9B80', '#675894', '#860038')
 CAT = [ORANGE, BLUE, AQUA, VIOLET, YELLOW, MAGENTA, GREEN, RED]
 SEQ = ['#E6F3F8', '#BFE0EC', '#7DB7D2', '#3FA9D8', '#0096D6', '#0B6AA8', '#163E70']   # UNE blues, light to dark
-UNITPH = {'temp': 'TUNIT', 'speed': 'SUNIT', 'rain': 'RUNIT', 'len': 'LUNIT', 'solar': 'WUNIT'}
+UNITPH = {'temp': 'TUNIT', 'speed': 'SUNIT', 'rain': 'RUNIT', 'len': 'LUNIT', 'solar': 'WUNIT', 'kpa': 'KUNIT'}
 esc = html.escape
 
 
@@ -375,7 +376,13 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     df = S['df']
     if bc.CFG.get('wx_full'):
         S['wxD'] = wxfull.daily_table(S['df'])
+    ENV = bool(bc.CFG.get('env_full'))
+    ekind = 'pond' if 'do_mgl' in S['df'] else 'marsh'
+    if ENV:
+        S['envD'] = envfull.daily_table(S['df'])
     figs = build_figs(S)
+    if ENV:
+        figs.pop('days', None)
     if S.get('wxD') is not None:     # the day-by-day calendar covers the daily lines and the wind arrows
         figs.pop('days', None); figs.pop('windcal', None)
         sh_fig, sh_stats = wxfull.soil_heat(df)
@@ -492,6 +499,8 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                  f'<div id="map" style="height:380px;border-radius:12px;overflow:hidden"></div>{mapjs.LEGEND}<div style="margin-top:10px">{where}</div>')
     if S.get('wxD') is not None:     # the extremes live in big events; the overview describes an ordinary day
         ov = theme.panel('A typical day lately', 'The last 30 days.', theme.insight_list(theme.unitize(theme.H(wxfull.typical(S['df'], S['wxD']))), 6))
+    elif ENV:
+        ov = theme.panel('A typical day lately', 'The last 30 days.', theme.insight_list(theme.H(envfull.typical(S['df'], S['envD'], ekind)), 6))
     else:
         ov = theme.panel('What the data says', '', theme.insight_list(cards, 5))
     ov = (ov
@@ -538,13 +547,14 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
             t0 = dayser.idxmin() if how == 'min' else dayser.idxmax()
             try:
                 lines = (wxfull.forest_reasons(f'{key}_{how}', t0, dfl, S['wxD']) if S.get('wxD') is not None
+                         else envfull.reasons(f'{key}_{how}', t0, dfl, S['envD']) if ENV
                          else why.station_reasons(f'{key}_{how}', t0, float(top.iloc[0]), dfl))
             except Exception as e:   # context is a nice-to-have: never break the page over it
                 print(f'::warning::why {label}: {e}')
                 lines = []
             if lines:
                 backs[label] = (f'Why {day0:%b %-d}?', lines, ('What was going on, from this station\'s own sensors and the sunshine at '
-                                + bc.CFG['open_sky'].get('name', 'a nearby station') + '.') if S.get('wxD') is not None else why.SOURCES)
+                                + bc.CFG['open_sky'].get('name', 'a nearby station') + '.') if S.get('wxD') is not None else envfull.SOURCES if ENV else why.SOURCES)
     big = theme.record_cards('Days that stood out', 'The most extreme day for each measurement since the station started, with the next two underneath (daily highs, lows, and totals).'
                              + (' Tap a card to see why.' if backs else ''), groups, backs)
     if big:
@@ -591,6 +601,9 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     if S.get('wxD') is not None:
         full += theme.panel('Month by month', '',
                             wxfull.month_by_month(S['wxD'], month_ramp(bc.VBY['air_temp_c']), month_ramp(bc.VBY['rain_mm']), theme.ramp_at), wide=True)
+    elif ENV:
+        full += theme.panel('Day by day', '', envfull.every_day(S['envD'], ekind), wide=True)
+        full += theme.panel('Month by month', '', envfull.month_by_month(S['envD']), wide=True)
     else:
         full += theme.panel('Month by month', '', theme.month_picker('mo', mmeas), wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
@@ -781,14 +794,14 @@ const FIGS = %%FIGS%%;
 let unit = 'us';
 try { unit = localStorage.getItem('wq-unit') || 'us'; } catch (e) {}
 const ORIG = JSON.parse(JSON.stringify(FIGS));
-const CONV = {temp:c=>c*9/5+32, dtemp:c=>c*9/5, speed:v=>v*2.23694, rain:v=>v/25.4, len:v=>v*3.28084, depth:v=>v/2.54, solar:v=>v*0.3170, energy:v=>v*317.1, diff:v=>v*5.580};
-const UNITS = {us:{temp:'°F', dtemp:'°F', speed:'mph', rain:'in', len:'ft', depth:'in', solar:'BTU/ft²/h', energy:'BTU/ft²', diff:'in²/h'}, si:{temp:'°C', dtemp:'°C', speed:'m/s', rain:'mm', len:'m', depth:'cm', solar:'W/m²', energy:'kWh/m²', diff:'mm²/s'}};
+const CONV = {kpa:v=>v*0.29530, temp:c=>c*9/5+32, dtemp:c=>c*9/5, speed:v=>v*2.23694, rain:v=>v/25.4, len:v=>v*3.28084, depth:v=>v/2.54, solar:v=>v*0.3170, energy:v=>v*317.1, diff:v=>v*5.580};
+const UNITS = {us:{kpa:'inHg', temp:'°F', dtemp:'°F', speed:'mph', rain:'in', len:'ft', depth:'in', solar:'BTU/ft²/h', energy:'BTU/ft²', diff:'in²/h'}, si:{kpa:'kPa', temp:'°C', dtemp:'°C', speed:'m/s', rain:'mm', len:'m', depth:'cm', solar:'W/m²', energy:'kWh/m²', diff:'mm²/s'}};
 function unitKey(){ return unit==='si' ? 'metric' : 'us'; }
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
 function sub(s){ if (typeof s!=='string') return s; const u=UNITS[unit];
   s=s.replace(/\{(temp|dtemp|speed|rain|len|depth|solar|energy|diff):([-\d.]+):(\d)\}/g,(_,c,v,d)=>{ v=+v; return (unit==='us'&&CONV[c]) ? CONV[c](v).toFixed(c==='rain'?2:(d==='9'?0:+d))+' '+UNITS.us[c] : v.toFixed(d==='9'?1:+d)+' '+UNITS.si[c]; });
   if (unit==='us') s=s.replace(/(^|[^\w.])(\d+)–(\d+) cm\b/g,(_,p,a,b)=>p+Math.round(a/2.54)+'–'+Math.round(b/2.54)+' in').replace(/(^|[^\w.–])(\d+) cm\b/g,(_,p,a)=>p+Math.round(a/2.54)+' in');
-  return s.replaceAll('DUNIT',u.dtemp).replaceAll('WUNIT',u.solar).replaceAll('TUNIT',u.temp).replaceAll('SUNIT',u.speed).replaceAll('RUNIT',u.rain).replaceAll('LUNIT',u.len); }
+  return s.replaceAll('KUNIT',u.kpa).replaceAll('DUNIT',u.dtemp).replaceAll('WUNIT',u.solar).replaceAll('TUNIT',u.temp).replaceAll('SUNIT',u.speed).replaceAll('RUNIT',u.rain).replaceAll('LUNIT',u.len); }
 function conv(a,f){return Array.isArray(a)? a.map(x=>Array.isArray(x)? conv(x,f) : (x==null? null: f(x))) : a;}
 function themed(layout){
   const ink=css('--ink2'), grid=css('--grid');

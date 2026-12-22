@@ -115,7 +115,8 @@
       "tile": true,
       "dec": 1,
       "month_range": false,
-      "color": "#4a3aa7"
+      "color": "#4a3aa7",
+      "conv": "kpa"
     }
   ],
   "sister_sites": [
@@ -197,5 +198,6 @@
       "lat": 43.44379,
       "lon": -70.348578
     }
-  ]
+  ],
+  "env_full": true
 }
