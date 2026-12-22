@@ -36,7 +36,7 @@
   "archive_url": "https://une.app.box.com/s/6gm2pq078kwrdsxzy94zenltzu4gppmy/folder/382628073259",
   "notes": [
     "This buoy carries a Fathom acoustic receiver (the kind used to detect fish fitted with small sound tags) plus water sensors. Fish detections are not part of the public data feed; the page shows the water measurements.",
-    "Launched May 2026 off Camp Ellis; moved near Ram Island in mid-September; last reading Sep 24, 2026. Readings taken anywhere other than its two moorings (for example at the dock after recovery) are left out. Water readings after the move on Sep 15 are left out too: the sensors were reading air, not water (daily swings of 10–25 °C, no salinity).",
+    "Launched May 2026 off Camp Ellis; moved near Ram Island in mid-September; last reading Sep 24, 2026. Readings taken anywhere other than its two moorings (for example at the dock after recovery) are left out. Water readings after the move on Sep 15 are left out too: the sensors were reading air, not water (daily swings of 18–45 °F, or 10–25 °C, and no salinity).",
     "Questions about this buoy: Dr. Tricia Thibodeau, UNE (pthibodeau1@une.edu)."
   ],
   "vars": [
@@ -213,5 +213,6 @@
       "why": "After the buoy was moved on Sep 15 its water sensors read like air (daily swings of 10–25 °C, oxygen pinned near 100%, no salinity), so they were out of the water."
     }
   ],
-  "source_label": "Fathom live dashboard (ArcGIS)"
+  "source_label": "Fathom live dashboard (ArcGIS)",
+  "wq_full": true
 }

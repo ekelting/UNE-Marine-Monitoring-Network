@@ -370,6 +370,27 @@ def build_figs(S):
     return figs
 
 
+def _wq_reasons(key, how, t0, value, dfl):
+    """Fathom buoy: reuse the sonde explanations (tide, Saco River, rain, air, offshore sea)."""
+    k = {'water_temp_c': 'temp', 'sal_psu': 'sal', 'do_pct': 'do', 'cdom_ppb': 'cdom'}.get(key)
+    d = dfl.rename(columns={'water_temp_c': 'temp_c'})
+    ph = why._sources().get('pwm_tide')
+    tide = bc.naive(ph[['pred_m']])['pred_m'] if ph is not None and ph.index.tz is not None else (ph['pred_m'] if ph is not None else None)
+    if k == 'cdom':
+        day = pd.Timestamp(t0).normalize()
+        out = [f'{pd.Timestamp(t0):%-I:%M %p}.']
+        riv, rain = why._river(day), why._rain3(day)
+        if riv:
+            out.append(riv[1] + (': more river water carrying tea-coloured material from marshes and forests.' if riv[0] > 1.2 else '.'))
+        if rain and rain[0] >= .25:
+            out.append(f'{rain[0]:.2f} in of rain in the 3 days before washed organic matter into the river.')
+        s_ = d['sal_psu'].asof(t0) if 'sal_psu' in d else None
+        if s_ is not None and s_ == s_:
+            out.append(f'Salinity was {s_:.1f} PSU' + (', fresher than usual: river water had reached the buoy.' if s_ < d['sal_psu'].median() - 1 else '.'))
+        return out[:4]
+    return why.reasons(f'{k}_{how}', t0, None if k == 'do' else value, d, tide, estuary=False)
+
+
 def _pill_names(df):
     """One pill per kind of measurement: depths folded together, housekeeping channels left out."""
     import re as _re
@@ -397,8 +418,9 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     ekind = 'pond' if 'do_mgl' in S['df'] else 'marsh'
     if ENV:
         S['envD'] = envfull.daily_table(S['df'])
+    WQ = bool(bc.CFG.get('wq_full'))
     figs = build_figs(S)
-    if ENV:
+    if ENV or WQ:
         figs.pop('days', None)
         if ekind == 'marsh':
             sn_ = envfull.spring_neap(S['df'])
@@ -528,6 +550,11 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         ov = theme.panel('A typical day lately', 'The last 30 days.', theme.insight_list(theme.unitize(theme.H(wxfull.typical(S['df'], S['wxD']))), 6))
     elif ENV:
         ov = theme.panel('A typical day lately', 'The last 30 days.', theme.insight_list(theme.H(envfull.typical(S['df'], S['envD'], ekind)), 6))
+    elif WQ:
+        import wqfull
+        e_, s_ = S['df'].index.max(), S['df'].index.max() - pd.Timedelta(days=30)
+        ov = theme.panel('A typical day lately' if not bc.CFG.get('offline') else 'A typical day, last month on the water',
+                         f'{s_:%b %-d} – {e_:%b %-d, %Y}.' if bc.CFG.get('offline') else 'The last 30 days.', theme.insight_list(theme.H(wqfull.typical(S['df'])), 6))
     else:
         ov = theme.panel('What the data says', '', theme.insight_list(cards, 5))
     ov = (ov
@@ -568,10 +595,12 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     # big events: the days that stood out
     groups, backs = [], {}
     dfl = bc.naive(df).sort_index()
-    for key, label, how in [('air_temp_c', 'Hottest day', 'max'), ('air_temp_c', 'Coldest day', 'min'), ('rain_mm', 'Wettest day', 'sum'),
+    for key, label, how in ([('air_temp_c', 'Hottest day', 'max'), ('air_temp_c', 'Coldest day', 'min'), ('rain_mm', 'Wettest day', 'sum'),
                             ('gust_ms', 'Strongest gust', 'max'), ('water_level_m', 'Highest water', 'max'), ('water_temp_c', 'Warmest water', 'max'),
                             ('do_mgl', 'Lowest oxygen', 'min')] + ([('sal_psu', 'Freshest water', 'min'), ('sal_psu', 'Saltiest water', 'max'),
-                                                                   ('water_level_m', 'Lowest water', 'min')] if ENV and ekind == 'pond' else []):
+                                                                   ('water_level_m', 'Lowest water', 'min')] if ENV and ekind == 'pond' else [])
+                           + ([('water_temp_c', 'Coldest water', 'min'), ('sal_psu', 'Saltiest water', 'max'), ('sal_psu', 'Freshest water', 'min'),
+                               ('do_pct', 'Lowest oxygen', 'min'), ('cdom_ppb', 'Most organic matter', 'max')] if WQ else [])):
         v = bc.VBY.get(key)
         if v is None or key not in df or not df[key].notna().any():
             continue
@@ -584,7 +613,8 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
             dayser = ser.loc[day0:day0 + pd.Timedelta('23h59min')]
             t0 = dayser.idxmin() if how == 'min' else dayser.idxmax()
             try:
-                lines = (wxfull.forest_reasons(f'{key}_{how}', t0, dfl, S['wxD']) if S.get('wxD') is not None
+                lines = (_wq_reasons(key, how, t0, float(top.iloc[0]), dfl) if WQ else
+                         wxfull.forest_reasons(f'{key}_{how}', t0, dfl, S['wxD']) if S.get('wxD') is not None
                          else envfull.reasons(f'{key}_{how}', t0, dfl, S['envD']) if ENV
                          else why.station_reasons(f'{key}_{how}', t0, float(top.iloc[0]), dfl))
             except Exception as e:   # context is a nice-to-have: never break the page over it
@@ -593,6 +623,8 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
             if lines:
                 backs[label] = (f'Why {day0:%b %-d}?', lines, ('What was going on, from this station\'s own sensors.' if wxfull.self_sky() else 'What was going on, from this station\'s own sensors and the sunshine at '
                                 + bc.CFG['open_sky'].get('name', 'a nearby station') + '.') if S.get('wxD') is not None else envfull.SOURCES if ENV else why.SOURCES)
+                if WQ:
+                    backs[label] = (backs[label][0], backs[label][1], why.SOURCES)
     if ENV and ekind == 'marsh' and 'tide_range' in S['envD']:
         tr_ = S['envD']['tide_range'].dropna().nlargest(3)
         if len(tr_):
@@ -649,6 +681,10 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     if S.get('wxD') is not None:
         full += theme.panel('Month by month', '',
                             wxfull.month_by_month(S['wxD'], month_ramp(bc.VBY['air_temp_c']), month_ramp(bc.VBY['rain_mm']), theme.ramp_at), wide=True)
+    elif WQ:
+        import wqfull
+        full += theme.panel('Day by day', '', wqfull.every_day(S['df']), wide=True)
+        full += theme.panel('Month by month', '', theme.month_picker('mo', mmeas), wide=True)
     elif ENV:
         full += theme.panel('Day by day', '', envfull.every_day(S['envD'], ekind), wide=True)
         full += theme.panel('Month by month', '', envfull.month_by_month(S['envD']), wide=True)
