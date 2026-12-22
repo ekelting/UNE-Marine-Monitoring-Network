@@ -281,8 +281,8 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
     def T(c, dec=1):
         return f'<span class="temp" data-c="{c}" data-d="{dec}">{bc.c2f(c):.{dec}f} °F</span>'
 
-    def T2(c):        # the other unit, for subtitles
-        return f'<span class="temp-alt" data-c="{c}">{c:.1f} °C</span>'
+    def T2(c):        # subtitle under the temperature tile (the switch handles units)
+        return 'at the surface'
 
     def g(c):
         return lt[c][0] if c in lt else np.nan
@@ -384,7 +384,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
     here = {}
     if 'temp_c' in st:
         t = st['temp_c']
-        here['water_temp'] = f'typically {bc.c2f(t["median"]):.0f} °F ({t["median"]:.1f} °C); {bc.c2f(t["min"]):.0f}–{bc.c2f(t["max"]):.0f} °F so far.'
+        here['water_temp'] = theme.H('typically ' + theme.uv(t["median"], "temp", 0, 0, f'{bc.c2f(t["median"]):.0f} °F') + '; ' + theme.uv(t["min"], "temp", 0, 0, f'{bc.c2f(t["min"]):.0f} °F') + ' to ' + theme.uv(t["max"], "temp", 0, 0, f'{bc.c2f(t["max"]):.0f} °F') + ' so far.')
     if 'sal_psu' in st:
         t = st['sal_psu']
         here['salinity'] = f'typically {t["median"]:.1f} PSU; lowest so far {t["min"]:.1f}, highest {t["max"]:.1f}.'
@@ -425,10 +425,9 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
                  '<button class="seg" data-map="satellite" aria-pressed="false">Satellite</button>'
                  '<button class="seg" data-map="chart" aria-pressed="false">Nautical chart</button></div>'
                  f'<div id="map" style="height:380px;border-radius:12px;overflow:hidden"></div>{mapjs.LEGEND}<div style="margin-top:10px">{where}</div>')
-    ov = (theme.panel('Since the buoy went in', 'Big-picture numbers from every reading so far.',
-                      f'<div class="grid tiles season">{season_tiles}</div><h3 style="font-size:18px;margin:18px 0 8px">What the data says</h3>'
-                      + theme.insight_list(cards) +
-                      f'<h3 style="font-size:18px;margin:18px 0 6px">How salty is it?</h3><div class="chips">{vibes}</div>')
+    import sondefull
+    ov = (theme.panel('A typical day lately', 'The last 30 days.', theme.insight_list(sondefull.typical(S), 6)
+                      + f'<h3 style="font-size:18px;margin:18px 0 6px">How salty is it?</h3><div class="chips">{vibes}</div>')
           + theme.panel('Where is the buoy?', '', where_map))
     # tabs sorted by the question a visitor asks
     if 'timeline' in figs:
@@ -446,7 +445,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
     if 'diel' in figs:
         pat += theme.panel('The daily rhythm', 'The typical value for each hour of the day, with the middle half of readings shaded. Algae make oxygen in sunlight '
                            'and everything uses it up overnight; the water warms through the afternoon.', '<div id="diel" class="chart"></div>')
-    if cal_btns:
+    if False and cal_btns:   # replaced by Day by day in the full record
         pat += theme.panel('The water calendar', 'Each square is one day. Pick what to colour by. Blank squares = no data.',
                            f'<div class="maptools">{cal_btns}</div><div id="calendar" class="chart"></div>', wide=True)
     if pat:
@@ -511,7 +510,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
             m_.update(ramp=MONTH_RAMPS[key], fmt=fm,
                       note='')
         mmeas.append(m_)
-    full = theme.panel('Month by month', '', theme.month_picker('mo', mmeas), wide=True)
+    full = theme.panel('Day by day', '', sondefull.every_day(S['df']), wide=True) + theme.panel('Month by month', '', theme.month_picker('mo', mmeas), wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
     dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
     DATA = (f'<section class="databand pad{" dark" if slug in DARK_BAND else ""}" id="data"'
@@ -535,7 +534,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
                                     'Humidity inside the hull', theme.spark([None if pd.isna(x) else float(x) for x in d], [f'{d.index[0]:%b %-d}', f'{d.index[-1]:%b %-d}'], '#0096D6', '%'))
     health = (f'<h3 style="font-size:18px;margin:16px 0 4px">Buoy health</h3><div class="health">{htiles}</div>'
               '<p class="t-sub" style="font-size:14px;margin-top:8px">Humidity creeping upward can mean moisture is getting in.</p>') if htiles else ''
-    how = ('<p>The BlueSonde is a round float, about 30 cm across, with a solar panel on top and a sensor compartment underneath. '
+    how = ('<p>The BlueSonde is a round float, about a foot (30 cm) across, with a solar panel on top and a sensor compartment underneath. '
            'The sensors sit just below the surface and measure the water every 15 minutes: temperature, salinity, dissolved oxygen, '
            'and light-based sensors for algae, tryptophan or cloudiness.</p><p>Readings go out over the cell network to the CUMULUS '
            'data service, and this page copies them every hour.</p>' + health)
