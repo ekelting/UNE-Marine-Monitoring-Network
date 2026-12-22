@@ -127,7 +127,7 @@
       "color": "#2a78d6"
     },
     {
-      "field": "ram_total_solar",
+      "field": "ram_par",
       "key": "solar_wm2",
       "label": "Sunlight",
       "emoji": "☀️",
@@ -145,7 +145,7 @@
       "conv": "solar"
     },
     {
-      "field": "ram_par",
+      "field": "ram_total_solar",
       "key": "par",
       "label": "Plant-usable light (PAR)",
       "emoji": "🌿",
@@ -239,5 +239,13 @@
       "lat": 43.44379,
       "lon": -70.348578
     }
-  ]
+  ],
+  "wx_full": true,
+  "wx_setting": "island",
+  "open_sky": {
+    "dir": ".",
+    "field": "ram_par",
+    "par_field": "ram_total_solar",
+    "name": "Ram Island"
+  }
 }

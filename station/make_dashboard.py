@@ -591,7 +591,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                 print(f'::warning::why {label}: {e}')
                 lines = []
             if lines:
-                backs[label] = (f'Why {day0:%b %-d}?', lines, ('What was going on, from this station\'s own sensors and the sunshine at '
+                backs[label] = (f'Why {day0:%b %-d}?', lines, ('What was going on, from this station\'s own sensors.' if wxfull.self_sky() else 'What was going on, from this station\'s own sensors and the sunshine at '
                                 + bc.CFG['open_sky'].get('name', 'a nearby station') + '.') if S.get('wxD') is not None else envfull.SOURCES if ENV else why.SOURCES)
     if ENV and ekind == 'marsh' and 'tide_range' in S['envD']:
         tr_ = S['envD']['tide_range'].dropna().nlargest(3)

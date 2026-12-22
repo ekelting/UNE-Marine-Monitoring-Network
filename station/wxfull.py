@@ -23,6 +23,16 @@ WIND_BINS = [(0.894, '#E3E2DC', 'still', .45), (1.788, '#C9C7BF', 'calm', .55), 
              (4.470, '#0096D6', 'breezy', .8), (5.811, '#163E70', 'windy', .92), (99, '#675894', 'very windy', 1)]
 
 
+def forest():
+    """True for a station under trees (363 Acre Woods); False for an open site such as Ram Island."""
+    return bc.CFG.get('wx_setting', 'forest') == 'forest'
+
+
+def self_sky():
+    """True when the open-sky sunlight is this station's own sensor."""
+    return (bc.CFG.get('open_sky') or {}).get('dir') in ('.', './')
+
+
 def wind_label(i, tok):
     """Legend text for class i; tok(v) renders a unit-switching speed."""
     up, _, name, _ = WIND_BINS[i]
@@ -202,7 +212,12 @@ def month_by_month(D, ramp_t, ramp_r, ramp_at):
             tip = f'{q["n"]} full days · clear sky {_cv(q["clear"], "energy", 1, "kWh/m²")} a day · trees {q["trees"]}% · clouds {q["clouds"]}%'
             rows += (f'<div class="mrow mc" tabindex="0"><span class="mm">{lab(p)}</span><span class="mbar"><span class="stk" style="width:{w:.1f}%">{seg}</span></span>'
                      f'<span class="mt"><b>{q["floor"]}%</b><small>reached the floor</small></span><span class="mtip">{tip}</span></div>')
-        if rows:
+        if rows and not forest():
+            rows = rows.replace('reached the floor', 'got through')
+            out += ('<p class="wxsub">Where the sunlight went</p><p class="wxq">Clear-sky sunlight on an average day, split into what got through and what clouds blocked.</p>'
+                    '<div class="wxkey"><span><i style="background:#FFC425"></i>got through</span><span><i style="background:#C9C7BF"></i>blocked by clouds</span>'
+                    f'<span style="color:var(--ink2);font-weight:400">longest bar = {_cv(cmax, "energy", 1, "kWh/m²")} a day</span></div>' + rows)
+        elif rows:
             nm = html.escape(bc.CFG.get('open_sky', {}).get('name', 'a nearby station'))
             out += ('<p class="wxsub">Where the sunlight went</p>' f'<p class="wxq">Clear-sky sunlight on an average day, split into what clouds blocked (from {nm}, in the open), what trees blocked, and what reached the forest floor.</p>'
                     '<div class="wxkey"><span><i style="background:#FFC425"></i>reached the forest floor</span><span><i style="background:#5E8C31"></i>blocked by trees</span>'
@@ -292,7 +307,7 @@ def every_day(D, ramp_t=None, ramp_at=None):
     if len(sun) and sun.notna().any():
         nm = html.escape(bc.CFG.get('open_sky', {}).get('name', 'a nearby station'))
         key = ''.join(f'<span><i style="background:{c}"></i>{n}</span>' for _, c, n in CC)
-        blocks.append(('How cloudy', f'Estimated from sunlight at {nm}.', key, grid(c_cloud)))
+        blocks.append(('How cloudy', 'Estimated from the station\'s own sunlight sensor.' if self_sky() else f'Estimated from sunlight at {nm}.', key, grid(c_cloud)))
     # gusts: arrowhead pointing the way the day's strongest gust blew
     GC = WIND_BINS
     head_svg = lambda col, sz, rot: (f'<svg viewBox="-10 -10 20 20" style="width:{sz}%;height:{sz}%;transform:rotate({rot}deg)">'  # noqa: E731
@@ -334,11 +349,14 @@ def every_day(D, ramp_t=None, ramp_at=None):
             return '<span class="c x"></span>'
         c = next(x for x in LC if v < x[0])
         o = row(t, 'odli')
-        extra = f', {v / o * 100:.0f}% of the open sky' if np.isfinite(o) and o > 1 else ''
+        extra = f', {v / o * 100:.0f}% of the open sky' if np.isfinite(o) and o > 1 and not self_sky() else ''
         return f'<span class="c" style="background:{c[1]}" title="{d}: {v:.1f} mol/m² of plant-usable light{extra}"></span>'
     if 'dli' in D and D['dli'].notna().any():
         key = ''.join(f'<span><i style="background:{c}"></i>{n}</span>' for _, c, n in LC)
-        blocks.append(('Light on the forest floor', 'All the plant-usable light (PAR) that reached the forest floor each day, in mol/m² per day.', key, grid(c_light)))
+        if forest():
+            blocks.append(('Light on the forest floor', 'All the plant-usable light (PAR) that reached the forest floor each day, in mol/m² per day.', key, grid(c_light)))
+        else:
+            blocks.append(('Light for plants', 'All the plant-usable light (PAR) each day, in mol/m² per day.', key, grid(c_light)))
     if not blocks:
         return ''
     pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(n)}</button>' for i, (n, *_r) in enumerate(blocks))
@@ -364,7 +382,7 @@ def typical(df, D, days=30):
         hr = L['air_temp_c'].groupby(L.index.hour).mean()
         lo, hi = R['tmin'].mean(), R['tmax'].mean()
         card(f'Usually {_cv(lo, "temp", 0, "°C")} at dawn, {_cv(hi, "temp", 0, "°C")} in the afternoon',
-             f'On an ordinary day lately the woods are coldest around {_hour(int(hr.idxmin()))} and warmest around {_hour(int(hr.idxmax()))}, '
+             f'On an ordinary day lately {"the woods are" if forest() else "it is"} coldest around {_hour(int(hr.idxmin()))} and warmest around {_hour(int(hr.idxmax()))}, '
              f'a swing of about {_cv(hi - lo, "dtemp", 0, "°C")}.')
     deep = [k for k in L.columns if k.startswith('soil_t_')]
     if deep and 'air_temp_c' in L:
@@ -378,9 +396,12 @@ def typical(df, D, days=30):
         cc = cloud_cover((R['open'] / R['open_clear']).dropna())
         sunny, n = int((cc < 30).sum()), int(cc.notna().sum())
         fl = R['sol'].sum() / R['clear'].sum() * 100 if R['clear'].sum() else np.nan
-        card(f'{sunny} of {n} days mostly sunny',
-             f'Cloud cover estimated from {html.escape(bc.CFG["open_sky"].get("name", "a nearby station"))}. On a typical day about {fl:.0f}% of a clear sky\'s sunlight '
-             'gets through the clouds and the trees to the forest floor.')
+        if forest():
+            card(f'{sunny} of {n} days mostly sunny',
+                 f'Cloud cover estimated from {html.escape(bc.CFG["open_sky"].get("name", "a nearby station"))}. On a typical day about {fl:.0f}% of a clear sky\'s sunlight '
+                 'gets through the clouds and the trees to the forest floor.')
+        else:
+            card(f'{sunny} of {n} days mostly sunny', f'On a typical day about {fl:.0f}% of a clear sky\'s sunlight gets through the clouds.')
     if 'gust' in R and R['gust'].notna().any():
         g = L[['gust_ms', 'wind_dir']].dropna() if 'wind_dir' in L else None
         frm = ''
@@ -391,7 +412,8 @@ def typical(df, D, days=30):
             frm = f', most often from the {COMP[int(round(ang / 22.5)) % 16]}'
         wind = L['wind_ms'].median() if 'wind_ms' in L else np.nan
         card(f'Gusts usually top out near {_cv(R["gust"].median(), "speed", 0, "m/s")}',
-             f'That\'s a typical day\'s strongest gust. The trees shelter the station, so the steady wind is only about {_cv(wind, "speed", 1, "m/s")}'
+             (f'That\'s a typical day\'s strongest gust. The trees shelter the station, so the steady wind is only about {_cv(wind, "speed", 1, "m/s")}' if forest() else
+              f'That\'s a typical day\'s strongest gust. Out on the island the steady wind is usually about {_cv(wind, "speed", 1, "m/s")}')
              + (f'; the stronger gusts come mostly from the {frm[len(", most often from the "):]}.' if frm else '.'))
     if 'rain' in R and R['rain'].notna().any():
         wet = R['rain'][R['rain'] >= 1]
@@ -417,13 +439,13 @@ def forest_reasons(key, t, dfl, D):
     at = lambda c: dfl[c].asof(t) if c in dfl and dfl[c].notna().any() else np.nan  # noqa: E731
     fin = lambda x: x is not None and np.isfinite(x)  # noqa: E731
     hm = f'{t:%-I:%M %p}'
-    bare = t.month in (11, 12, 1, 2, 3, 4) or (t.month == 5 and t.day < 20)     # before the leaves are fully out
+    bare = forest() and (t.month in (11, 12, 1, 2, 3, 4) or (t.month == 5 and t.day < 20))     # before the leaves are fully out
     out = [Safe({'air_temp_c_max': f'Peaked at {hm}.', 'air_temp_c_min': f'Bottomed out at {hm}' + (', just before sunrise.' if 4 <= t.hour < 8 else '.'),
                  'gust_ms_max': f'Hit at {hm}.'}.get(key, f'{hm}.'))]
     if key == 'air_temp_c_max':
         s = cc(day)
         if fin(s):
-            out.append(Safe(f'Sunny: about {s:.0f}% of a clear day\'s sunlight reached Ram Island.' if s >= 70 else
+            out.append(Safe((f'Sunny: about {s:.0f}% of a clear day\'s sunlight reached Ram Island.' if not self_sky() else f'Sunny: about {s:.0f}% of a clear day\'s sunlight got through.') if s >= 70 else
                             f'Hazy or partly cloudy ({s:.0f}% of a clear day\'s sunlight), yet it still got this hot.'))
         hot = D['tmax'].loc[:day].iloc[::-1]
         run = int((hot >= hot.iloc[0] - 5).cumprod().sum()) if len(hot) else 0
@@ -439,7 +461,7 @@ def forest_reasons(key, t, dfl, D):
     elif key == 'air_temp_c_min':
         ws = W.loc[t - pd.Timedelta('2h'):t, 'wind_ms'].mean() if 'wind_ms' in W else np.nan
         if fin(ws):
-            out.append(Safe('Almost no wind, so the coldest air pooled on the forest floor.' if ws < 0.5 else f'A breeze of about {_cv(ws, "speed", 0, "m/s")} kept stirring the air.'))
+            out.append(Safe(('Almost no wind, so the coldest air pooled on the forest floor.' if forest() else 'Almost no wind, so cold air settled over the island.') if ws < 0.5 else f'A breeze of about {_cv(ws, "speed", 0, "m/s")} kept stirring the air.'))
         s = cc(day - pd.Timedelta('1D'))
         if fin(s) and s >= 70:
             out.append(Safe('Clear skies the day before: with no clouds overhead, warmth escaped fast overnight.'))
@@ -484,10 +506,16 @@ def forest_reasons(key, t, dfl, D):
                 out.append(Safe(f'The air cooled {_cv(b - f, "dtemp", 0, "°C")} in the hours around it: a cold front passing through.'))
         if bare:
             out.append(Safe('The branches were bare, letting more wind through the woods.'))
+        ws = W.loc[t - pd.Timedelta('1h'):t + pd.Timedelta('1h'), 'wind_ms'].mean() if 'wind_ms' in W else np.nan
+        if fin(ws) and not forest():
+            out.append(Safe(f'The steady wind around then averaged {_cv(ws, "speed", 0, "m/s")}.'))
         r = W['rain_mm'].sum() if 'rain_mm' in W else np.nan
         if fin(r) and r >= 2.5:
             out.append(Safe(f'{_cv(r, "rain", 1, "mm")} of rain fell that day.'))
-        out.append(Safe('Gusts this strong are rare here: the trees block most of the wind.'))
+        if forest():
+            out.append(Safe('Gusts this strong are rare here: the trees block most of the wind.'))
+        elif fin(wd) and 45 <= wd <= 200:
+            out.append(Safe('Wind from the sea: nothing but open water to slow it before it reaches the island.'))
     return out[:4]
 
 
