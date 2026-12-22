@@ -16,6 +16,8 @@ import pandas as pd
 
 import core as bc
 
+WORDS = ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast',
+         'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest']
 COMP = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
 
 
@@ -111,7 +113,7 @@ def _tt(x, c, d=0):
 
 CSS = """<style>
 .wxsub{font-size:15px;font-weight:800;margin:22px 0 2px}.wxsub:first-child{margin-top:0}.wxq{font-size:13px;color:var(--ink2);margin:0 0 6px}
-.wxkey{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin:4px 0 6px}#mp-days .wxkey{justify-content:center;width:fit-content;max-width:100%;margin:10px auto 14px;padding:8px 16px;background:var(--paper,#F6F5F0);border:1px solid var(--line);border-radius:10px;color:var(--ink);font-weight:600;gap:8px 18px}.wxkey i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.wxkey{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin:4px 0 6px}#mp-days .wxkey,.wxm .wxkey{justify-content:center;width:fit-content;max-width:100%;margin:10px auto 14px;padding:8px 16px;background:var(--paper,#F6F5F0);border:1px solid var(--line);border-radius:10px;color:var(--ink);font-weight:600;gap:8px 18px}.wxkey .gr{display:inline-block;width:150px;height:8px;border-radius:4px;align-self:center}.wxkey .dt{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}.wxkey i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px}
 .mbar.mg b.dw{width:11px;height:11px;margin-left:-5.5px;top:2.5px;background:#0097A0;box-shadow:0 0 0 2px #fff}
 .mbar .stk{position:absolute;top:4px;left:0;height:8px;display:flex;border-radius:4px;overflow:hidden}.mbar .stk span{display:block;height:100%}
 .mrow.mc .mt small{display:block;font-size:11.5px;font-weight:400;line-height:1.2;white-space:nowrap}.wxm .mrow.mc{grid-template-columns:96px minmax(0,1fr) 118px}.wxm .mrow.mc .mtip{left:96px}@media (max-width:640px){.wxm .mrow.mc{grid-template-columns:64px minmax(0,1fr) 72px;gap:8px}.wxm .mrow.mc .mm{font-size:12.5px}.wxm .mrow.mc .mtip{left:0}}
@@ -152,8 +154,8 @@ def month_by_month(D, ramp_t, ramp_r, ramp_at):
                  f'<span class="mt"><b>{_cv(av, "temp", 0, "°C")}</b><small>dew {_cv(dw, "temp", 0, "°C")}</small></span><span class="mtip">{tip}</span></div>')
     out += ('<p class="wxsub">Air temperature and dew point</p><p class="wxq">The bar runs from the coldest reading to the warmest; the big dot is the average air temperature '
             'and the small teal dot the average dew point. Close together, the air was damp; far apart, it was dry.</p>'
-            f'<div class="mrow mc mscale"><span class="mm mlo">{_cv(lo, "temp", 0, "°C")}</span><span class="mstrip"><span style="background:{grad}"></span></span>'
-            f'<span class="mt mhi">{_cv(hi, "temp", 0, "°C")}</span></div>' + rows)
+            f'<div class="wxkey"><span>{_cv(lo, "temp", 0, "°C")}</span><span class="gr" style="background:{grad}"></span><span>{_cv(hi, "temp", 0, "°C")}</span>'
+            f'<span><span class="dt" style="background:{ramp_at(ramp_t, .6)}"></span>average air</span><span><span class="dt" style="background:#0097A0;width:9px;height:9px"></span>average dew point</span></div>' + rows)
     # --- where the sunlight went ---
     if 'clear' in D and D['clear'].notna().any():
         rows, cmax = '', 0
@@ -180,8 +182,8 @@ def month_by_month(D, ramp_t, ramp_r, ramp_at):
                     f'split into what the clouds blocked, what the trees blocked, and what reached the sensor on the forest floor. {nm}\'s station, in the open, '
                     'shows the clouds; the woods compared with it show the trees.</p>'
                     '<div class="wxkey"><span><i style="background:#FFC425"></i>reached the forest floor</span><span><i style="background:#5E8C31"></i>blocked by trees</span>'
-                    '<span><i style="background:#C9C7BF"></i>blocked by clouds</span></div>'
-                    f'<div class="mrow mc mscale"><span class="mm mlo">0</span><span class="mstrip"><span style="background:#EAE9E4"></span></span><span class="mt mhi">{cmax:.1f} kWh/m²</span></div>'
+                    '<span><i style="background:#C9C7BF"></i>blocked by clouds</span>'
+                    f'<span style="color:var(--ink2);font-weight:400">longest bar = {cmax:.1f} kWh/m² a day</span></div>'
                     + rows)
     # --- rain totals ---
     if D['rain'].notna().any():
@@ -196,7 +198,7 @@ def month_by_month(D, ramp_t, ramp_r, ramp_at):
             rows += (f'<div class="mrow mc" tabindex="0"><span class="mm">{lab(p)}</span><span class="mbar mg"><i class="g" style="left:0;width:100%;background:{grad};'
                      f'clip-path:inset(0 {100 - w:.1f}% 0 0 round 4px)"></i></span><span class="mt"><b>{_cv(t, "rain", 1, "mm")}</b></span><span class="mtip">{tip}</span></div>')
         out += ('<p class="wxsub">Rain</p><p class="wxq">Each month\'s total. Hover or tap a month for its rainy days and wettest day.</p>'
-                f'<div class="mrow mc mscale"><span class="mm mlo">0</span><span class="mstrip"><span style="background:{grad}"></span></span><span class="mt mhi">{_cv(rmax, "rain", 1, "mm")}</span></div>'
+                f'<div class="wxkey"><span>0</span><span class="gr" style="background:{grad}"></span><span>{_cv(rmax, "rain", 1, "mm")}</span></div>'
                 + rows)
     return '<div class="wxm">' + out + '</div>'
 
@@ -360,3 +362,94 @@ def typical(df, D, days=30):
         card(f'Rain on {len(wet)} of the last {int(R["rain"].notna().sum())} days',
              (f'A typical rainy day brings about {_cv(wet.median(), "rain", 1, "mm")}.' if len(wet) else 'No measurable rain lately.'))
     return ''.join(cards)
+
+
+class Safe(str):
+    """A line of card text that already holds markup (unit-switching numbers)."""
+    def __html__(self):
+        return str(self)
+
+
+def forest_reasons(key, t, dfl, D):
+    """What was going on during a record day, told from the woods' own sensors plus the open-sky sunshine."""
+    t = pd.Timestamp(t)
+    day = t.normalize()
+    W = dfl.loc[day:day + pd.Timedelta('23h59min')]
+    P = dfl.loc[day - pd.Timedelta('1D'):day - pd.Timedelta('1s')]
+    sun = sunshine(D)
+    cc = lambda d: sun.get(d, np.nan)  # noqa: E731
+    at = lambda c: dfl[c].asof(t) if c in dfl and dfl[c].notna().any() else np.nan  # noqa: E731
+    fin = lambda x: x is not None and np.isfinite(x)  # noqa: E731
+    hm = f'{t:%-I:%M %p}'
+    bare = t.month in (11, 12, 1, 2, 3, 4) or (t.month == 5 and t.day < 20)     # before the leaves are fully out
+    out = [Safe({'air_temp_c_max': f'Peaked at {hm}.', 'air_temp_c_min': f'Bottomed out at {hm}' + (', just before sunrise.' if 4 <= t.hour < 8 else '.'),
+                 'gust_ms_max': f'Hit at {hm}.'}.get(key, f'{hm}.'))]
+    if key == 'air_temp_c_max':
+        s = cc(day)
+        if fin(s):
+            out.append(Safe(f'Sunny: about {s:.0f}% of a clear day\'s sunlight reached Ram Island.' if s >= 70 else
+                            f'Hazy or partly cloudy ({s:.0f}% of a clear day\'s sunlight), yet it still got this hot.'))
+        hot = D['tmax'].loc[:day].iloc[::-1]
+        run = int((hot >= hot.iloc[0] - 5).cumprod().sum()) if len(hot) else 0
+        if run >= 2:
+            out.append(Safe(f'Day {run} of a hot spell: each day since topped {_cv(hot.iloc[:run].min(), "temp", 0, "°C")}.'))
+        dp = at('dewpt_c')
+        if fin(dp):
+            out.append(Safe(f'Dew point {_cv(dp, "temp", 0, "°C")}: ' + ('muggy air.' if dp >= 18.3 else 'not muggy.' if dp >= 15.56 else 'dry air, which heats up quickly in the sun.')))
+        if bare:
+            out.append(Safe('The leaves weren\'t fully out yet, so more sunshine reached the forest floor.'))
+        if 'soil_t_4' in W and W['soil_t_4'].notna().any():
+            out.append(Safe(f'The soil 4 cm down warmed to {_cv(W["soil_t_4"].max(), "temp", 0, "°C")} under the trees.'))
+    elif key == 'air_temp_c_min':
+        ws = W.loc[t - pd.Timedelta('2h'):t, 'wind_ms'].mean() if 'wind_ms' in W else np.nan
+        if fin(ws):
+            out.append(Safe('Almost no wind, so the coldest air pooled on the forest floor.' if ws < 0.5 else f'A breeze of about {_cv(ws, "speed", 0, "m/s")} kept stirring the air.'))
+        s = cc(day - pd.Timedelta('1D'))
+        if fin(s) and s >= 70:
+            out.append(Safe('Clear skies the day before: with no clouds overhead, warmth escaped fast overnight.'))
+        dp = at('dewpt_c')
+        if fin(dp):
+            out.append(Safe(f'Dry air (dew point {_cv(dp, "temp", 0, "°C")}) let the temperature drop further.' if dp < -5 else f'Dew point {_cv(dp, "temp", 0, "°C")}.'))
+        if 'soil_t_4' in W and W['soil_t_4'].notna().any():
+            out.append(Safe(f'The soil 4 cm down stayed at {_cv(W["soil_t_4"].asof(t) if t in W.index or True else np.nan, "temp", 0, "°C")}, much warmer than the air.'))
+    elif key == 'rain_mm_sum':
+        r = W['rain_mm'] if 'rain_mm' in W else pd.Series(dtype=float)
+        wet = r[r > 0]
+        if len(wet):
+            hrs = (wet.index.max() - wet.index.min()).total_seconds() / 3600
+            peak = r.resample('1h').sum().max()
+            out[0] = Safe(f'Rain from {wet.index.min():%-I %p} to {wet.index.max():%-I %p} (about {max(hrs, 1):.0f} hours).')
+            out.append(Safe(f'Heaviest hour: {_cv(peak, "rain", 1, "mm")}.'))
+        if 'soil_moist_15' in dfl:
+            b4 = P['soil_moist_15'].dropna()
+            af = W['soil_moist_15'].dropna()
+            if len(b4) and len(af):
+                out.append(Safe(f'The top 15 cm of soil went from {b4.iloc[-1]:.0f}% to {af.max():.0f}% water.'))
+        prev = D['rain'].loc[:day - pd.Timedelta('1D')]
+        wetdays = prev[prev >= 1]
+        if len(wetdays):
+            gap = (day - wetdays.index[-1]).days - 1
+            if gap >= 4:
+                out.append(Safe(f'It came after {gap} days without real rain, onto dry ground.'))
+        g = W['gust_ms'].max() if 'gust_ms' in W else np.nan
+        if fin(g) and g >= 4.47:
+            out.append(Safe(f'Gusts up to {_cv(g, "speed", 0, "m/s")}: a storm, not just a shower.'))
+        s = cc(day)
+        if fin(s) and s < 30:
+            out.append(Safe('Overcast all day.'))
+    elif key == 'gust_ms_max':
+        wd = at('wind_dir')
+        if fin(wd):
+            out[0] = Safe(out[0][:-1] + f', from the {WORDS[int(round(wd / 22.5)) % 16]}.')
+        a = dfl['air_temp_c'] if 'air_temp_c' in dfl else None
+        if a is not None:
+            b, f = a.loc[t - pd.Timedelta('3h'):t].mean(), a.loc[t:t + pd.Timedelta('3h')].mean()
+            if fin(b) and fin(f) and b - f >= 2:
+                out.append(Safe(f'The air cooled {_cv(b - f, "dtemp", 0, "°C")} in the hours around it: a cold front passing through.'))
+        if bare:
+            out.append(Safe('The branches were bare, letting more wind through the woods.'))
+        r = W['rain_mm'].sum() if 'rain_mm' in W else np.nan
+        if fin(r) and r >= 2.5:
+            out.append(Safe(f'{_cv(r, "rain", 1, "mm")} of rain fell that day.'))
+        out.append(Safe('Gusts this strong are rare here: the trees block most of the wind.'))
+    return out[:4]

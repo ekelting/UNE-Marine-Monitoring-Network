@@ -495,12 +495,14 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
             dayser = ser.loc[day0:day0 + pd.Timedelta('23h59min')]
             t0 = dayser.idxmin() if how == 'min' else dayser.idxmax()
             try:
-                lines = why.station_reasons(f'{key}_{how}', t0, float(top.iloc[0]), dfl)
+                lines = (wxfull.forest_reasons(f'{key}_{how}', t0, dfl, S['wxD']) if S.get('wxD') is not None
+                         else why.station_reasons(f'{key}_{how}', t0, float(top.iloc[0]), dfl))
             except Exception as e:   # context is a nice-to-have: never break the page over it
                 print(f'::warning::why {label}: {e}')
                 lines = []
             if lines:
-                backs[label] = (f'Why {day0:%b %-d}?', lines, why.SOURCES)
+                backs[label] = (f'Why {day0:%b %-d}?', lines, ('What was going on, from this station\'s own sensors and the sunshine at '
+                                + bc.CFG['open_sky'].get('name', 'a nearby station') + '.') if S.get('wxD') is not None else why.SOURCES)
     big = theme.record_cards('Days that stood out', 'The most extreme day for each measurement since the station started, with the next two underneath (daily highs, lows, and totals).'
                              + (' Tap a card to see what was going on that day.' if backs else ''), groups, backs)
     if big:

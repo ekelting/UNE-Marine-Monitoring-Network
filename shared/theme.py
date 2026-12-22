@@ -829,7 +829,7 @@ def record_cards(title, lede, groups, backs=None):
         bk = backs.get(label)
         if bk and bk[1]:
             head, lines, src = bk
-            back = (f'<div class="rk">{html.escape(head)}</div><ul class="rwl">' + ''.join(f'<li>{html.escape(x)}</li>' for x in lines) + '</ul>'
+            back = (f'<div class="rk">{html.escape(head)}</div><ul class="rwl">' + ''.join(f'<li>{x if hasattr(x, "__html__") else html.escape(x)}</li>' for x in lines) + '</ul>'
                     + '<span class="rwhy">↺ Back</span>')
             note = src
             cards += (f'<div class="rcard flip" tabindex="0" role="button" aria-pressed="false" aria-label="{html.escape(label)}: show why">'
