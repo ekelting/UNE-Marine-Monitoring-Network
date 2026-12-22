@@ -247,5 +247,20 @@
     "field": "ram_par",
     "par_field": "ram_total_solar",
     "name": "Ram Island"
-  }
+  },
+  "licor": {
+    "device": "22409083",
+    "map": {
+      "22397137-1": "ram_temperature",
+      "22397137-3": "ram_dew_point",
+      "22397137-2": "ram_relative_humidity",
+      "22391590-1": "ram_wind_speed",
+      "22391590-2": "ram_wind_gust",
+      "22391590-3": "ram_wind_direction",
+      "22398311-1": "ram_rain_mm",
+      "22394787-1": "ram_total_solar",
+      "22382280-1": "ram_par"
+    }
+  },
+  "source_label": "LI-COR Cloud"
 }

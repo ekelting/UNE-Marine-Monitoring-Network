@@ -737,8 +737,11 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         '%%ROSE%%': ('<section><h2>🧭 Where the wind comes from</h2><p class="lede">Each wedge shows how often the wind blows from that '
                      'direction; colours show how strong. Distance from the centre = % of the time.</p>'
                      '<div class="card"><div id="rose" class="chart"></div></div></section>') if has('rose') else '',
-        '%%HOWTO%%': ('<li>This page updates itself <b>every hour</b> from the UNE monitoring data service (the same data behind UNE\'s '
-                      'ArcGIS dashboards). All times are US Eastern.</li><li>Use the download buttons at the top for CSV files and a spreadsheet. '
+        '%%HOWTO%%': (('<li>This page updates itself <b>every hour</b> from LI-COR Cloud, where the station sends its readings. All times are US Eastern.</li>'
+                       if bc.CFG.get('licor') else
+                       '<li>This page updates itself <b>every hour</b> from the UNE monitoring data service (the same data behind UNE\'s '
+                       'ArcGIS dashboards). All times are US Eastern.</li>')
+                      + '<li>Use the download buttons at the top for CSV files and a spreadsheet. '
                       'Google Sheets: <code>=IMPORTDATA("' + bc.SITE_URL + 'data/daily.csv")</code></li>'
                       + (f'<li>The complete raw archive (one file per day) is on <a href="{esc(archive_url)}">UNE Box</a>.</li>' if archive_url else '')
                       + ''.join(f'<li>{esc(n)}</li>' for n in bc.CFG.get('notes', []))),

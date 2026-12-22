@@ -395,5 +395,40 @@
     "name": "Ram Island",
     "note": "Ram Island's feed carries its sunlight in the PAR field and PAR in the sunlight field; this is the sunlight.",
     "par_field": "ram_total_solar"
-  }
+  },
+  "licor": {
+    "device": "22508107",
+    "map": {
+      "22475905-1": "une363_temperature",
+      "22475905-3": "une363_dew_point",
+      "22475905-2": "une363_relative_humidity",
+      "22495888-1": "une363_wind_speed",
+      "22495888-2": "une363_wind_gust",
+      "22495888-3": "une363_wind_direction",
+      "22479438-1": "une363_rain",
+      "22490827-1": "une363_solar_radiation",
+      "22473519-1": "une363_par",
+      "22490750-4": "une363_temperature_4_cm",
+      "22490750-5": "une363_temperature_10_cm",
+      "22490750-6": "une363_temperature_20_cm",
+      "22490750-7": "une363_temperature_30_cm",
+      "22490750-8": "une363_temperature_40_cm",
+      "22490750-9": "une363_temperature_45_cm",
+      "22490750-1": "une363_water_content_0_15_cm",
+      "22490750-2": "une363_water_content_15_30_cm",
+      "22490750-3": "une363_water_content_30_45_cm",
+      "22479393-5": "une363_pool1_water_level",
+      "22479393-1": "une363_pool1_sensor_depth",
+      "22479393-3": "une363_pool1_water_temperature",
+      "22508092-5": "une363_pool2_water_level",
+      "22508092-1": "une363_pool2_sensor_depth",
+      "22508092-3": "une363_pool2_water_temperature",
+      "22490769-1": "une363_temperature_2",
+      "22490769-2": "une363_relative_humidity_2",
+      "22490769-3": "une363_dew_point_2",
+      "22531484-1": "une363_temperature_3",
+      "22531485-1": "une363_temperature_4"
+    }
+  },
+  "source_label": "LI-COR Cloud"
 }

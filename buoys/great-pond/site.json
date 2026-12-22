@@ -182,5 +182,21 @@
       "lon": -70.372845
     }
   ],
-  "env_full": true
+  "env_full": true,
+  "licor": {
+    "device": "22411206",
+    "map": {
+      "22330878-3": "greatpond_dissolved_oxygen",
+      "22330878-1": "greatpond_salinity",
+      "22330878-4": "greatpond_dissolved_oxygen_temperature",
+      "22404254-1": "greatpond_water_level",
+      "22422956-1": "greatpond_rain",
+      "22330878-2": "greatpond_salinity_temperature",
+      "22404254-3": "greatpond_level_logger_temperature",
+      "22422103-1": "greatpond_wind_speed",
+      "22422103-2": "greatpond_wind_gust",
+      "22422103-3": "greatpond_wind_direction"
+    }
+  },
+  "source_label": "LI-COR Cloud"
 }

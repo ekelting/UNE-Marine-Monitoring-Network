@@ -199,5 +199,17 @@
       "lon": -70.348578
     }
   ],
-  "env_full": true
+  "env_full": true,
+  "licor": {
+    "device": "21983136",
+    "map": {
+      "21878836-4": "marsh_water_level",
+      "21878836-3": "marsh_water_temperature",
+      "22256078-1": "marsh_temperature",
+      "22256078-3": "marsh_dew_point",
+      "22256078-2": "marsh_relative_humidity",
+      "21983136-1": "marsh_atmospheric_pressure"
+    }
+  },
+  "source_label": "LI-COR Cloud"
 }
