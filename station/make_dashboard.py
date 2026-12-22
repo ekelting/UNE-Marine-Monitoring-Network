@@ -720,6 +720,13 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
            'pond': '<p>Sensors in a pipe at the edge of Great Pond measure the water level, temperature, saltiness, and how much oxygen the water holds. A solar-powered logger records '
                    'every 5 minutes and sends the readings over the cell network.</p>',
            'wq': '<p>The Fathom buoy carries water sensors and an acoustic receiver that logs tagged fish swimming past.</p>'}[tkind]
+    if slug == 'old-orchard-beach-marsh':
+        HOW = ('<p>Five pressure sensors sit in the marsh channel, from both sides of the New Salt Road tide gate up to Casco Avenue. The weight of the water above '
+               'each one tells us how deep the water is, and adding the sensor\'s surveyed height gives the height of the water surface, so all five can be compared. '
+               'Two conductivity sensors measure how salty the water is at the tide gate and up the marsh at Tunis Avenue, and a rain gauge sits at the gate. '
+               'A cellular logger at the tide gate collects everything every 5 minutes.</p>'
+               '<p>The gate\'s flaps open to let the marsh drain and close when the tide outside rises above the water behind them, so comparing the two sides '
+               'of the gate with the spots up the marsh shows how much tide gets through and how fast the marsh drains.</p>')
     howto = ('<li>This page updates itself <b>every hour</b> from the UNE monitoring data service. All times are US Eastern.</li>'
              '<li>Use the download links above for CSV files and a spreadsheet. Google Sheets: <code>=IMPORTDATA("' + bc.SITE_URL + 'data/daily.csv")</code></li>'
              + (f'<li>The complete raw archive (one file per day) is on <a href="{esc(archive_url)}">UNE Box</a>.</li>' if archive_url else '')

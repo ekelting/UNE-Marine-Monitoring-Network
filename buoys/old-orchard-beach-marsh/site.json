@@ -12,24 +12,27 @@
   "slug": "old-orchard-beach-marsh",
   "site_url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/old-orchard-beach-marsh/",
   "repo_url": "https://github.com/ekelting/UNE-Marine-Monitoring-Network/tree/main/buoys/old-orchard-beach-marsh",
-  "mooring_lat": 43.4995,
-  "mooring_lon": -70.3985,
+  "mooring_lat": 43.50066,
+  "mooring_lon": -70.38604,
   "start_utc": "2026-12-17T00:00:00Z",
   "source_label": "LI-COR Cloud",
   "notes": [
-    "Water-level loggers spread through the salt marsh behind West Grand Avenue, from the tide gate on New Salt Road to Tripoli Avenue, run by UNE with the Town of Old Orchard Beach (West Grand Marsh Resiliency Study, 2025). Readings every 5 minutes, sent every 10 minutes.",
-    "Map position is approximate until the loggers' coordinates are confirmed."
+    "Six spots in the salt marsh behind West Grand Avenue, from the New Salt Road tide gate up to Tunis Avenue, run by UNE with the Town of Old Orchard Beach (West Grand Marsh Resiliency Study, 2025). A HOBO RX3000 at the tide gate collects water level and temperature from five spots, salinity at the gate and at Tunis Avenue, and rain; readings every 5 minutes.",
+    "Water level is the height of the water surface above NAVD88 (the datum used for flood maps): each sensor's depth plus its surveyed height (Dec 17, 2026, RTK GNSS, about 2 cm (1 in)). When the water drops below a sensor at low tide, that sensor shows a gap rather than a flat line.",
+    "Sensor heights above NAVD88: tide gate ocean side 0.16 m (0.53 ft), marsh side 0.14 m (0.47 ft), Randall 0.59 m (1.93 ft), Ancona 0.55 m (1.81 ft), Casco 0.93 m (3.05 ft). To convert to mean lower low water, add 1.51 m (4.96 ft), within about 0.12 m (0.4 ft)."
   ],
   "vars": [
     {
-      "field": "oob_logger1_water_depth",
+      "field": "oob_tide_gate_ocean_sensor_depth",
       "key": "wl1_m",
-      "label": "Water depth, logger 1",
-      "panel": "Water depth",
+      "label": "Water level, tide gate, ocean side",
+      "panel": "Water level (NAVD88)",
       "conv": "len",
       "unit": "m",
+      "add": 0.162,
+      "dry_below": 0.02,
       "range": [
-        -0.5,
+        -1,
         4
       ],
       "dec": 2,
@@ -38,14 +41,16 @@
       "color": "#0097A0"
     },
     {
-      "field": "oob_logger2_water_depth",
+      "field": "oob_tide_gate_marsh_sensor_depth",
       "key": "wl2_m",
-      "label": "Water depth, logger 2",
-      "panel": "Water depth",
+      "label": "Water level, tide gate, marsh side",
+      "panel": "Water level (NAVD88)",
       "conv": "len",
       "unit": "m",
+      "add": 0.143,
+      "dry_below": 0.02,
       "range": [
-        -0.5,
+        -1,
         4
       ],
       "dec": 2,
@@ -54,14 +59,16 @@
       "color": "#163E70"
     },
     {
-      "field": "oob_logger3_water_depth",
+      "field": "oob_randall_sensor_depth",
       "key": "wl3_m",
-      "label": "Water depth, logger 3",
-      "panel": "Water depth",
+      "label": "Water level, Randall Ave",
+      "panel": "Water level (NAVD88)",
       "conv": "len",
       "unit": "m",
+      "add": 0.587,
+      "dry_below": 0.02,
       "range": [
-        -0.5,
+        -1,
         4
       ],
       "dec": 2,
@@ -70,14 +77,16 @@
       "color": "#2E9B80"
     },
     {
-      "field": "oob_logger4_water_depth",
+      "field": "oob_ancona_sensor_depth",
       "key": "wl4_m",
-      "label": "Water depth, logger 4",
-      "panel": "Water depth",
+      "label": "Water level, Ancona Ave",
+      "panel": "Water level (NAVD88)",
       "conv": "len",
       "unit": "m",
+      "add": 0.553,
+      "dry_below": 0.02,
       "range": [
-        -0.5,
+        -1,
         4
       ],
       "dec": 2,
@@ -86,14 +95,16 @@
       "color": "#F79026"
     },
     {
-      "field": "oob_logger5_water_depth",
+      "field": "oob_casco_sensor_depth",
       "key": "wl5_m",
-      "label": "Water depth, logger 5",
-      "panel": "Water depth",
+      "label": "Water level, Casco Ave",
+      "panel": "Water level (NAVD88)",
       "conv": "len",
       "unit": "m",
+      "add": 0.931,
+      "dry_below": 0.02,
       "range": [
-        -0.5,
+        -1,
         4
       ],
       "dec": 2,
@@ -102,9 +113,9 @@
       "color": "#675894"
     },
     {
-      "field": "oob_logger1_water_temperature",
+      "field": "oob_tide_gate_ocean_water_temperature",
       "key": "wt1_c",
-      "label": "Water temperature, logger 1",
+      "label": "Water temperature, tide gate, ocean side",
       "panel": "Water temperature",
       "conv": "temp",
       "unit": "°C",
@@ -117,9 +128,9 @@
       "month_range": false
     },
     {
-      "field": "oob_logger2_water_temperature",
+      "field": "oob_tide_gate_marsh_water_temperature",
       "key": "wt2_c",
-      "label": "Water temperature, logger 2",
+      "label": "Water temperature, tide gate, marsh side",
       "panel": "Water temperature",
       "conv": "temp",
       "unit": "°C",
@@ -132,9 +143,9 @@
       "month_range": false
     },
     {
-      "field": "oob_logger3_water_temperature",
+      "field": "oob_randall_water_temperature",
       "key": "wt3_c",
-      "label": "Water temperature, logger 3",
+      "label": "Water temperature, Randall Ave",
       "panel": "Water temperature",
       "conv": "temp",
       "unit": "°C",
@@ -147,9 +158,9 @@
       "month_range": false
     },
     {
-      "field": "oob_logger4_water_temperature",
+      "field": "oob_ancona_water_temperature",
       "key": "wt4_c",
-      "label": "Water temperature, logger 4",
+      "label": "Water temperature, Ancona Ave",
       "panel": "Water temperature",
       "conv": "temp",
       "unit": "°C",
@@ -162,9 +173,9 @@
       "month_range": false
     },
     {
-      "field": "oob_logger5_water_temperature",
+      "field": "oob_casco_water_temperature",
       "key": "wt5_c",
-      "label": "Water temperature, logger 5",
+      "label": "Water temperature, Casco Ave",
       "panel": "Water temperature",
       "conv": "temp",
       "unit": "°C",
@@ -177,9 +188,9 @@
       "month_range": false
     },
     {
-      "field": "oob_salinity_a",
+      "field": "oob_tide_gate_ocean_salinity",
       "key": "sala_psu",
-      "label": "Salinity, sensor A",
+      "label": "Salinity, tide gate (ocean side)",
       "panel": "Salinity",
       "unit": "PSU",
       "range": [
@@ -191,9 +202,9 @@
       "color": "#0097A0"
     },
     {
-      "field": "oob_salinity_b",
+      "field": "oob_tunis_salinity",
       "key": "salb_psu",
-      "label": "Salinity, sensor B",
+      "label": "Salinity, Tunis Ave",
       "panel": "Salinity",
       "unit": "PSU",
       "range": [
@@ -205,9 +216,9 @@
       "color": "#163E70"
     },
     {
-      "field": "oob_rain",
+      "field": "oob_tide_gate_rain",
       "key": "rain_mm",
-      "label": "Rain",
+      "label": "Rain (tide gate)",
       "panel": "Rain",
       "conv": "rain",
       "unit": "mm",
@@ -225,26 +236,21 @@
   "licor": {
     "device": "22702458",
     "map": {
-      "22685686-1": "oob_logger1_water_depth",
-      "22685686-3": "oob_logger1_water_temperature",
-      "22685686-4": "oob_logger1_barometric_pressure",
-      "22685690-1": "oob_logger2_water_depth",
-      "22685690-3": "oob_logger2_water_temperature",
-      "22685690-4": "oob_logger2_barometric_pressure",
-      "22685691-1": "oob_logger3_water_depth",
-      "22685691-3": "oob_logger3_water_temperature",
-      "22685691-4": "oob_logger3_barometric_pressure",
-      "22685692-1": "oob_logger4_water_depth",
-      "22685692-3": "oob_logger4_water_temperature",
-      "22685692-4": "oob_logger4_barometric_pressure",
-      "22738689-1": "oob_logger5_water_depth",
-      "22738689-3": "oob_logger5_water_temperature",
-      "22738689-4": "oob_logger5_barometric_pressure",
-      "22665391-1": "oob_salinity_a",
-      "22665391-2": "oob_salinity_a_temperature",
-      "22687712-1": "oob_salinity_b",
-      "22687712-2": "oob_salinity_b_temperature",
-      "22670806-1": "oob_rain"
+      "22685686-1": "oob_tide_gate_ocean_sensor_depth",
+      "22685686-3": "oob_tide_gate_ocean_water_temperature",
+      "22685690-1": "oob_tide_gate_marsh_sensor_depth",
+      "22685690-3": "oob_tide_gate_marsh_water_temperature",
+      "22738689-1": "oob_randall_sensor_depth",
+      "22738689-3": "oob_randall_water_temperature",
+      "22685691-1": "oob_ancona_sensor_depth",
+      "22685691-3": "oob_ancona_water_temperature",
+      "22685692-1": "oob_casco_sensor_depth",
+      "22685692-3": "oob_casco_water_temperature",
+      "22665391-1": "oob_tide_gate_ocean_salinity",
+      "22665391-2": "oob_tide_gate_ocean_salinity_temperature",
+      "22687712-1": "oob_tunis_salinity",
+      "22687712-2": "oob_tunis_salinity_temperature",
+      "22670806-1": "oob_tide_gate_rain"
     }
   },
   "sister_sites": [
@@ -325,6 +331,93 @@
       "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/great-pond/",
       "lat": 43.44379,
       "lon": -70.348578
+    }
+  ],
+  "bad_periods": [
+    {
+      "to": "2026-12-17T11:15:00-05:00",
+      "vars": [
+        "wl1_m",
+        "wt1_c"
+      ]
+    },
+    {
+      "to": "2026-12-17T12:30:00-05:00",
+      "vars": [
+        "wl2_m",
+        "wt2_c"
+      ]
+    },
+    {
+      "to": "2026-12-18T13:40:00-05:00",
+      "vars": [
+        "wl3_m",
+        "wt3_c"
+      ]
+    },
+    {
+      "to": "2026-12-18T14:15:00-05:00",
+      "vars": [
+        "wl4_m",
+        "wt4_c"
+      ]
+    },
+    {
+      "to": "2026-12-18T14:30:00-05:00",
+      "vars": [
+        "wl5_m",
+        "wt5_c"
+      ]
+    },
+    {
+      "to": "2026-12-17T11:15:00-05:00",
+      "vars": [
+        "sala_psu"
+      ]
+    },
+    {
+      "to": "2026-12-17T12:15:00-05:00",
+      "vars": [
+        "rain_mm"
+      ]
+    },
+    {
+      "to": "2026-12-18T14:40:00-05:00",
+      "vars": [
+        "salb_psu"
+      ]
+    }
+  ],
+  "positions": [
+    {
+      "label": "1. New Salt Road tide gate, ocean side",
+      "lat": 43.49851,
+      "lon": -70.38688
+    },
+    {
+      "label": "2. New Salt Road tide gate, marsh side",
+      "lat": 43.49865,
+      "lon": -70.38676
+    },
+    {
+      "label": "3. Randall Avenue",
+      "lat": 43.49976,
+      "lon": -70.38664
+    },
+    {
+      "label": "4. Ancona Avenue",
+      "lat": 43.50157,
+      "lon": -70.38541
+    },
+    {
+      "label": "5. Casco Avenue",
+      "lat": 43.50298,
+      "lon": -70.38448
+    },
+    {
+      "label": "6. Tunis Avenue (salinity)",
+      "lat": 43.50484,
+      "lon": -70.38334
     }
   ]
 }

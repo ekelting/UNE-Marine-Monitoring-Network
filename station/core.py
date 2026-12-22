@@ -62,7 +62,10 @@ def load(data_dir):
     for v in VARS:
         if v['field'] not in raw:
             continue
-        s = pd.to_numeric(raw[v['field']], errors='coerce') * v.get('scale', 1)
+        s = pd.to_numeric(raw[v['field']], errors='coerce')
+        if 'dry_below' in v:                    # a water-level sensor out of the water reads ~0: a gap, not a flat line
+            s = s.where(s >= v['dry_below'])
+        s = s * v.get('scale', 1) + v.get('add', 0)   # add: e.g. a sensor's surveyed height, to turn depth into water level
         lo, hi = v.get('range', [-1e9, 1e9])
         bad = (s < lo) | (s > hi)
         removed[v['key']] = int(bad.sum())

@@ -69,7 +69,7 @@ PILL = {'camp-ellis': ('hs_m', 'wave height', 'len'), 'biddeford-pool': ('hs_m',
         'fathom-buoy': ('water_temp_c', 'water', 'temp'), 'ram-island': ('wind_ms', 'wind', 'wind'),
         'une-363-woods': ('air_temp_c', 'air', 'temp'), 'biddeford-pool-marsh': ('water_level_m', 'marsh level', 'len'),
         'great-pond': ('do_mgl', 'oxygen', 'do'), 'ram-island-radar': ('n_tracks', 'boats seen', 'count'),
-        'old-orchard-beach-marsh': ('wl1_m', 'water depth', 'len')}
+        'old-orchard-beach-marsh': ('wl1_m', 'water level at the tide gate', 'len')}
 
 
 def buoys():

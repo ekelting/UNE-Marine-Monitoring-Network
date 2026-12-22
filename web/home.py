@@ -25,7 +25,7 @@ PLACES = [('camp-ellis', 'camp-ellis', 'hs_m', 'wave height', 'len', 'Waves, plu
           ('ram-island', 'ram-island', 'wind_ms', 'wind', 'wind', 'Weather and the wave radar'),
           ('une-363-woods', 'une-363-woods', 'air_temp_c', 'air', 'temp', 'Weather and soil in the woods'),
           ('biddeford-pool', 'biddeford-pool-marsh', 'water_level_m', 'marsh level', 'len', 'Waves, the marsh, and Great Pond'),
-          ('old-orchard-beach-marsh', 'old-orchard-beach-marsh', 'wl1_m', 'water depth', 'len', 'Water levels across the West Grand marsh')]
+          ('old-orchard-beach-marsh', 'old-orchard-beach-marsh', 'wl1_m', 'water level at the tide gate', 'len', 'Water levels across the West Grand marsh')]
 PLACES.sort(key=lambda p: next((x['name'] for x in theme.buoys() if x['slug'] == p[0]), p[0]).lower())   # alphabetical on the page
 
 
