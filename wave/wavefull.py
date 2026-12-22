@@ -670,3 +670,52 @@ def drifter(SS):
                            marker=dict(size=10, color='#FFC425', line=dict(color='#231F20', width=1.5)), hoverinfo='skip')],
                 layout=dict(height=480, margin=dict(l=60, r=20, t=20, b=50), showlegend=False,
                             xaxis=dict(title='DISTU east (+) or west (−)', scaleanchor='y', zeroline=False), yaxis=dict(title='DISTU north (+) or south (−)', zeroline=False)))
+
+
+def water_column(bd, SS, anomaly=False):
+    """The mooring's three temperature sensors as a column through the year, with wave height on top and storms
+    (waves over 5 ft) picked out in orange with a dotted line down through the column."""
+    if not SS or not SS.get('has'):
+        return None
+    ser = [x['col'] for x in SS['series'] if x['group'] == 'temp']
+    top, bot = _tops(SS)
+    if len(ser) < 3 or not top:
+        return None
+    mid = [c for c in ser if c not in (top, bot)][0]
+    H = bc.naive(SS['hourly'])
+    D = H[[bot, mid, top]].resample('1D').mean()
+    D = D[D.index >= D.index.min() + pd.Timedelta('3D')].dropna(how='all')
+    if len(D) < 60:
+        return None
+    hs = bc.naive(bd.waves)['hs'].resample('1h').mean().resample('1D').max().reindex(D.index)
+    storms = []
+    for t, v in hs[hs >= 1.52].items():
+        if storms and (t - storms[-1][1]).days <= 1:
+            storms[-1] = (storms[-1][0], t, max(storms[-1][2], v))
+        else:
+            storms.append((t, t, v))
+    x = [t.strftime('%Y-%m-%d') for t in D.index]
+    Z = D.sub(D.mean(axis=1), axis=0) if anomaly else D
+    z = [[None if v != v else round(float(v), 2) for v in Z[c]] for c in (bot, mid, top)]
+    st = {t.strftime('%Y-%m-%d') for a, b, _ in storms for t in pd.date_range(a, b)}
+    hm = (dict(type='heatmap', x=x, y=['bottom', 'middle', 'top'], z=z, meta='dtemp', zmid=0, zmin=-2.8, zmax=2.8, ygap=3,
+               colorscale=[[0, '#163E70'], [.35, '#7DB7D2'], [.5, '#FFFFFF'], [.65, '#F9B58B'], [1, '#C2410C']],
+               colorbar=dict(title=dict(text='DEGU vs avg'), thickness=12, len=.7, y=.36), hovertemplate='%{x|%b %-d}, %{y}: %{z:+.1f} DEGU vs the column<extra></extra>')
+          if anomaly else
+          dict(type='heatmap', x=x, y=['bottom', 'middle', 'top'], z=z, meta='temp', ygap=3,
+               colorscale=[[0, '#163E70'], [.25, '#0096D6'], [.5, '#7DB7D2'], [.65, '#FCE6B6'], [.85, '#F79026'], [1, '#F26649']],
+               colorbar=dict(title=dict(text='DEGU'), thickness=12, len=.7, y=.36), hovertemplate='%{x|%b %-d}, %{y}: %{z:.1f} DEGU<extra></extra>'))
+    wv = dict(type='bar', x=x, y=[None if v != v else round(float(v), 2) for v in hs], yaxis='y2', meta='len', showlegend=False,
+              marker=dict(color=['#F26649' if d in st else '#CFE6EE' for d in x]), hovertemplate='%{x|%b %-d}: waves up to %{y:.1f} UNIT<extra></extra>')
+    lines = [dict(type='line', xref='x', yref='paper', x0=a.strftime('%Y-%m-%d'), x1=a.strftime('%Y-%m-%d'), y0=0, y1=.74, line=dict(color='#231F20', width=1.5, dash='dot'))
+             for a, _b, _v in storms]
+    labs, last = [], None
+    for a, _b, v in sorted(storms, key=lambda r: -r[2]):          # biggest storms get their label first; skip ones that would overlap
+        if any(abs((a - o).days) < 18 for o in (last or [])):
+            continue
+        last = (last or []) + [a]
+        labs.append(dict(x=a.strftime('%Y-%m-%d'), xref='x', y=1.0, yref='paper', yanchor='bottom', text=f'<b>{a:%b %-d}</b>', showarrow=False,
+                         font=dict(size=11, color='#C2410C')))
+    return dict(data=[wv, hm], layout=dict(height=440, margin=dict(l=70, r=20, t=34, b=40), showlegend=False, bargap=0, xaxis=dict(type='date'),
+                                          yaxis=dict(domain=[0, .72], fixedrange=True), yaxis2=dict(domain=[.8, 1], title='waves (UNIT)', rangemode='tozero'),
+                                          shapes=lines, annotations=labs))

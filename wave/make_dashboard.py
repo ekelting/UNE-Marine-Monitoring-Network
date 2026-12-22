@@ -464,7 +464,7 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
         tfig, tide_note = wavefull.tide_current(SS)
         if tfig:
             figs['tidecur'] = tfig
-        for k_, f_ in (('layers', wavefull.layering(SS)), ('weekly', wavefull.swell_weekly(bd)), ('hp', wavefull.height_period(bd)),
+        for k_, f_ in (('wcol', wavefull.water_column(bd, SS)), ('wcola', wavefull.water_column(bd, SS, anomaly=True)), ('weekly', wavefull.swell_weekly(bd)), ('hp', wavefull.height_period(bd)),
                        ('plume', wavefull.plume() if bc.CFG.get('plume') else None), ('drift', wavefull.drifter(SS) if bc.CFG.get('drifter') else None)):
             if f_:
                 figs[k_] = f_
@@ -683,7 +683,13 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
         pat += theme.panel('Wave height and period together', 'Share of the time at each wave height and period. Short periods on the left are wind chop; long ones on the right are swell.', '<div id="hp" class="chart"></div>', wide=True)
     if WF and 'weekly' in figs:
         pat += theme.panel('Swell or wind chop', 'Wave energy each week, split into swell from far away and chop raised by local wind.', '<div id="weekly" class="chart"></div>', wide=True)
-    if WF and 'layers' in figs:
+    if WF and 'wcol' in figs:
+        pat += theme.panel('The water column through the year', 'Each row is a temperature sensor on the mooring, from the bottom up. In spring and summer the top warms faster than the bottom '
+                           'and the water layers; storms (orange, with a dotted line down through the column) and the fall cooling mix it again.', '<div id="wcol" class="chart"></div>', wide=True)
+    if WF and 'wcola' in figs:
+        pat += theme.panel('Layered or mixed', 'The same column, coloured by how much warmer (red) or cooler (blue) each sensor was than the column\'s average that day. '
+                           'White means well mixed, so the summer layering and the storms that break it up stand out.', '<div id="wcola" class="chart"></div>', wide=True)
+    if WF and 'layers' in figs and 'wcol' not in figs:
         pat += theme.panel('The water layers in summer and mixes in fall', 'Water temperature at the shallow and deep sensors on the mooring. From spring into summer '
                            'the top warms faster and the water layers; fall storms stir it back together.', '<div id="layers" class="chart"></div>', wide=True)
     tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
@@ -1038,8 +1044,12 @@ function render(){
   for (const id of Object.keys(ORIG)){
     const el=document.getElementById(id); if(!el) continue;
     const f=JSON.parse(JSON.stringify(ORIG[id]));
+    if ((id==='wcol'||id==='wcola') && innerWidth<640){ f.layout.annotations=[]; f.layout.margin.l=56; f.layout.margin.r=6;
+      for (const t of f.data) if (t.colorbar){ t.colorbar.thickness=8; t.colorbar.title.text=''; } }
     for (const t of f.data){
-      if (t.meta==='temp' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*1.8+32);
+      if (t.meta==='temp' && unit==='ft' && t.y && t.type!=='heatmap') t.y=t.y.map(v=>v==null?null:v*1.8+32);
+      if (t.meta==='temp' && unit==='ft' && t.type==='heatmap') t.z=t.z.map(r=>r.map(v=>v==null?null:v*1.8+32));
+      if (t.meta==='dtemp' && unit==='ft' && t.type==='heatmap'){ t.z=t.z.map(r=>r.map(v=>v==null?null:v*1.8)); t.zmin*=1.8; t.zmax*=1.8; }
       if (t.meta==='m2' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*10.7639);
       if (t.meta==='hpa' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*0.02953);
       if (t.meta==='wen' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*0.3048);
