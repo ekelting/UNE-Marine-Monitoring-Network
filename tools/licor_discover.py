@@ -68,6 +68,9 @@ for d in items:
         samples[str(sn)] = r
         print(f'\nData sample for {sn}:')
         print('\n'.join(walk(r)))
+        for x in r.get('sensors', []):
+            for dd in x.get('data', [])[:1]:
+                print('   ', x.get('sensorSerialNumber'), dd.get('measurementType'), dd.get('units'), dd.get('dataType'), x.get('totalRecords'), json.dumps(dd.get('records', [])[:2]))
     except Exception as e:
         print(f'\nData sample for {sn} failed: {e}')
 json.dump(samples, open('licor_sample.json', 'w'), indent=1)
