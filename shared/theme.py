@@ -1009,19 +1009,26 @@ def unitize(text):
             du = len(raw.split('.')[1]) if '.' in raw else 0
             return uv(f(float(raw)), conv, dm if conv != 'rain' else (0 if du >= 2 else 1), du, m.group(0))
         t = _re.sub(rx, rep, t)
+    # metric-first units written into text
+    t = _re.sub(r'(?<![\w.])(\d[\d,]*(?:\.\d+)?) hPa\b', lambda m: uv(float(m.group(1).replace(',', '')), 'pres', 0, 2, m.group(0)), t)
+    t = _re.sub(r'(?<![\w.])(\d[\d,]*(?:\.\d+)?) cm/s\b', lambda m: uv(float(m.group(1).replace(',', '')), 'cur', 0, 2, m.group(0)), t)
+    t = _re.sub(r'(?<![\w.])(\d[\d,]*(?:\.\d+)?) kWh/m\b(?!²)', lambda m: uv(float(m.group(1).replace(',', '')), 'wenergy', 0, 0, m.group(0)), t)
     # soil depths are written in centimetres: "15 cm", "0–15 cm"
-    t = _re.sub(r'(?<![\w.])(\d+)–(\d+) cm\b', lambda m: f'<span class="uvr" data-a="{m.group(1)}" data-b="{m.group(2)}">{m.group(0)}</span>', t)
-    t = _re.sub(r'(?<![\w.–])(\d+) cm\b', lambda m: uv(float(m.group(1)), 'depth', 0, 0, m.group(0)), t)
+    t = _re.sub(r'(?<![\w.])(\d+)–(\d+) cm\b(?!/)', lambda m: f'<span class="uvr" data-a="{m.group(1)}" data-b="{m.group(2)}">{m.group(0)}</span>', t)
+    t = _re.sub(r'(?<![\w.–])(\d+) cm\b(?!/)', lambda m: uv(float(m.group(1)), 'depth', 0, 0, m.group(0)), t)
     return H(t)
 
 
 UV_JS = r"""
 (function(){
   const C={temp:[c=>c*9/5+32,'°F','°C'],dtemp:[c=>c*9/5,'°F','°C'],speed:[v=>v*2.23694,'mph','m/s'],rain:[v=>v/25.4,'in','mm'],len:[v=>v*3.28084,'ft','m'],
-    depth:[v=>v/2.54,'in','cm'],solar:[v=>v*.317,'BTU/ft²/h','W/m²'],energy:[v=>v*317.1,'BTU/ft²','kWh/m²'],diff:[v=>v*5.58,'in²/h','mm²/s'],flow:[v=>v/0.0283168,'cfs','m³/s']};
+    depth:[v=>v/2.54,'in','cm'],solar:[v=>v*.317,'BTU/ft²/h','W/m²'],energy:[v=>v*317.1,'BTU/ft²','kWh/m²'],diff:[v=>v*5.58,'in²/h','mm²/s'],flow:[v=>v/0.0283168,'cfs','m³/s'],
+    pres:[v=>v*0.02953,'inHg','hPa'],cur:[v=>v*0.0194384,'kn','cm/s'],wenergy:[v=>v*0.3048,'kWh/ft','kWh/m']};
   const fmt=(x,d)=>{ const s=x.toFixed(d).replace(/^-(0\.?0*)$/,'$1'); return Math.abs(x)>=10000? Number(s).toLocaleString('en-US',{maximumFractionDigits:d}) : s; };
   function paint(m){ document.querySelectorAll('.uv').forEach(el=>{ const c=C[el.dataset.c]; if(!c) return; const v=+el.dataset.v;
     el.textContent = m ? fmt(v,+el.dataset.d)+' '+c[2] : fmt(c[0](v),+el.dataset.du)+' '+c[1]; });
+    document.querySelectorAll('[data-uvt]').forEach(el=>{ el.title=el.dataset.uvt.replace(/\{(\w+):([-\d.]+):(\d):?(\d)?\}/g,(_,c,v,d,du)=>{ const k=C[c]; if(!k) return v; v=+v;
+      return m ? fmt(v,+d)+' '+k[2] : fmt(k[0](v),du===undefined?+d:+du)+' '+k[1]; }); });
     document.querySelectorAll('.uvr').forEach(el=>{ const a=+el.dataset.a, b=+el.dataset.b;
       el.textContent = m ? a+'–'+b+' cm' : Math.round(a/2.54)+'–'+Math.round(b/2.54)+' in'; }); }
   const cur=()=>{ try{ return localStorage.getItem('une-units')==='metric'; }catch(e){ return false; } };

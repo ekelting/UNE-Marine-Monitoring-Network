@@ -101,6 +101,11 @@ def load(data_root, since=None):
     if since is not None:                     # auto-detected: buoy settled on its mooring (+ warm-up time)
         cut = max(cut, pd.Timestamp(since))
     d = d[d['t'] >= cut]
+    # stretches the site's people know are bad (e.g. sensors out of the water): left out
+    for p in bc.CFG.get('sensor_bad_periods', []):
+        t0 = pd.Timestamp(p['from']).tz_convert('UTC') if p.get('from') else d['t'].min()
+        t1 = pd.Timestamp(p['to']).tz_convert('UTC') if p.get('to') else d['t'].max()
+        d = d[~((d['t'] >= t0) & (d['t'] <= t1))]
     for c in ['sensorPosition', 'data_type_name', 'unit_type', 'units']:
         d[c] = d[c].fillna('').astype(str).str.replace(r'\.0$', '', regex=True)
     # the API adds an encoding suffix ("…_mean_13bits") that the dashboard CSV export doesn't — make them match

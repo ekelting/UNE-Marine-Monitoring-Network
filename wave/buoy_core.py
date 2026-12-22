@@ -601,14 +601,14 @@ def qc_notes(S):
     q, st = S['qc'], S['stats']
     notes = [
         f"{q['spikes_removed']} isolated single-reading spikes in wave height were removed (e.g. "
-        + ", ".join(f"{v} m at {t}" for t, v in q['spike_examples'][:3])
+        + ", ".join(f"{float(v) * 3.28084:.1f} ft at {t}" for t, v in q['spike_examples'][:3])
         + "). These jump up for one 15-min sample and immediately back down — typical of the buoy being yanked by its mooring, "
           "hit by debris/ice, or a processing glitch, not real waves.",
         f"{q['tp_over_22s']} peak-period values above 22 s were blanked (implausible for this sheltered bay; usually low-frequency noise).",
-        f"{q['off_station_rows']} rows logged during deployment (buoy > {OFF_STATION_M} m from its mooring) were dropped.",
+        f"{q['off_station_rows']} rows logged during deployment (buoy more than {OFF_STATION_M * 3.28084:.0f} ft from its mooring) were dropped.",
         "Wind speed/direction are estimated by the Spotter from the wave spectrum, not measured by an anemometer — "
         "they are unreliable in light winds and in sheltered water.",
-        (f"Wave power/energy use linear wave theory for a water depth of {DEPTH_M:g} m (P = E·Cg), with the energy period Te "
+        (f"Wave power/energy use linear wave theory for a water depth of {DEPTH_M * 3.28084:.0f} ft (P = E·Cg), with the energy period Te "
          "computed from each spectrum (0.04 Hz and up)." if DEPTH_M else
          "Wave power/energy use the deep-water formula P = ρg²Hs²Te/64π with Te computed from each spectrum (0.04 Hz and up). "
          "At the buoy's shallow depth this is an approximation."),

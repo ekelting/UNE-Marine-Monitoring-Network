@@ -62,7 +62,7 @@ E = {
              'it drops to about zero in air.',
              'Seawater ≈ 50,000 µS/cm (50 mS/cm). Fresh river water ≈ 50–500 µS/cm.'),
     'tide': ('🌙', 'Tide / water level',
-             'The height of the water surface. Along the Maine coast the sea rises and falls about 9 feet twice a day (every ~12 h 25 min), '
+             'The height of the water surface. Along the Maine coast the sea rises and falls about 9 feet (2.7 m) twice a day (every ~12 h 25 min), '
              'pulled by the Moon and Sun.',
              'The tide moves water — and everything in it — back and forth past a sensor, so many readings change with the tide. '
              'In marshes and ponds, water level shows how often the tide floods in and how high storms push it.',
@@ -73,7 +73,7 @@ E = {
                     'an experienced sailor would estimate by eye.',
                     'Wave height drives beach erosion, coastal flooding, and safe boating. A few big storms each year do most of the work of '
                     'moving sand along the coast.',
-                    'Under 1 ft: calm. 1–3 ft: normal. Over 3 ft (1 m) for hours: a storm event here. Single waves can be about twice the '
+                    'Under 1 ft (0.3 m): calm. 1–3 ft (0.3–1 m): normal. Over 3 ft (1 m) for hours: a storm event here. Single waves can be about twice the '
                     'significant height.'),
     'wave_period': ('⏱️', 'Wave period (rhythm)',
                     'Seconds between one wave crest and the next.',

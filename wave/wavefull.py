@@ -1,0 +1,324 @@
+"""
+wavefull.py — the wave buoy's page laid out like the weather stations (turned on per buoy with "wave_full" in site.json):
+  overview      : a typical day lately (the records stay in big events)
+  below surface : current speed through the tide (Portland predictions), in place of daily averages
+  full record   : every day (how big, swell or chop, water temperature, current) and month by month
+Numbers are written in US units and passed through theme.unitize, so they follow the page's imperial / metric switch.
+"""
+from __future__ import annotations
+
+import html
+import os
+
+import numpy as np
+import pandas as pd
+
+import buoy_core as bc
+import theme
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FT = 3.28084
+WORDS = ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast',
+         'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest']
+SEQ = ['#E6F3F8', '#BFE0EC', '#7DB7D2', '#3FA9D8', '#0096D6', '#0B6AA8', '#163E70']
+TEMP_RAMP = ['#163E70', '#0096D6', '#7DB7D2', '#FCE6B6', '#F79026', '#F26649']
+
+
+def _f(c):
+    return c * 9 / 5 + 32
+
+
+def _sensor_col(SS, group, pick='shallow'):
+    """Hourly series of a mooring sensor group (temperature: the warmest-in-summer one, i.e. the shallowest)."""
+    if not SS or not SS.get('has'):
+        return None
+    ser = [s for s in SS['series'] if s['group'] == group]
+    if not ser:
+        return None
+    H = SS['hourly']
+    if group == 'temp' and len(ser) > 1:
+        summ = {s['col']: H[s['col']][H.index.month.isin([6, 7, 8])].mean() for s in ser}
+        col = max(summ, key=lambda c: summ[c] if summ[c] == summ[c] else -99)
+    else:
+        col = ser[0]['col']
+    return H[col]
+
+
+def daily_table(bd, SS):
+    w = bc.naive(bd.waves)
+    g = w.resample('1D')
+    D = pd.DataFrame({'hs_max': g['hs'].max(), 'hs_mean': g['hs'].mean(), 'tp': g['tp'].mean(),
+                      'energy': g['power_kw_m'].mean() * 24})                      # kWh per metre of wave front, per day
+    D['dir'] = g.apply(lambda x: bc.circ_mean(x['dm'].values, x['hs'].values ** 2) if len(x) else np.nan)
+    t = _sensor_col(SS, 'temp')
+    if t is not None:
+        tl = bc.naive(t)
+        D = D.join(pd.DataFrame({'t': tl.resample('1D').mean(), 'tmin': tl.resample('1D').min(), 'tmax': tl.resample('1D').max()}), how='outer')
+    c = _sensor_col(SS, 'cur_speed')
+    if c is not None:
+        cl = bc.naive(c) * 100
+        D = D.join(pd.DataFrame({'cur': cl.resample('1D').mean(), 'curmax': cl.resample('1D').max()}), how='outer')
+    D.index = pd.to_datetime(D.index)
+    return D.dropna(how='all')
+
+
+def _cell(t, d, inner, style='', tt=''):
+    return f'<span class="c" style="{style}"' + (f' data-uvt="{html.escape(tt)}"' if tt else '') + f'>{inner}</span>'
+
+
+CSS = """<style>
+.wxsub{font-size:15px;font-weight:800;margin:22px 0 2px}.wxsub:first-child{margin-top:0}.wxq{font-size:13px;color:var(--ink2);margin:0 0 6px}
+.wxkey{display:flex;gap:8px 18px;flex-wrap:wrap;justify-content:center;width:fit-content;max-width:100%;margin:10px auto 14px;padding:8px 16px;background:var(--paper,#F6F5F0);border:1px solid var(--line);border-radius:10px;font-size:12.5px;font-weight:600;color:var(--ink)}
+.wxkey i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px}.wxkey .gr{display:inline-block;width:150px;height:8px;border-radius:4px;align-self:center}
+.wxkey .dt{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.mrow.mc .mt small{display:block;font-size:11.5px;font-weight:400;line-height:1.2;white-space:nowrap}
+.wxm .mrow.mc{grid-template-columns:96px minmax(0,1fr) 118px}.wxm .mrow.mc .mtip{left:96px}
+@media (max-width:640px){.wxm .mrow.mc{grid-template-columns:64px minmax(0,1fr) 72px;gap:8px}.wxm .mrow.mc .mm{font-size:12.5px}.wxm .mrow.mc .mtip{left:0}}
+.wxcal{display:grid;grid-template-columns:44px repeat(31,minmax(0,1fr));gap:3px;align-items:center;margin-bottom:3px;font-size:13px}
+.wxcal .m{font-weight:700}.wxcal .c{aspect-ratio:1;border-radius:3px;display:flex;align-items:center;justify-content:center}.wxcal .c.x{border:1px dashed var(--line)}
+.wxcal .c svg{display:block}.wxdays{display:grid;grid-template-columns:44px repeat(31,minmax(0,1fr));gap:3px;font-size:10.5px;color:var(--ink2);margin-bottom:4px}.wxdays span{text-align:center}
+@media (max-width:640px){.wxcal,.wxdays{grid-template-columns:32px repeat(31,minmax(0,1fr));gap:1.5px;font-size:11px}.wxdays span:not(:nth-child(5n+2)){visibility:hidden}}
+.wxstats{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}.wxstats>div{background:var(--paper,#F6F5F0);border-radius:12px;padding:10px 14px;min-width:170px;flex:1}
+.wxstats b{display:block;font-size:24px;font-weight:800;line-height:1.15}.wxstats>div>span{font-size:12.5px;color:var(--ink2)}.wxstats b span{font-size:inherit;color:inherit}
+</style>"""
+
+
+def every_day(D):
+    """Month-by-day grid with a picker: how big, swell or chop, water temperature, current."""
+    if not len(D):
+        return ''
+    months = sorted({p for p in D.index.to_period('M')})[::-1]
+    head = '<div class="wxdays"><span></span>' + ''.join(f'<span>{i}</span>' for i in range(1, 32)) + '</div>'
+
+    def grid(cell):
+        rows = ''
+        for p in months:
+            cells = ''
+            for i in range(31):
+                if i >= p.days_in_month:
+                    cells += '<span></span>'
+                    continue
+                t = p.start_time.normalize() + pd.Timedelta(days=i)
+                cells += cell(t, f'{t:%b %-d}')
+            rows += f'<div class="wxcal"><span class="m">{p.strftime("%b")}</span>{cells}</div>'
+        return head + rows
+
+    val = lambda t, k: D.loc[t, k] if t in D.index and k in D and D.loc[t, k] == D.loc[t, k] else np.nan  # noqa: E731
+    blocks = []
+    # how big: the day's biggest significant wave height
+    HB = [(0.5, SEQ[0], 'calm'), (1.0, SEQ[2], 'small'), (2.0, SEQ[4], 'rough'), (3.0, SEQ[5], 'big'), (99, SEQ[6], 'storm-size')]
+    if D['hs_max'].notna().any():
+        def c_big(t, d):
+            v = val(t, 'hs_max')
+            if not np.isfinite(v):
+                return '<span class="c x"></span>'
+            c = next(x for x in HB if v < x[0])
+            return _cell(t, d, '', f'background:{c[1]}', f'{d}: waves up to {{len:{v:.3f}:2:1}}')
+        key = ''.join(f'<span><i style="background:{c}"></i>{n}' + (f' (under {{len:{u}:1:1}})' if u < 99 else '') + '</span>' for u, c, n in HB)
+        blocks.append(('How big', "Each day's biggest waves (significant height).", key, grid(c_big)))
+    # swell or chop: arrowhead toward where the waves were heading, coloured by the time between crests
+    PB = [(6, '#BFE0EC', 'wind chop (under 6 s)', .6), (9, '#0096D6', 'mixed (6–9 s)', .75), (12, '#163E70', 'swell (9–12 s)', .9), (99, '#675894', 'long swell (12 s+)', 1)]
+    if D['tp'].notna().any():
+        head_svg = lambda col, sz, rot: (f'<svg viewBox="-10 -10 20 20" style="width:{sz}%;height:{sz}%;transform:rotate({rot}deg)">'  # noqa: E731
+                                         f'<path d="M0 -8 L7 7 L0 3 L-7 7 Z" fill="{col}"/></svg>')
+
+        def c_tp(t, d):
+            v, dr = val(t, 'tp'), val(t, 'dir')
+            if not np.isfinite(v):
+                return '<span></span>'
+            c = next(x for x in PB if v < x[0])
+            frm = f' from the {WORDS[int(round(dr / 22.5)) % 16]}' if np.isfinite(dr) else ''
+            return _cell(t, d, head_svg(c[1], round(c[3] * 90), round(((dr if np.isfinite(dr) else 0) + 180) % 360)), 'background:transparent',
+                         f'{d}: a wave every {v:.0f} seconds{frm}')
+        sw = lambda c: head_svg(c, 100, 0).replace('width:100%;height:100%', 'width:13px;height:13px;vertical-align:-2px;margin-right:4px;display:inline-block')  # noqa: E731
+        key = ''.join(f'<span>{sw(c)}{n}</span>' for _, c, n, _z in PB)
+        blocks.append(('Swell or chop', 'The time between wave crests: short for wind chop, long for swell from far away. Each arrow points where the waves were heading.', key, grid(c_tp)))
+    # water temperature
+    if 't' in D and D['t'].notna().any():
+        lo, hi = float(D['t'].min()), float(D['t'].max())
+
+        def c_t(t, d):
+            v = val(t, 't')
+            if not np.isfinite(v):
+                return '<span class="c x"></span>'
+            return _cell(t, d, '', f'background:{theme.ramp_at(TEMP_RAMP, (v - lo) / ((hi - lo) or 1))}', f'{d}: water {{temp:{v:.2f}:1}}')
+        key = (f'<span>{{temp:{lo:.2f}:0}}</span><span class="gr" style="background:linear-gradient(90deg,{",".join(TEMP_RAMP)})"></span><span>{{temp:{hi:.2f}:0}}</span>')
+        blocks.append(('Water temperature', 'Daily average from the shallowest sensor on the mooring.', key, grid(c_t)))
+    # current
+    if 'cur' in D and D['cur'].notna().any():
+        cmax = float(D['cur'].quantile(.98))
+
+        def c_cur(t, d):
+            v = val(t, 'cur')
+            if not np.isfinite(v):
+                return '<span class="c x"></span>'
+            return _cell(t, d, '', f'background:{theme.ramp_at(SEQ, min(v / cmax, 1))}', f'{d}: current averaged {{cur:{v:.2f}:1:2}}')
+        key = f'<span>0</span><span class="gr" style="background:linear-gradient(90deg,{",".join(SEQ)})"></span><span>{{cur:{cmax:.2f}:0:2}}+</span>'
+        blocks.append(('Current', 'Daily average speed of the water past the current meter.', key, grid(c_cur)))
+    if not blocks:
+        return ''
+    pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(n)}</button>' for i, (n, *_r) in enumerate(blocks))
+    body = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}"><p class="wxq">{q}</p><div class="wxkey">{tokens(k)}</div>{g}</div>'
+                   for i, (_, q, k, g) in enumerate(blocks))
+    return CSS + f'<div class="mpick" id="mp-days" style="margin-top:18px"><div class="mpills-b">{pills}</div>{body}</div>'
+
+
+def tokens(s):
+    """{conv:value:d(:du)} → a unit-switching span (values in metric)."""
+    import re
+
+    def rep(m):
+        c, v, d, du = m.group(1), float(m.group(2)), int(m.group(3)), m.group(4)
+        du = int(du) if du else d
+        lab = {'len': 'm', 'temp': '°C', 'cur': 'cm/s', 'wenergy': 'kWh/m', 'pres': 'hPa', 'speed': 'm/s', 'dtemp': '°C'}.get(c, '')
+        return theme.uv(v, c, d, du, f'{v:.{d}f} {lab}')
+    return re.sub(r'\{(\w+):([-\d.]+):(\d):?(\d)?\}', rep, s)
+
+
+def month_by_month(D, hourly):
+    if not len(D):
+        return ''
+    out = CSS
+    months = sorted({p for p in D.index.to_period('M')})[::-1]
+    lab = lambda p: p.strftime('%b %Y')  # noqa: E731
+    H = bc.naive(hourly)
+
+    def rows_range(name, note, series_by_month, conv, ramp, d, du):
+        vals = [x for _, s in series_by_month for x in (s.min(), s.max())]
+        lo, hi = min(vals), max(vals)
+        span = (hi - lo) or 1
+        pos = lambda x: max(0.0, min(100.0, (x - lo) / span * 100))  # noqa: E731
+        grad = f'linear-gradient(90deg,{",".join(ramp)})'
+        r = ''
+        for p, s in series_by_month:
+            a, b = pos(s.min()), max(pos(s.max()), pos(s.min()) + .8)
+            av = s.mean()
+            bar = (f'<i class="g" style="left:0;width:100%;background:{grad};clip-path:inset(0 {100 - b:.1f}% 0 {a:.1f}% round 3px)"></i>'
+                   f'<b style="left:{pos(av):.1f}%;background:{theme.ramp_at(ramp, pos(av) / 100)}"></b>')
+            tip = f'low {{{conv}:{s.min():.3f}:{d}:{du}}} · high {{{conv}:{s.max():.3f}:{d}:{du}}}'
+            r += (f'<div class="mrow mc" tabindex="0"><span class="mm">{lab(p)}</span><span class="mbar mg">{bar}</span>'
+                  f'<span class="mt"><b>{tokens(f"{{{conv}:{av:.3f}:{d}:{du}}}")}</b><small>average</small></span><span class="mtip">{tokens(tip)}</span></div>')
+        return (f'<p class="wxsub">{name}</p><p class="wxq">{note}</p>'
+                f'<div class="wxkey">{tokens(f"<span>{{{conv}:{lo:.3f}:{d}:{du}}}</span>")}<span class="gr" style="background:{grad}"></span>'
+                f'{tokens(f"<span>{{{conv}:{hi:.3f}:{d}:{du}}}</span>")}<span><span class="dt" style="background:{theme.ramp_at(ramp, .6)}"></span>average</span></div>' + r)
+    hs = [(p, H['hs'][H.index.to_period('M') == p].dropna()) for p in months]
+    hs = [(p, s) for p, s in hs if len(s)]
+    if hs:
+        out += rows_range('Wave height', 'Smallest to biggest hourly wave height, with the monthly average.', hs, 'len', SEQ[1:], 2, 1)
+    if 't' in D:
+        tt = [(p, D['t'][D.index.to_period('M') == p].dropna()) for p in months]
+        tt = [(p, s) for p, s in tt if len(s)]
+        if tt:
+            out += rows_range('Water temperature', 'Coldest to warmest day at the shallowest sensor, with the monthly average.', tt, 'temp', TEMP_RAMP, 1, 0)
+    en = [(p, float(D['energy'][D.index.to_period('M') == p].sum())) for p in months if D['energy'][D.index.to_period('M') == p].notna().any()]
+    if en:
+        emax = max(v for _, v in en) or 1
+        grad = f'linear-gradient(90deg,{",".join(SEQ[1:])})'
+        r = ''
+        for p, v in en:
+            w = max(v / emax * 100, .8)
+            r += (f'<div class="mrow mc" tabindex="0"><span class="mm">{lab(p)}</span><span class="mbar mg"><i class="g" style="left:0;width:100%;background:{grad};'
+                  f'clip-path:inset(0 {100 - w:.1f}% 0 0 round 4px)"></i></span><span class="mt"><b>{tokens(f"{{wenergy:{v:.1f}:0:0}}")}</b></span>'
+                  f'<span class="mtip">{tokens(f"about {{wenergy:{v / p.days_in_month:.1f}:0:0}} a day")}</span></div>')
+        out += ('<p class="wxsub">Wave energy</p><p class="wxq">Energy carried toward the shore by the waves each month, per length of wave front.</p>'
+                f'<div class="wxkey"><span>0</span><span class="gr" style="background:{grad}"></span>{tokens(f"<span>{{wenergy:{emax:.1f}:0:0}}</span>")}</div>' + r)
+    return '<div class="wxm">' + out + '</div>'
+
+
+def typical(bd, SS, D, days=30):
+    """'A typical day lately', from the last 30 days the buoy reported."""
+    w = bc.naive(bd.waves)
+    end = w.index.max()
+    W = w[w.index > end - pd.Timedelta(days=days)]
+    R = D[(D.index > end - pd.Timedelta(days=days)) & (D.index <= end)]
+    cards = []
+
+    def card(h, t):
+        cards.append(f'<div class="card insight"><div class="i-emoji"></div><div><h4>{tokens(h)}</h4><p>{tokens(t)}</p></div></div>')
+    if len(W):
+        hs, tp = W['hs'].median(), W['tp'].median()
+        card(f'Waves usually about {{len:{hs:.3f}:1:1}}, a wave every {tp:.0f} seconds',
+             f'Half the time they were between {{len:{W["hs"].quantile(.25):.3f}:1:1}} and {{len:{W["hs"].quantile(.75):.3f}:1:1}}.')
+        e = W['hs'] ** 2
+        sec = ((W['dm'] % 360 + 11.25) // 22.5 % 16).astype('Int64')
+        share = e.groupby(sec).sum() / e.sum() * 100
+        if len(share):
+            top = int(share.idxmax())
+            card(f'Mostly from the {WORDS[top]}', f'{share.max():.0f}% of the wave energy came from that direction.')
+        rough = int((R['hs_max'] >= 1).sum())
+        card(f'{rough} of {len(R)} days had waves over {{len:1:0:0}}', 'The rest were calm to moderate.')
+    if 't' in R and R['t'].notna().any():
+        card(f'Water around {{temp:{R["t"].mean():.2f}:0:0}}',
+             f'Ranging from {{temp:{R["tmin"].min():.2f}:0:0}} to {{temp:{R["tmax"].max():.2f}:0:0}} at the shallowest sensor.')
+    if 'cur' in R and R['cur'].notna().any():
+        card(f'Current usually {{cur:{R["cur"].median():.2f}:0:2}}', f'Peaking near {{cur:{R["curmax"].median():.2f}:0:2}} on a typical day as the tide runs in and out.')
+    return ''.join(cards)
+
+
+def tide_current(SS):
+    """Current speed by hours from high tide at Portland: (figure, html) or (None, '')."""
+    c = _sensor_col(SS, 'cur_speed')
+    p = os.path.join(ROOT, 'analysis', 'ext', 'portland_hourly.csv')
+    if c is None or not os.path.exists(p):
+        return None, ''
+    tp = pd.read_csv(p)
+    tp.index = pd.to_datetime(tp['time_utc'], utc=True)
+    pr = tp['pred_m'].astype(float)
+    mean = pr.rolling(25, center=True, min_periods=5).mean()
+    hi = pr[(pr > pr.shift(1)) & (pr >= pr.shift(-1)) & (pr > mean)]
+    cs = (c * 100).dropna()
+    cs = cs[(cs.index >= hi.index.min()) & (cs.index <= hi.index.max())]
+    if len(cs) < 200:
+        return None, ''
+    hidx = hi.index
+    pos = hidx.searchsorted(cs.index)
+    prev = hidx[np.clip(pos - 1, 0, len(hidx) - 1)]
+    nxt = hidx[np.clip(pos, 0, len(hidx) - 1)]
+    dp = (cs.index - prev).total_seconds() / 3600
+    dn = (cs.index - nxt).total_seconds() / 3600
+    ph = np.where(np.abs(dp) <= np.abs(dn), dp, dn)
+    df = pd.DataFrame({'ph': np.round(ph).astype(int), 'v': cs.values})
+    df = df[df['ph'].between(-6, 6)]
+    g = df.groupby('ph')['v']
+    x = list(range(-6, 7))
+    q25, q50, q75 = [g.quantile(q).reindex(x).round(2).tolist() for q in (.25, .5, .75)]
+    lab = ['6 h before', '', '4 h', '', '2 h', '', 'high tide', '', '2 h', '', '4 h', '', '6 h after']
+    fig = dict(data=[
+        dict(type='scatter', mode='lines', x=x, y=q75, line=dict(width=0), hoverinfo='skip', showlegend=False, meta='cur'),
+        dict(type='scatter', mode='lines', x=x, y=q25, line=dict(width=0), fill='tonexty', fillcolor='rgba(0,150,214,.18)', name='middle half of readings', meta='cur',
+             hoverinfo='skip'),
+        dict(type='scatter', mode='lines+markers', x=x, y=q50, line=dict(color='#163E70', width=3, shape='spline'), marker=dict(size=6), name='typical', meta='cur',
+             hovertemplate='%{y:.1f} CURU<extra>typical</extra>')],
+        layout=dict(height=320, margin=dict(l=60, r=20, t=30, b=50), hovermode='x unified', legend=dict(orientation='h', y=1.12, x=0),
+                    xaxis=dict(tickvals=x, ticktext=lab, showgrid=False),
+                    yaxis=dict(title='current speed (CURU)', rangemode='tozero'),
+                    shapes=[dict(type='line', x0=0, x1=0, y0=0, y1=1, yref='paper', line=dict(color='#9FA1A4', dash='dot'))]))
+    peak = int(x[int(np.nanargmax(q50))])
+    note = (f"Fastest about {abs(peak)} hour{'' if abs(peak) == 1 else 's'} {'before' if peak < 0 else 'after'} high tide" if peak else "Fastest around high tide")
+    return fig, note
+
+
+def why_lines(lines):
+    """Storm 'why' lines for a wave buoy: drop river flow (not relevant offshore)."""
+    return [x for x in lines if 'Saco River' not in x]
+
+
+def storm_why(lines, min_pres, tp_peak):
+    """What drove a storm, for a wave buoy: local wind first; if the wind was light, say it was swell from offshore."""
+    import re
+    out, gust = [], None
+    for x in lines:
+        if 'Saco River' in x:
+            continue
+        m = re.search(r'([\d.]+) in of rain', x)
+        if m and float(m.group(1)) < 0.25:
+            continue
+        g = re.search(r'Gusts up to (\d+) mph', x)
+        if g:
+            gust = int(g.group(1))
+        out.append(x)
+    if tp_peak is not None and tp_peak == tp_peak and tp_peak >= 9 and gust is not None and gust < 25:
+        out.insert(0, f'Light wind here: these were long swells (a wave every {tp_peak:.0f} seconds) from a storm far offshore.')
+    if min_pres is not None and min_pres == min_pres and min_pres < 1000:
+        out.append(f'Low pressure: the barometer on the buoy fell to {min_pres:.0f} hPa (about 1013 is normal).')
+    return out[:3]

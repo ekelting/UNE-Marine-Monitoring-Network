@@ -14,6 +14,7 @@ import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'shared'))
 import mapjs  # noqa: E402
 import chartfit  # noqa: E402
+import wavefull  # noqa: E402
 import explain  # noqa: E402
 import theme  # noqa: E402
 _sys.path.append(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'sonde'))
@@ -155,11 +156,11 @@ def build_figs(S, bd):
     def _ftlabel(c):
         nums = [float(x) for x in re.findall(r'[\d.]+', c)]
         f = [f"{bc.ft(x):.0f}" if bc.ft(x) >= 3 else f"{bc.ft(x):.1f}".rstrip('0').rstrip('.') for x in nums]
-        return (f"{f[0]}–{f[1]} ft" if len(f) == 2 else f"≥{f[0]} ft") + f"  ({c})"
+        return f"{{rng:len:{nums[0]}:{nums[1]}}}" if len(nums) == 2 else f"{{rng:len:{nums[0]}:}}"
     for i, col in enumerate(ro.columns):
         rose_tr.append(dict(type='barpolar', name=_ftlabel(col), r=_clean(ro[col].tolist()), theta=list(ro.index),
                             marker=dict(color=SEQ[min(i + 1, len(SEQ) - 1)], line=dict(width=1, color='rgba(0,0,0,0)')),
-                            hovertemplate='from %{theta}: %{r:.1f}% of the time<extra>' + col + '</extra>'))
+                            hovertemplate='from %{theta}: %{r:.1f}% of the time<extra>' + _ftlabel(col) + '</extra>'))
     figs['rose'] = _fig(rose_tr, dict(
         polar=dict(domain=dict(x=[0, 0.62]), angularaxis=dict(direction='clockwise', rotation=90),
                    radialaxis=dict(ticksuffix='%', angle=90)),
@@ -172,15 +173,15 @@ def build_figs(S, bd):
     figs['pressure'] = _fig([
         dict(type='scattergl', mode='lines', name='Pressure', x=_ts(P.index), y=_clean(P.tolist()),
              line=dict(color=VIOLET, width=1.4), xaxis='x', yaxis='y3',
-             hovertemplate='%{x|%b %d %H:%M}<br>%{y:.0f} hPa<extra></extra>'),
+             meta='hpa', hovertemplate='%{x|%b %d %H:%M}<br>%{y:.PRESD} PRESU<extra></extra>'),
         dict(type='scattergl', mode='lines', name='Wind', x=_ts(H.index), y=_clean(W.tolist()),
              line=dict(color=AQUA, width=1.1), xaxis='x', yaxis='y2',
-             hovertemplate='%{x|%b %d %H:%M}<br>%{y:.0f} mph wind (estimated)<extra></extra>'),
+             meta='mph', hovertemplate='%{x|%b %d %H:%M}<br>%{y:.0f} SPDU wind (estimated)<extra></extra>'),
         dict(type='scattergl', mode='lines', name='Wave height', x=_ts(H.index), y=_clean(H['hs'].tolist()),
              line=dict(color=BLUE, width=1.1), xaxis='x', yaxis='y', meta='len',
              hovertemplate='%{x|%b %d %H:%M}<br>%{y:.1f} UNIT<extra></extra>'),
-    ], dict(yaxis3=dict(title='Air pressure (hPa)', domain=[0.70, 1], anchor='x'),
-            yaxis2=dict(title='Wind speed* (mph)', domain=[0.36, 0.64], anchor='x', rangemode='tozero'),
+    ], dict(yaxis3=dict(title='Air pressure (PRESU)', domain=[0.70, 1], anchor='x'),
+            yaxis2=dict(title='Wind speed* (SPDU)', domain=[0.36, 0.64], anchor='x', rangemode='tozero'),
             yaxis=dict(title='Wave height, Hs (UNIT)', domain=[0, 0.30]),
             showlegend=False, height=560))
 
@@ -227,10 +228,10 @@ def build_figs(S, bd):
             mean = np.where(ok, sub.mean().values, np.nan)[keep]
             tr.append(dict(type='scatter', mode='lines', name=name, x=_clean((1 / f[keep]).tolist()),
                            y=_clean(mean.tolist()), line=dict(color=c, width=2.2, shape='spline'),
-                           hovertemplate='%{x:.1f}-second waves: %{y:.3f} m²/Hz<extra>' + name + '</extra>'))
+                           meta='m2', hovertemplate='%{x:.1f}-second waves: %{y:.3f} M2U<extra>' + name + '</extra>'))
         figs['spectrum'] = _fig(tr, dict(
             xaxis=dict(title='Wave period — seconds between crests', range=[2, 25], dtick=2),
-            yaxis=dict(title='Wave energy density (m²/Hz)'), legend=dict(orientation='h', y=1.14, x=1, xanchor='right'),
+            yaxis=dict(title='Wave energy density (M2U)'), legend=dict(orientation='h', y=1.14, x=1, xanchor='right'),
             height=380))
 
     # 7) buoy health ------------------------------------------------------------
@@ -347,7 +348,7 @@ def build_sensor_figs(SS):
         if ok.sum() > 10:
             sector = ((dr[ok] % 360 + 11.25) // 22.5 % 16).astype(int).map(lambda i: bc.COMPASS16[i])
             bins = [0, 5, 10, 20, 40, 1e9]
-            labs = ['0–5 cm/s', '5–10 cm/s', '10–20 cm/s', '20–40 cm/s', '≥40 cm/s']
+            labs = ['{rng:cur:0:5}', '{rng:cur:5:10}', '{rng:cur:10:20}', '{rng:cur:20:40}', '{rng:cur:40:}']
             cut = pd.cut(sp[ok], bins=bins, labels=labs, right=False)
             tab = (pd.crosstab(sector, cut, normalize=True) * 100).reindex(bc.COMPASS16).fillna(0)
             tr = [dict(type='barpolar', name=c, r=_clean(tab[c].tolist()) if c in tab else [0] * 16, theta=bc.COMPASS16,
@@ -438,9 +439,11 @@ def _storm_why(r):
         t0 = (t0.tz_convert('America/New_York') if t0.tzinfo else t0).tz_localize(None)
         lines = why.storm_reasons(t0, r.hours)
         pr = getattr(r, 'min_pres', None)
+        if bc.CFG.get('wave_full'):
+            return wavefull.storm_why(lines, pr, getattr(r, 'tp_at_peak', None))
         if pr == pr and pr is not None and pr < 1005:
             lines.insert(0, f'A low-pressure storm: the barometer on the buoy fell to {pr:.0f} hPa.')
-        return lines[:3]
+        return wavefull.why_lines(lines)[:3]
     except Exception as e:   # context is a nice-to-have
         print(f'::warning::storm why: {e}')
         return []
@@ -453,6 +456,14 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     for _k in ('monthly', 'energy'):      # charts dropped in the redesign
         figs.pop(_k, None)
     figs.update(sfigs)
+    WF = bool(bc.CFG.get('wave_full'))
+    WD = wavefull.daily_table(bd, SS) if WF else None
+    tide_note = ''
+    if WF:
+        figs.pop('sens_cur_speed', None); figs.pop('calendar', None)
+        tfig, tide_note = wavefull.tide_current(SS)
+        if tfig:
+            figs['tidecur'] = tfig
     e, vname, vdesc = vibe(lt['hs'])
     now = pd.Timestamp.now(tz=bc.LOCAL_TZ)
     age_days = (now - lt['time']) / pd.Timedelta(days=1)
@@ -505,7 +516,7 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
                  if n_ev > 10 else '')
     storm_lede = (f'The 10 biggest storm events, ranked by peak wave height ({n_ev} in total).' if n_ev > 10
                   else 'Every storm event, ranked by peak wave height.')
-    qc = ''.join(f'<li>{esc(n)}</li>' for n in bc.qc_notes(S))
+    qc = ''.join(f'<li>{theme.unitize(n)}</li>' for n in bc.qc_notes(S))
     if mode == 'web':
         stale_banner = (f'<div class="banner">📡 The buoy hasn\'t reported new waves since <b>{lt["time"]:%b %d, %Y %I:%M %p}</b> '
                         f'({age_days:.1f} days). It may be offline for maintenance or a data delay — this page catches up automatically '
@@ -534,8 +545,8 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
         depth = bc.CFG.get('depth_m')
         rows = [('📍 Latest position', f'{lastp["lat"]:.5f}° N, {abs(lastp["lon"]):.5f}° W'),
                 ('🕒 Position time', f'{lt_where:%b %d, %Y %I:%M %p}'),
-                ('⚓ Distance from its anchor', f'{lastp["dist_m"]:.0f} m ({lastp["dist_m"] * 3.28084:.0f} ft)'),
-                ('🌊 Water depth', (f'about {depth * 3.28084:.0f} ft ({depth:g} m)' + (f' {esc(bc.CFG.get("depth_note"))}' if bc.CFG.get('depth_note') else ''))
+                ('⚓ Distance from its anchor', theme.unitize(f'{lastp["dist_m"] * 3.28084:.0f} ft')),
+                ('🌊 Water depth', theme.unitize(f'about {depth * 3.28084:.0f} ft' + (f' {bc.CFG.get("depth_note")}' if bc.CFG.get('depth_note') else ''))
                                   if depth else 'not recorded yet')]
         where = ''.join(f'<div class="kv"><span>{k}</span><b>{v}</b></div>' for k, v in rows)
     live = bc.CFG.get('source_url') or f'https://spotters.sofarocean.com/?spotter-filter={bc.SPOTTER_ID}'
@@ -569,7 +580,8 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     sisters = mapjs.nav_buttons(bc.SISTER_SITES)
     here = {'wave_height': f'typically {bc.ft(st["hs_median"]):.1f} ft; biggest so far {bc.ft(st["hs_max"]):.1f} ft.' if 'hs_median' in st else
             f'biggest so far {bc.ft(st["hs_max"]):.1f} ft.'}
-    here['wave_height'] += f' A "storm event" on this page = waves ≥ {bc.ft(bc.STORM_HS_M):.1f} ft ({bc.STORM_HS_M:g} m) for {bc.STORM_MIN_HOURS}+ hours.'
+    here['wave_height'] += f' A "storm event" on this page = waves ≥ {bc.ft(bc.STORM_HS_M):.1f} ft for {bc.STORM_MIN_HOURS}+ hours.'
+    here['wave_height'] = theme.unitize(here['wave_height'])
     here['wind'] = 'this buoy has no wind vane — it estimates wind from the shape of the waves, so treat it as approximate, especially in light winds.'
     exp_keys = ['wave_height', 'wave_period', 'wave_dir', 'wave_energy', 'pressure', 'wind']
     if SS and SS.get('has'):
@@ -595,13 +607,13 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
         _, lab, v, sub = temp_t[0]
         try:
             c = float(str(v).split()[0])
-            hero_tiles.append(tile('', 'Water temperature', f'{c * 9 / 5 + 32:.0f}°F', f'{c:.1f} °C · {esc(lab.split("(")[-1].rstrip(")"))}'))
+            hero_tiles.append(tile('', 'Water temperature', theme.unitize(f'{c * 9 / 5 + 32:.0f} °F'), esc(lab.split("(")[-1].rstrip(")"))))
         except Exception:
             hero_tiles.append(tile('', lab, v, sub))
     if np.isfinite(lt.get('wspd', np.nan)):
-        hero_tiles.append(tile('', 'Wind (estimated)', f'{lt["wspd"] * 2.23694:.0f} mph', f'from the {bc.compass(lt["wdir"])} · {lt["wspd"]:.1f} m/s'))
+        hero_tiles.append(tile('', 'Wind (estimated)', theme.unitize(f'{lt["wspd"] * 2.23694:.0f} mph'), f'from the {bc.compass(lt["wdir"])}'))
     if np.isfinite(lt['pres']):
-        hero_tiles.append(tile('', 'Air pressure', f'{lt["pres"]:.0f} hPa', f'{parrow.split(" ", 1)[-1]} over 3 h'))
+        hero_tiles.append(tile('', 'Air pressure', theme.unitize(f'{lt["pres"]:.0f} hPa'), f'{parrow.split(" ", 1)[-1]} over 3 h'))
     pills = theme.live_pill(lt['time'], stale)
     pills += f'<a class="pill" href="{html.escape(live)}">Live source: Sofar Spotter page ↗</a>'
     hero_extra = (f'<p class="latest">Latest reading: <b>{lt["time"]:%A, %b %d %Y at %I:%M %p}</b>.</p>'
@@ -617,7 +629,9 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
                  f'<div style="margin-top:10px">{where}</div>')
     ov = (theme.panel('The season so far', 'Big-picture numbers since the buoy went in the water.',
                       f'<div class="grid tiles season">{season_tiles}</div>'
-                      f'<h3 style="font-size:18px;margin:18px 0 8px">What the data says</h3>' + theme.insight_list(cards)
+                      + (f'<h3 style="font-size:18px;margin:18px 0 4px">A typical day lately</h3><p class="lede" style="margin:0 0 8px">The last 30 days the buoy reported.</p>'
+                         + theme.insight_list(wavefull.typical(bd, SS, WD), 6) if WF else
+                         f'<h3 style="font-size:18px;margin:18px 0 8px">What the data says</h3>' + theme.insight_list(cards))
 )
           + theme.panel('Where is the buoy?', 'The blue line is where the buoy drifted around its anchor over the last week.', where_map))
     # tabs sorted by the question a visitor asks
@@ -627,14 +641,20 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
                       'a storm passing. Wind is estimated by the buoy from the waves.',
                       '<div id="pressure" class="chart"></div>', wide=True)
     tabs = [('overview', 'overview', f'<div class="panels">{ov}</div>'), ('recent', 'recent', f'<div class="panels">{rec}</div>')]
-    below = ''.join(gparts.get('temp', []) + gparts.get('cur_speed', []) + gparts.get('other', []) + gparts.get('do_conc', []) + gparts.get('do_sat', []))
+    cur_parts = gparts.get('cur_speed', [])
+    if WF:
+        cur_parts = [x for x in cur_parts if 'id="sens_cur_speed"' not in x]
+        if 'tidecur' in figs:
+            cur_parts = [theme.panel('Current through the tide', f'Water speed past the current meter by hours from high tide at Portland. {tide_note}.',
+                                     '<div id="tidecur" class="chart"></div>')] + cur_parts
+    below = ''.join(gparts.get('temp', []) + cur_parts + ([] if WF else gparts.get('other', [])) + gparts.get('do_conc', []) + gparts.get('do_sat', []))
     if gparts.get('do_conc') or gparts.get('do_sat'):
         below += theme.panel('What to look for', '', '<div class="says">Oxygen is usually highest in cold, well-mixed water and lowest in late summer, '
                              'when the water is warm and still. A sudden drop near the bottom can mean the water has stopped mixing. Readings above '
                              '5 mg/L are healthy; 2–5 mg/L is stressful for many species; below 2 mg/L is hypoxic.</div>')
     if below:
         tabs.append(('below-the-surface', 'below the surface', f'<div class="panels">{below}</div>'))
-    pat = (theme.panel('The wave calendar', 'Each square is one day. Darker = bigger waves. Blank = no data.', '<div id="calendar" class="chart"></div>', wide=True)
+    pat = (('' if WF else theme.panel('The wave calendar', 'Each square is one day. Darker = bigger waves. Blank = no data.', '<div id="calendar" class="chart"></div>', wide=True))
            + theme.panel('Where the waves come from', 'Each wedge shows how often waves arrive from that direction. Distance from the centre = % of all readings.',
                          '<div id="rose" class="chart"></div>'))
     if 'spectrum' in figs:
@@ -646,10 +666,10 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
         for r in ev.sort_values('peak_hs', ascending=False).itertuples():
             scards.append(dict(date=f'{r.start:%b %-d, %Y}', peak_html=f'<span class="len" data-m="{r.peak_hs}">{bc.ft(r.peak_hs):.1f} ft</span>',
                                sub=f'{r.hours:.0f} hours · waves from {r.dir}',
-                               lines=[('Wave period', f'{r.tp_at_peak:.0f} s'), ('Lowest pressure', f'{r.min_pres:.0f} hPa'),
-                                      ('Wave energy', f'{r.energy_mj_m / 3.6:,.0f} kWh/m')], why=_storm_why(r)))
+                               lines=[('Wave period', f'{r.tp_at_peak:.0f} s'), ('Lowest pressure', theme.unitize(f'{r.min_pres:.0f} hPa')),
+                                      ('Wave energy', theme.unitize(f'{r.energy_mj_m / 3.6:,.0f} kWh/m'))], why=_storm_why(r)))
     big = theme.storm_cards('Storm leaderboard', f'The biggest storm events, ranked by peak wave height ({n_ev} in total). '
-                            'A storm here means waves above 1 m (3.3 ft) for 6 hours or more.', scards,
+                            + 'A storm here means waves above ' + theme.uv(1.0, 'len', 1, 1, '3.3 ft') + ' for 6 hours or more.', scards,
                             storm_note='What drove it, from UNE Ram Island weather and the NOAA Portland tide gauge (actual minus predicted water level).')
     tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
     full = ''
@@ -657,7 +677,10 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
         full += theme.panel('Every wave since day one', 'Hourly wave height; orange bands are storms.',
                             '<div id="timeline" class="chart"></div>', wide=True)
     mp = _wave_months(S, SS) if WAVE_MONTHS else ''   # month by month: built, switched off for now
-    if mp:
+    if WF:
+        full += theme.panel('Day by day', '', wavefull.every_day(WD), wide=True)
+        full += theme.panel('Month by month', '', wavefull.month_by_month(WD, bd.waves), wide=True)
+    elif mp:
         full += theme.panel('Month by month', ''
                             + (' Every sensor channel is in the Download data menu.' if SS and SS.get('has') else ''), mp, wide=True)
     elif SS and SS.get('has'):
@@ -899,7 +922,13 @@ let unit = 'ft';
 try { unit = localStorage.getItem('buoy-unit') || 'ft'; } catch (e) {}
 const ORIG = JSON.parse(JSON.stringify(FIGS));
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
-function sub(s,u){return typeof s==='string'? s.replaceAll('DEGU',u==='ft'?'°F':'°C').replaceAll('UNIT',u):s;}
+const UCV={len:[v=>v*3.28084,'ft','m'],temp:[c=>c*9/5+32,'°F','°C'],dtemp:[c=>c*9/5,'°F','°C'],cur:[v=>v*0.0194384,'kn','cm/s'],wenergy:[v=>v*0.3048,'kWh/ft','kWh/m'],pres:[v=>v*0.02953,'inHg','hPa'],speed:[v=>v*2.23694,'mph','m/s']};
+function sub(s,u){ if(typeof s!=='string') return s;
+  s=s.replace(/\{rng:(\w+):([\d.]+):([\d.]*)\}/g,(m0,c,a,b)=>{ const k=UCV[c]; if(!k) return m0; a=+a;
+    const f=v=>{ const x=u==='ft'?k[0](v):v; return x>=3? x.toFixed(0) : String(+x.toFixed(x<1&&u!=='ft'?2:1)); };
+    return b===''? '≥'+f(a)+' '+(u==='ft'?k[1]:k[2]) : f(a)+'–'+f(+b)+' '+(u==='ft'?k[1]:k[2]); });
+  s=s.replace(/\{(\w+):([-\d.]+):(\d):?(\d)?\}/g,(m0,c,v,d,du)=>{ const k=UCV[c]; if(!k) return m0; v=+v; return u==='ft'? k[0](v).toFixed(du===undefined?+d:+du)+' '+k[1] : v.toFixed(+d)+' '+k[2]; });
+  return s.replaceAll('DEGU',u==='ft'?'°F':'°C').replaceAll('CURU',u==='ft'?'kn':'cm/s').replaceAll('SPDU',u==='ft'?'mph':'m/s').replaceAll('PRESU',u==='ft'?'inHg':'hPa').replaceAll('M2U',u==='ft'?'ft²/Hz':'m²/Hz').replaceAll('PRESD',u==='ft'?'2f':'0f').replaceAll('UNIT',u); }
 function scaleArr(a,k){return Array.isArray(a)? a.map(x=>Array.isArray(x)? scaleArr(x,k): (x==null? null: x*k)) : a;}
 function themed(layout){
   const ink=css('--ink2'), grid=css('--grid');
@@ -982,6 +1011,10 @@ function render(){
     const f=JSON.parse(JSON.stringify(ORIG[id]));
     for (const t of f.data){
       if (t.meta==='temp' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*1.8+32);
+      if (t.meta==='m2' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*10.7639);
+      if (t.meta==='hpa' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*0.02953);
+      if (t.meta==='mph' && unit==='m' && t.y) t.y=t.y.map(v=>v==null?null:v/2.23694);
+      if (t.meta==='cur' && unit==='ft'){ if (t.y) t.y=t.y.map(v=>v==null?null:v*0.0194384); }
       if (t.meta==='len'){ if(t.y && t.type!=='heatmap') t.y=scaleArr(t.y,k); if(t.type==='heatmap'){t.z=scaleArr(t.z,k); t.zmax=t.zmax*k;}
         if(t.type==='box') for (const q of ['q1','median','q3','lowerfence','upperfence','mean']) if(t[q]) t[q]=scaleArr(t[q],k); }
       t.hovertemplate=sub(t.hovertemplate,unit); if (t.name) t.name=sub(t.name,unit);

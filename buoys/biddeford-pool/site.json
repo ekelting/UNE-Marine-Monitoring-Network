@@ -100,5 +100,12 @@
   "legacy_repo": "UNE-Biddeford-Pool-SPOT-32905C",
   "kind": "wave",
   "slug": "biddeford-pool",
-  "color": "#4a3aa7"
+  "color": "#4a3aa7",
+  "sensor_bad_periods": [
+    {
+      "from": "2026-12-18T00:00:00-05:00",
+      "note": "The buoy stopped sending waves and GPS on Dec 16; from Dec 18 the mooring sensors read temperatures seawater cannot reach (59 °F, then below freezing), so they are treated as out of the water."
+    }
+  ],
+  "wave_full": true
 }
