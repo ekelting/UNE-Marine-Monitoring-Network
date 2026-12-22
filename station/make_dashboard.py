@@ -343,6 +343,8 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     if bc.CFG.get('wx_full'):
         S['wxD'] = wxfull.daily_table(S['df'])
     figs = build_figs(S)
+    if S.get('wxD') is not None:     # the day-by-day calendar covers the daily lines and the wind arrows
+        figs.pop('days', None); figs.pop('windcal', None)
     now = pd.Timestamp.now(tz=bc.LOCAL_TZ)
     age_h = (now - st['last']) / pd.Timedelta(hours=1)
 
@@ -503,6 +505,9 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         full += theme.panel('Day by day', "Every day since the station started: each day's range (shaded) and average (line)"
                             + ("; bars are daily totals." if any(v.get('agg') == 'sum' and v.get('daily') for v in bc.VARS if v['key'] in df and df[v['key']].notna().any()) else "."),
                             '<div id="days" class="chart"></div>', wide=True)
+    if S.get('wxD') is not None:
+        full += theme.panel('Day by day', 'Every day since the station started, one row per month. Pick a question; hover or tap a day for its numbers.',
+                            wxfull.every_day(S['wxD'], month_ramp(bc.VBY['air_temp_c']), theme.ramp_at), wide=True)
     if has('soilt'):
         full += theme.panel('Air and soil temperature by depth', 'Like a slice through the ground: depth runs down the side, days run across, and colour is the daily average temperature. '
                             + ('The strips on top are the sunshine (how much of a clear day\'s sunlight reached ' + bc.CFG['open_sky'].get('name', 'a nearby station') + ', in the open: dark is overcast, bright yellow is clear) and the air. '
@@ -541,8 +546,6 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     if S.get('wxD') is not None:
         full += theme.panel('Month by month', 'One row per month, newest first. Hover or tap a month for more.',
                             wxfull.month_by_month(S['wxD'], month_ramp(bc.VBY['air_temp_c']), month_ramp(bc.VBY['rain_mm']), theme.ramp_at), wide=True)
-        full += theme.panel('Every day', 'Pick a question; every day since the station started, one row per month. Hover or tap a day for its numbers.',
-                            wxfull.every_day(S['wxD']), wide=True)
     else:
         full += theme.panel('Month by month', 'Pick a measurement to see each month, newest first.', theme.month_picker('mo', mmeas), wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))

@@ -201,7 +201,7 @@ def month_by_month(D, ramp_t, ramp_r, ramp_at):
     return '<div class="wxm">' + out + '</div>'
 
 
-def every_day(D):
+def every_day(D, ramp_t=None, ramp_at=None):
     if not len(D):
         return ''
     D = D.copy()
@@ -227,6 +227,19 @@ def every_day(D):
         return D.loc[t, k] if t in D.index and k in D else np.nan
 
     blocks = []
+    # warm: each day's average air temperature, on the same colour scale as the month-by-month bars
+    if ramp_t and ramp_at and D['tmean'].notna().any():
+        lo, hi = float(D['tmin'].min()), float(D['tmax'].max())
+        span = (hi - lo) or 1
+
+        def c_warm(t, d):
+            v = row(t, 'tmean')
+            if not np.isfinite(v):
+                return '<span class="c x"></span>'
+            return f'<span class="c" style="background:{ramp_at(ramp_t, (v - lo) / span)}" data-tt="{d}: average {_tt(v, "temp")} (low {_tt(row(t, "tmin"), "temp")}, high {_tt(row(t, "tmax"), "temp")})"></span>'
+        key = (f'<span>{_cv(lo, "temp", 0, "°C")}</span><span style="display:inline-block;width:160px;height:8px;border-radius:4px;align-self:center;'
+               f'background:linear-gradient(90deg,{",".join(ramp_t)})"></span><span>{_cv(hi, "temp", 0, "°C")}</span>')
+        blocks.append(('How warm', 'Each square is a day, coloured by its average air temperature on the same scale as the month-by-month bars.', key, grid(c_warm)))
     # sticky: daily average dew point (°F thresholds 50 / 60 / 65)
     DC = [(10, '#BFE0EC', 'dry'), (15.56, '#A7CE3F', 'comfortable'), (18.33, '#F7B05B', 'sticky'), (99, '#F26649', 'muggy')]
 
