@@ -459,8 +459,7 @@ def radar_months(ok):
                              avg_html=fm(g.mean()), lo_html=fm(g.min()), hi_html=fm(g.max())))
         if rows:
             meas.append(dict(name=name, rows=rows[::-1], ramp=ramp, fmt=fm,
-                             note='Bar = lowest to highest scan that month, coloured on one scale for the whole record; dot (coloured on the same scale) and number = '
-                                  'monthly average. Hover or tap a month for its days, scans, low, and high. Scans cluttered by rain are left out.'
+                             note='Scans cluttered by rain are left out.'
                                   + (' Whitewater is measured above a calm day.' if col == 'whitewater_m2' else '')))
     return theme.month_picker('rmo', meas)
 
@@ -502,7 +501,7 @@ def coastal_modern(page, CFG, latest, here, keys, months=''):
         '<label class="opac" style="margin-top:6px">see-through <input type="range" id="opac" min="20" max="100" value="85" aria-label="Radar image opacity"></label></div></div>'
         '<h3 style="font-size:18px;margin:14px 0 4px">The last day, scan by scan</h3><p class="lede" style="margin:0 0 6px">Tap a picture to put it on the map. Newest on the left.</p>'
         '<div class="strip" id="strip"></div>', wide=True)
-    says = theme.panel('What the data says', 'Written automatically from the numbers. It changes as new scans arrive.', '<div class="insights" id="cards"></div>', wide=True)
+    says = theme.panel('What the data says', '', '<div class="insights" id="cards"></div>', wide=True)
     # tabs sorted by the question a visitor asks
     tl = theme.panel('Radar roughness vs. the waves and wind', 'Top: how much of the open water bounced the radar signal back (surface roughness). Middle and bottom: '
                      'waves and wind measured at the Camp Ellis buoy. When the wind picks up, the water gets rougher and more of it shows up on radar.',
@@ -526,10 +525,10 @@ def coastal_modern(page, CFG, latest, here, keys, months=''):
             ('patterns', 'patterns', f'<div class="panels">{pat}</div>'),
             ('full-record', 'full record', '<div class="panels">' + theme.panel('Radar diary', 'How many scans the radar delivered each day since it started. Gaps mean it was offline or being serviced.',
                                                                          '<div id="diary" class="chart"></div>', wide=True)
-                                         + (theme.panel('Month by month', 'Pick a measurement to see each month, newest first.', months, wide=True) if months else '') + '</div>')]
+                                         + (theme.panel('Month by month', '', months, wide=True) if months else '') + '</div>')]
     data = ('<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
             '<span class="sub">Every scan since the radar started reporting</span><span class="r">' + theme.dl_menu('', 'downloads') + '</span></div>'
-            + theme.TAB_HELP.replace('<b>big events</b>: the days that stood out · ', '') + theme.tabs('data', tabs) + '</div></section>')
+            + theme.tabs('data', tabs) + '</div></section>')
     how = ('<p><b>Spin and ping.</b> The antenna spins about once every 1.3 seconds, firing short microwave pulses. "X-band" means the microwaves are about 3 cm long, roughly the size of a wind ripple.</p>'
            '<p><b>Ripples bounce it back.</b> Tiny wind ripples act like millions of little mirrors that send the pulse back to the radar. Bigger waves tilt and hide those ripples, which makes bright and dark stripes.</p>'
            '<p><b>Make a movie.</b> Each hourly scan stacks about 229 sweeps into a 5-minute movie. Things that stay put (land, rocks, moorings) are land; things that move are water and boats.</p>'

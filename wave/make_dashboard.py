@@ -425,8 +425,7 @@ def _wave_months(S, SS=None):
                              hi=float(g.max()), text_html='', avg_html=fm(g.mean()), lo_html=fm(g.min()), hi_html=fm(g.max())))
         if rows:
             meas.append(dict(name=name, rows=rows[::-1], ramp=ramp, fmt=fm,
-                             note='Bar = lowest to highest hourly value that month, coloured on one scale for the whole record; dot (coloured on the same scale) '
-                                  'and number = monthly average. Hover or tap a month for its days, low, and high.'
+                             note=''
                                   + (' Low pressure (orange) means stormy weather.' if col == 'pres' else '')
                                   + (' From the Smart Mooring sensor nearest the surface.' if col == 'sub_temp' else '')))
     return theme.month_picker('wmo', meas)
@@ -619,8 +618,8 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     ov = (theme.panel('The season so far', 'Big-picture numbers since the buoy went in the water.',
                       f'<div class="grid tiles season">{season_tiles}</div>'
                       f'<h3 style="font-size:18px;margin:18px 0 8px">What the data says</h3>' + theme.insight_list(cards)
-                      + '<p class="t-sub" style="margin:8px 0 0">Written automatically from the numbers; it changes as new data arrives.</p>')
-          + theme.panel('Where is the buoy?', f'{esc(theme.ring_name(bc.SITE_SHORT))} is the ring; the blue line is where it drifted around its anchor over the last week. Dots are the other instruments, in their colours.', where_map))
+)
+          + theme.panel('Where is the buoy?', 'The blue line is where the buoy drifted around its anchor over the last week.', where_map))
     # tabs sorted by the question a visitor asks
     if 'pressure' in figs:
         theme.recent_range(figs['pressure'])
@@ -655,11 +654,11 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
     full = ''
     if 'timeline' in figs:
-        full += theme.panel('Every wave since day one', 'Hourly wave height for the whole record; orange bands are storms. Use the buttons or drag the slider underneath to zoom in.',
+        full += theme.panel('Every wave since day one', 'Hourly wave height; orange bands are storms.',
                             '<div id="timeline" class="chart"></div>', wide=True)
     mp = _wave_months(S, SS) if WAVE_MONTHS else ''   # month by month: built, switched off for now
     if mp:
-        full += theme.panel('Month by month', 'Pick a measurement to see each month, newest first.'
+        full += theme.panel('Month by month', ''
                             + (' Every sensor channel is in the Download data menu.' if SS and SS.get('has') else ''), mp, wide=True)
     elif SS and SS.get('has'):
         full += theme.panel('Every sensor channel', 'Every measurement the Smart Mooring sends, with simple statistics.', sensor_block, wide=True)
@@ -669,7 +668,7 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     first_day = pd.Timestamp(bc.CFG.get('deployed_utc', st['first'])).tz_convert(bc.LOCAL_TZ)
     DATA = (f'<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
             f'<span class="sub">Every reading since the buoy went in the water on {first_day:%B %-d, %Y}</span><span class="r">{theme.dl_menu(dl_links)}</span></div>'
-            + theme.TAB_HELP + theme.tabs('data', tabs) + '</div></section>')
+            + theme.tabs('data', tabs) + '</div></section>')
     # buoy health: two current readings, history on hover
     Mh = bd.met[['humid', 'batt']].resample('1D').mean()
     Mh = Mh.loc[Mh.index[-1] - pd.Timedelta(days=120):] if len(Mh) else Mh

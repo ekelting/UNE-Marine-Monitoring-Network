@@ -427,15 +427,15 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
                  f'<div id="map" style="height:380px;border-radius:12px;overflow:hidden"></div>{mapjs.LEGEND}<div style="margin-top:10px">{where}</div>')
     ov = (theme.panel('Since the buoy went in', 'Big-picture numbers from every reading so far.',
                       f'<div class="grid tiles season">{season_tiles}</div><h3 style="font-size:18px;margin:18px 0 8px">What the data says</h3>'
-                      + theme.insight_list(cards) + '<p class="t-sub" style="margin:8px 0 0">Written automatically from the numbers; it changes as new data arrives.</p>'
+                      + theme.insight_list(cards) +
                       f'<h3 style="font-size:18px;margin:18px 0 6px">How salty is it?</h3><div class="chips">{vibes}</div>')
-          + theme.panel('Where is the buoy?', f'{esc(theme.ring_name(bc.SITE_SHORT))} is the ring. Dots are the other instruments, in their colours.', where_map))
+          + theme.panel('Where is the buoy?', '', where_map))
     # tabs sorted by the question a visitor asks
     if 'timeline' in figs:
         theme.recent_range(figs['timeline'])
     tabs = [('overview', 'overview', f'<div class="panels">{ov}</div>'),
             ('recent', 'recent', '<div class="panels">' + theme.panel('Every reading',
-                'Up to the last 30 days, with the tide on top. Use the buttons to zoom to the last day or week. '
+                'The last 30 days, with the tide on top. '
                 'Dashed lines on the oxygen panel mark the 5 mg/L stress and 2 mg/L hypoxia levels.', '<div id="timeline" class="chart"></div>', wide=True) + '</div>')]
     tide_txt = esc(f"{tide_st} ({bc.CFG.get('tide_station_name', '')})" if tide_st else 'n/a')
     pat = ''
@@ -480,7 +480,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
             if lines:
                 backs[label] = (f'Why {day0:%b %-d}?', lines, why.SOURCES)
     big = theme.record_cards('Days that stood out', 'The most extreme day for each measurement since the buoy went in, with the next two underneath (daily lows and highs).'
-                             + (' Tap a card to see what was going on that day.' if backs else ''), groups, backs)
+                             + (' Tap a card to see why.' if backs else ''), groups, backs)
     if big:
         tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
     mmeas = []
@@ -506,19 +506,19 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
                              lo=None if pd.isna(lo_) else float(lo_), mean=float(m_), hi=None if pd.isna(hi_) else float(hi_),
                              text_html=f'<b>{fm(m_)}</b> avg{rng}', avg_html=fm(m_),
                              lo_html='' if pd.isna(lo_) else fm(lo_), hi_html='' if pd.isna(hi_) else fm(hi_)))
-        m_ = dict(name=name, rows=rows, note='Bar = lowest to highest reading that month; dot = monthly average.')
+        m_ = dict(name=name, rows=rows, note='')
         if slug in GRADIENT_MONTHS:   # trial: bars coloured by value on one scale for the whole record
             m_.update(ramp=MONTH_RAMPS[key], fmt=fm,
-                      note='Bar = lowest to highest reading that month, coloured on one scale for the whole record; dot (coloured on the same scale) and number = monthly average. Hover or tap a month for its days, low, and high.')
+                      note='')
         mmeas.append(m_)
-    full = theme.panel('Month by month', 'Pick a measurement to see each month, newest first.', theme.month_picker('mo', mmeas), wide=True)
+    full = theme.panel('Month by month', '', theme.month_picker('mo', mmeas), wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
     dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
     DATA = (f'<section class="databand pad{" dark" if slug in DARK_BAND else ""}" id="data"'
             + (f' style="--bandc:{DARK_BAND[slug]}"' if slug in DARK_BAND else '') + '><div class="inner">'
             + f'<div class="bandhead"><h2>The data</h2>'
             f'<span class="sub">Every reading since {st["first"]:%B %-d, %Y}</span><span class="r">{theme.dl_menu(dl_links)}</span></div>'
-            + theme.TAB_HELP + theme.tabs('data', tabs) + '</div></section>')
+            + theme.tabs('data', tabs) + '</div></section>')
     # buoy health: current readings, history on hover
     df_ = S['df']
     htiles = ''

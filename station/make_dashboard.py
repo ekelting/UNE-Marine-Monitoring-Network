@@ -488,18 +488,17 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                  '<button class="seg" data-map="chart" aria-pressed="false">Nautical chart</button></div>'
                  f'<div id="map" style="height:380px;border-radius:12px;overflow:hidden"></div>{mapjs.LEGEND}<div style="margin-top:10px">{where}</div>')
     if S.get('wxD') is not None:     # the extremes live in big events; the overview describes an ordinary day
-        ov = theme.panel('A typical day lately', 'What an ordinary day here has looked like over the last 30 days; the record-setting days are under big events. '
-                         'Written automatically from the numbers.', theme.insight_list(wxfull.typical(S['df'], S['wxD']), 6))
+        ov = theme.panel('A typical day lately', 'The last 30 days.', theme.insight_list(wxfull.typical(S['df'], S['wxD']), 6))
     else:
-        ov = theme.panel('What the data says', 'Written automatically from the numbers; it changes as new data arrives.', theme.insight_list(cards, 5))
+        ov = theme.panel('What the data says', '', theme.insight_list(cards, 5))
     ov = (ov
-          + theme.panel('Where is the station?', f'{esc(theme.ring_name(bc.SITE_SHORT))} is the ring. Dots are the other instruments, in their colours.', where_map))
+          + theme.panel('Where is the station?', '', where_map))
     # tabs sorted by the question a visitor asks
     if 'timeline' in figs:
         theme.recent_range(figs['timeline'])
     tabs = [('overview', 'overview', f'<div class="panels">{ov}</div>'),
             ('recent', 'recent', '<div class="panels">' + theme.panel('Every reading',
-'Up to the last 30 days, every reading. Use the buttons to zoom to the last day or week.'
+'The last 30 days.'
                 + (' Rain bars are hourly totals.' if 'rain_mm' in df and df['rain_mm'].notna().any() else ''), '<div id="timeline" class="chart"></div>', wide=True) + '</div>')]
     pat = ''
     if has('windcal'):
@@ -507,8 +506,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                            f'calm days shrink to a dot, and the biggest arrows are days averaging <span class="cv" data-v="{figs["windcal"]["layout"]["meta"]["cap"]}" data-c="speed" data-d="0" data-u="m/s"></span> or more.',
                            '<div id="windcal" class="chart"></div><button type="button" class="seg" id="wc-all" hidden style="margin-top:8px"></button>', wide=True)
     if has('rose'):
-        pat += theme.panel('Where the wind comes from', ('Each direction has two slim wedges: the steady wind (left) and the gusts (right, outlined), both as % of the time and coloured like the gust arrows under full record. '
-                            'Under the trees the steady wind is usually too light to register a direction (under 1 mph, left out), while the gusts reach breezy and windy. '
+        pat += theme.panel('Where the wind comes from', ('How often the steady wind (left wedge) and the gusts (right wedge) come from each direction. Wind under 1 mph has no clear direction and is left out. '
                            if S.get('wxD') is not None else 'Each wedge shows how often the wind blows from that direction; colours show how strong. ')
                            + 
                            'Distance from the centre = % of the time.', '<div id="rose" class="chart"></div>', wide=True)
@@ -541,7 +539,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                 backs[label] = (f'Why {day0:%b %-d}?', lines, ('What was going on, from this station\'s own sensors and the sunshine at '
                                 + bc.CFG['open_sky'].get('name', 'a nearby station') + '.') if S.get('wxD') is not None else why.SOURCES)
     big = theme.record_cards('Days that stood out', 'The most extreme day for each measurement since the station started, with the next two underneath (daily highs, lows, and totals).'
-                             + (' Tap a card to see what was going on that day.' if backs else ''), groups, backs)
+                             + (' Tap a card to see why.' if backs else ''), groups, backs)
     if big:
         tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
     full = ''
@@ -550,15 +548,13 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                             + ("; bars are daily totals." if any(v.get('agg') == 'sum' and v.get('daily') for v in bc.VARS if v['key'] in df and df[v['key']].notna().any()) else "."),
                             '<div id="days" class="chart"></div>', wide=True)
     if S.get('wxD') is not None:
-        full += theme.panel('Day by day', 'Every day since the station started, one row per month. Pick a question; hover or tap a day for its numbers.',
+        full += theme.panel('Day by day', '',
                             wxfull.every_day(S['wxD'], month_ramp(bc.VBY['air_temp_c']), theme.ramp_at), wide=True)
     if has('soilt'):
-        full += theme.panel('Air and soil temperature by depth', 'Like a slice through the ground: depth runs down the side, days run across, and colour is the daily average temperature. '
-                            + ('The strips on top are the sunshine (how much of a clear day\'s sunlight reached ' + bc.CFG['open_sky'].get('name', 'a nearby station') + ', in the open: dark is overcast, bright yellow is clear) and the air. '
-                             if has('soilt') and any(t.get('meta') == 'soilsun' for t in figs['soilt']['data']) else 'The strip on top is the air. ') + 'Watch summer warmth sink downward and winter cold follow.', '<div id="soilt" class="chart" style="min-height:0"></div>', wide=True)
+        full += theme.panel('Air and soil temperature by depth', 'Daily average temperature by depth. ' + ('Top strips: sunshine at ' + bc.CFG['open_sky'].get('name', 'a nearby station') + ' (dark = overcast) and air temperature.'
+                             if has('soilt') and any(t.get('meta') == 'soilsun' for t in figs['soilt']['data']) else 'Top strip: air temperature.'), '<div id="soilt" class="chart" style="min-height:0"></div>', wide=True)
     if has('soilm'):
-        full += theme.panel('Rain and soil moisture by depth', 'The same slice for water: colour is how much of the soil is water each day, with daily rain on top. '
-                            'Each storm shows up as a dark streak soaking down through the layers.', '<div id="soilm" class="chart" style="min-height:0"></div>', wide=True)
+        full += theme.panel('Rain and soil moisture by depth', 'Share of the soil that is water, by depth, with daily rain on top.', '<div id="soilm" class="chart" style="min-height:0"></div>', wide=True)
     mmeas = []
     for v in mvars:
         k = v['key']; tot = v.get('agg') == 'sum'
@@ -584,19 +580,17 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                                  lo=lo_, mean=float(m_), hi=hi_, text_html=f'<b>{cv(m_, v)}</b> avg{rng}', avg_html=cv(m_, v),
                                  lo_html='' if lo_ is None else cv(lo_, v), hi_html='' if hi_ is None else cv(hi_, v)))
         mmeas.append(dict(name=v['label'], rows=rows, total=tot, ramp=month_ramp(v), fmt=(lambda x, v=v: cv(x, v, 2 if tot else None)),
-                          note=('Bar = that month\'s total, coloured on one scale for the whole record. Hover or tap a month for its days.' if tot else
-                                'Bar = lowest to highest reading that month, coloured on one scale for the whole record; dot (coloured on the same scale) and number = monthly average. '
-                                'Hover or tap a month for its days, low, and high.')))
+                          note=''))
     if S.get('wxD') is not None:
-        full += theme.panel('Month by month', 'One row per month, newest first. Hover or tap a month for more.',
+        full += theme.panel('Month by month', '',
                             wxfull.month_by_month(S['wxD'], month_ramp(bc.VBY['air_temp_c']), month_ramp(bc.VBY['rain_mm']), theme.ramp_at), wide=True)
     else:
-        full += theme.panel('Month by month', 'Pick a measurement to see each month, newest first.', theme.month_picker('mo', mmeas), wide=True)
+        full += theme.panel('Month by month', '', theme.month_picker('mo', mmeas), wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
     dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
     DATA = (f'<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
             f'<span class="sub">Every reading since {st["first"]:%B %-d, %Y}</span><span class="r">{theme.dl_menu(dl_links)}</span></div>'
-            + theme.TAB_HELP + theme.tabs('data', tabs) + '</div></section>')
+            + theme.tabs('data', tabs) + '</div></section>')
     HOW = {'wx': '<p>A weather station on a mast: a wind vane and cup anemometer on top, a rain gauge, a shielded sensor for air temperature and humidity, '
                  'and a light sensor for sunlight. A solar-powered logger records every 5 minutes and sends the readings over the cell network.</p>',
            'marsh': '<p>A post driven into the marsh holds a pipe with a pressure sensor inside. The weight of the water above it tells us how deep the water is, '

@@ -863,7 +863,7 @@ def storm_cards(title, lede, storms, show=10, storm_note=''):
         more = (f'<details class="rmore"><summary>Show all {len(storms)} storms</summary><div class="rcards">'
                 + ''.join(card(i + show, s) for i, s in enumerate(storms[show:])) + '</div></details>')
     note = (f'<p class="rsrc" style="margin-top:10px">{html.escape(storm_note)}</p>' if storm_note and any(x.get('why') for x in storms) else '')
-    return panel(title, lede + (' Tap a card to see what drove it.' if note else ''), f'<div class="rcards">{top}</div>{more}{note}', wide=True)
+    return panel(title, lede + (' Tap a card to see why.' if note else ''), f'<div class="rcards">{top}</div>{more}{note}', wide=True)
 
 
 def ramp_at(ramp, f):

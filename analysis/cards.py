@@ -147,7 +147,7 @@ def build(R):
                    f'On <b>{f["n_low"]} days</b> it was in the lowest 10% ever recorded for that date.',
                    f'Over the last two months it ran at about <b>{f["last60"]:.0f}%</b> of normal. The wettest month compared with normal was {f["wettest"][0]} ({f["wettest"][1]:.0f}%).'],
             v=OK, math=f'<p>USGS daily mean discharge, site 01066000, {f["start"]} to one year ago as the baseline. For each date, the median and percentiles of all flows within ±3 days. Recent values are provisional.</p>',
-            charts=[('pflow', '')], cap='Daily flow at Cornish as a percentage of the median for the same date. Hover for the percentile.', src='USGS 01066000')
+            charts=[('pflow', '')], cap='Daily flow at Cornish as a percentage of the median for the same date.', src='USGS 01066000')
     if 'air' in R:
         a = R['air']
         add(g='past', t='Was the air warmer than normal?', w='NOAA, Portland Jetport normals · with the Ram Island station', c=[ME, GE],
@@ -255,7 +255,7 @@ def build(R):
         jp = [p for p in A['temp_c']['pairs'] if 'Jordan Point' in p[:2] and p[4] < 0.05]
         add(g='compare', t='Are the four water-quality buoys really different?', w='Wood Island, Jordan Point, Ferry Beach, Goose Rocks Beach · statistical tests', c=[MA, MS, OC],
             plain='We want to know whether places truly differ, or whether we are just seeing random wiggles. The catch: each day\'s reading is a lot like the day before, so the data hold less independent evidence than their count suggests. Ignoring that makes tiny differences look "highly significant." These tests account for it.',
-            read='The map shows each buoy coloured by its 30-day average of the measurement you pick: blue for salinity, orange-red for temperature, green for oxygen (darker = higher). Below, each dot is how different two buoys are on average, and its line is the range we are confident in. If the line crosses the dark zero line, we cannot say those two differ; orange dots are clearly different. Use the buttons to switch measurement.',
+            read='The map shows each buoy coloured by its 30-day average of the measurement you pick: blue for salinity, orange-red for temperature, green for oxygen (darker = higher). Below, each dot is how different two buoys are on average, and its line is the range we are confident in. If the line crosses the dark zero line, we cannot say those two differ; orange dots are clearly different.',
             found=[verdict('sal_psu', 'Salinity'), verdict('temp_c', 'Temperature'), verdict('do_mgl', 'Oxygen'),
                    f'Why it matters: a naive test on hourly oxygen data gives p = {sci(A["do_mgl"]["pn"])}, a "highly significant" difference that mostly disappears once the day-to-day memory is counted.'],
             v=OK, math=f'''<p>Daily means over the {A["sal_psu"]["n"]} most recent days when all four buoys reported ({A["sal_psu"]["start"]} – {A["sal_psu"]["end"]}). For each pair, the daily <i>difference</i> is tested with a t-test whose sample size is cut to the effective number of independent days, n_eff = n(1 − r₁)/(1 + r₁), where r₁ is the day-to-day correlation of the difference. Because six pairs are tested for each measurement, p-values are adjusted for multiple comparisons (Holm method).</p>

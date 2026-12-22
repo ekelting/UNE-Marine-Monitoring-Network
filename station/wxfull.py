@@ -167,8 +167,7 @@ def month_by_month(D, ramp_t, ramp_r, ramp_at):
         tip = f'{days(p, g)} · low {_cv(g["tmin"].min(), "temp", 0, "°C")} · high {_cv(g["tmax"].max(), "temp", 0, "°C")} · dew point {_cv(dw, "temp", 0, "°C")}'
         rows += (f'<div class="mrow mc" tabindex="0"><span class="mm">{lab(p)}</span><span class="mbar mg">{bar}</span>'
                  f'<span class="mt"><b>{_cv(av, "temp", 0, "°C")}</b><small>dew {_cv(dw, "temp", 0, "°C")}</small></span><span class="mtip">{tip}</span></div>')
-    out += ('<p class="wxsub">Air temperature and dew point</p><p class="wxq">The bar runs from the coldest reading to the warmest; the big dot is the average air temperature '
-            'and the small teal dot the average dew point. Close together, the air was damp; far apart, it was dry.</p>'
+    out += ('<p class="wxsub">Air temperature and dew point</p><p class="wxq">Coldest to warmest reading, with the average temperature and average dew point. The closer the two dots, the damper the air.</p>'
             f'<div class="wxkey"><span>{_cv(lo, "temp", 0, "°C")}</span><span class="gr" style="background:{grad}"></span><span>{_cv(hi, "temp", 0, "°C")}</span>'
             f'<span><span class="dt" style="background:{ramp_at(ramp_t, .6)}"></span>average air</span><span><span class="dt" style="background:#0097A0;width:9px;height:9px"></span>average dew point</span></div>' + rows)
     # --- where the sunlight went ---
@@ -193,9 +192,7 @@ def month_by_month(D, ramp_t, ramp_r, ramp_at):
                      f'<span class="mt"><b>{q["floor"]}%</b><small>reached the floor</small></span><span class="mtip">{tip}</span></div>')
         if rows:
             nm = html.escape(bc.CFG.get('open_sky', {}).get('name', 'a nearby station'))
-            out += ('<p class="wxsub">Where the sunlight went</p><p class="wxq">Each bar is the sunlight a clear sky would deliver on an average day that month, '
-                    f'split into what the clouds blocked, what the trees blocked, and what reached the sensor on the forest floor. {nm}\'s station, in the open, '
-                    'shows the clouds; the woods compared with it show the trees.</p>'
+            out += ('<p class="wxsub">Where the sunlight went</p>' f'<p class="wxq">Clear-sky sunlight on an average day, split into what clouds blocked (from {nm}, in the open), what trees blocked, and what reached the forest floor.</p>'
                     '<div class="wxkey"><span><i style="background:#FFC425"></i>reached the forest floor</span><span><i style="background:#5E8C31"></i>blocked by trees</span>'
                     '<span><i style="background:#C9C7BF"></i>blocked by clouds</span>'
                     f'<span style="color:var(--ink2);font-weight:400">longest bar = {cmax:.1f} kWh/m² a day</span></div>'
@@ -212,7 +209,7 @@ def month_by_month(D, ramp_t, ramp_r, ramp_at):
             tip = f'{int((g["rain"] >= 1).sum())} rainy days · wettest {_cv(g["rain"].max(), "rain", 1, "mm")} on {big:%b %-d}'
             rows += (f'<div class="mrow mc" tabindex="0"><span class="mm">{lab(p)}</span><span class="mbar mg"><i class="g" style="left:0;width:100%;background:{grad};'
                      f'clip-path:inset(0 {100 - w:.1f}% 0 0 round 4px)"></i></span><span class="mt"><b>{_cv(t, "rain", 1, "mm")}</b></span><span class="mtip">{tip}</span></div>')
-        out += ('<p class="wxsub">Rain</p><p class="wxq">Each month\'s total. Hover or tap a month for its rainy days and wettest day.</p>'
+        out += ('<p class="wxsub">Rain</p><p class="wxq">Monthly total.</p>'
                 f'<div class="wxkey"><span>0</span><span class="gr" style="background:{grad}"></span><span>{_cv(rmax, "rain", 1, "mm")}</span></div>'
                 + rows)
     return '<div class="wxm">' + out + '</div>'
@@ -256,7 +253,7 @@ def every_day(D, ramp_t=None, ramp_at=None):
             return f'<span class="c" style="background:{ramp_at(ramp_t, (v - lo) / span)}" data-tt="{d}: average {_tt(v, "temp")} (low {_tt(row(t, "tmin"), "temp")}, high {_tt(row(t, "tmax"), "temp")})"></span>'
         key = (f'<span>{_cv(lo, "temp", 0, "°C")}</span><span style="display:inline-block;width:160px;height:8px;border-radius:4px;align-self:center;'
                f'background:linear-gradient(90deg,{",".join(ramp_t)})"></span><span>{_cv(hi, "temp", 0, "°C")}</span>')
-        blocks.append(('How warm', 'Each square is a day, coloured by its average air temperature on the same scale as the month-by-month bars.', key, grid(c_warm)))
+        blocks.append(('How warm', 'Daily average air temperature.', key, grid(c_warm)))
     # sticky: daily average dew point (°F thresholds 50 / 60 / 65)
     DC = [(10, '#BFE0EC', 'dry'), (15.56, '#A7CE3F', 'comfortable'), (18.33, '#F7B05B', 'sticky'), (99, '#F26649', 'muggy')]
 
@@ -269,7 +266,7 @@ def every_day(D, ramp_t=None, ramp_at=None):
     if D['dew'].notna().any():
         key = (f'<span><i style="background:#BFE0EC"></i>dry (dew point under {_cv(10, "temp", 0, "°C")})</span><span><i style="background:#A7CE3F"></i>comfortable</span>'
                f'<span><i style="background:#F7B05B"></i>sticky (over {_cv(15.56, "temp", 0, "°C")})</span><span><i style="background:#F26649"></i>muggy (over {_cv(18.33, "temp", 0, "°C")})</span>')
-        blocks.append(('How sticky', 'Each square is a day, coloured by its average dew point: the best single measure of how muggy the air feels.', key, grid(c_dew)))
+        blocks.append(('How sticky', 'Daily average dew point, the best measure of how muggy the air feels.', key, grid(c_dew)))
     # clouds: estimated from the open-sky station
     CC = [(30, '#FFC425', 'mostly sunny'), (70, '#F5E2A0', 'partly cloudy'), (90, '#C9C7BF', 'mostly cloudy'), (101, '#86847E', 'overcast')]
 
@@ -283,7 +280,7 @@ def every_day(D, ramp_t=None, ramp_at=None):
     if len(sun) and sun.notna().any():
         nm = html.escape(bc.CFG.get('open_sky', {}).get('name', 'a nearby station'))
         key = ''.join(f'<span><i style="background:{c}"></i>{n}</span>' for _, c, n in CC)
-        blocks.append(('How cloudy', f'Estimated from how much of a clear sky\'s sunlight reached {nm}, in the open, each day. Dashed squares had no full day of readings.', key, grid(c_cloud)))
+        blocks.append(('How cloudy', f'Estimated from sunlight at {nm}.', key, grid(c_cloud)))
     # gusts: arrowhead pointing the way the day's strongest gust blew
     GC = WIND_BINS
     head_svg = lambda col, sz, rot: (f'<svg viewBox="-10 -10 20 20" style="width:{sz}%;height:{sz}%;transform:rotate({rot}deg)">'  # noqa: E731
@@ -302,7 +299,7 @@ def every_day(D, ramp_t=None, ramp_at=None):
     if D['gust'].notna().any():
         sw = lambda c: head_svg(c, 100, 0).replace('width:100%;height:100%', 'width:13px;height:13px;vertical-align:-2px;margin-right:4px;display:inline-block')  # noqa: E731
         key = ''.join(f'<span>{sw(c)}{wind_label(i, lambda v: _cv(v, "speed", 9, "m/s"))}</span>' for i, (_, c, _n, _z) in enumerate(GC))
-        blocks.append(('How gusty', 'One arrowhead per day, pointing the way that day\'s strongest gust blew; the darker and bigger, the stronger the gust.', key, grid(c_gust)))
+        blocks.append(('How gusty', 'Each day\'s strongest gust, pointing the way it blew.', key, grid(c_gust)))
     # rain: dot sized by the day's total
     if D['rain'].notna().any():
         rmax = float(D['rain'].max()) or 1
@@ -315,7 +312,7 @@ def every_day(D, ramp_t=None, ramp_at=None):
                 return f'<span class="c" title="{d}: dry"><i style="width:3px;height:3px;background:#D6D4CC"></i></span>'
             s = max(18, np.sqrt(v / rmax) * 100)
             return f'<span class="c" data-tt="{d}: {_tt(v, "rain", 1)}"><i style="width:{s:.0f}%;height:{s:.0f}%"></i></span>'
-        blocks.append(('How wet', 'Each dot is a day\'s rain, sized by how much fell; tiny grey dots are dry days.', '', grid(c_rain)))
+        blocks.append(('How wet', 'Daily rain.', '', grid(c_rain)))
     if not blocks:
         return ''
     pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(n)}</button>' for i, (n, *_r) in enumerate(blocks))
