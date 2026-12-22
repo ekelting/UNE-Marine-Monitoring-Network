@@ -62,7 +62,8 @@ def daily_table(df):
         else:
             D[k], D[k + '_min'], D[k + '_max'] = g[k].mean(), g[k].min(), g[k].max()
     if 'water_level_m' in D:
-        D['tide_range'] = D['water_level_m_max'] - D['water_level_m_min']
+        n = g['water_level_m'].count()
+        D['tide_range'] = (D['water_level_m_max'] - D['water_level_m_min']).where(n >= 0.9 * n.max())   # full days only
     D.index = pd.to_datetime(D.index)
     return D.dropna(how='all')
 
@@ -159,6 +160,26 @@ def month_by_month(D):
                   f'<span class="mt"><b>{tokens(val(av, key))}</b><small>average</small></span><span class="mtip">{tokens(tip)}</span></div>')
         out += (f'<p class="wxsub">{name}</p><p class="wxq">Lowest to highest reading, with the monthly average.</p>'
                 f'<div class="wxkey"><span>{tokens(val(lo, key))}</span><span class="gr" style="background:{grad}"></span><span>{tokens(val(hi, key))}</span>'
+                f'<span><span class="dt" style="background:{theme.ramp_at(ramp, .6)}"></span>average</span></div>' + r)
+    if 'tide_range' in D and D['tide_range'].notna().any() and 'do_mgl' not in D:
+        rows_ = [(p, D['tide_range'][D.index.to_period('M') == p].dropna()) for p in months]
+        rows_ = [(p, g) for p, g in rows_ if len(g)]
+        lo, hi = float(min(g.min() for _, g in rows_)), float(max(g.max() for _, g in rows_))
+        span = (hi - lo) or 1
+        pos = lambda x: max(0.0, min(100.0, (x - lo) / span * 100))  # noqa: E731
+        ramp = SEQ[1:]
+        grad = f'linear-gradient(90deg,{",".join(ramp)})'
+        r = ''
+        for p, g in rows_:
+            a_, b_ = pos(g.min()), max(pos(g.max()), pos(g.min()) + .8)
+            av = g.mean()
+            bar = (f'<i class="g" style="left:0;width:100%;background:{grad};clip-path:inset(0 {100 - b_:.1f}% 0 {a_:.1f}% round 3px)"></i>'
+                   f'<b style="left:{pos(av):.1f}%;background:{theme.ramp_at(ramp, pos(av) / 100)}"></b>')
+            tip = f'{len(g)} full days · smallest {val(g.min(), "water_level_m")} · biggest {val(g.max(), "water_level_m")}'
+            r += (f'<div class="mrow mc" tabindex="0"><span class="mm">{lab(p)}</span><span class="mbar mg">{bar}</span>'
+                  f'<span class="mt"><b>{tokens(val(av, "water_level_m"))}</b><small>average</small></span><span class="mtip">{tokens(tip)}</span></div>')
+        out += ('<p class="wxsub">Tide range</p><p class="wxq">Smallest to biggest daily rise and fall of the tide, with the monthly average.</p>'
+                f'<div class="wxkey"><span>{tokens(val(lo, "water_level_m"))}</span><span class="gr" style="background:{grad}"></span><span>{tokens(val(hi, "water_level_m"))}</span>'
                 f'<span><span class="dt" style="background:{theme.ramp_at(ramp, .6)}"></span>average</span></div>' + r)
     if 'rain_mm' in D and D['rain_mm'].notna().any():
         tot = [(p, float(D['rain_mm'][D.index.to_period('M') == p].sum())) for p in months]

@@ -58,6 +58,9 @@ def daily_table(bd, SS):
     if c is not None:
         cl = bc.naive(c) * 100
         D = D.join(pd.DataFrame({'cur': cl.resample('1D').mean(), 'curmax': cl.resample('1D').max()}), how='outer')
+    hh = bc.naive(bd.waves)['hs'].resample('1h').mean()
+    rough = (hh >= 1).astype(float).where(hh.notna()).resample('1D').sum(min_count=12)
+    D = D.join(pd.DataFrame({'rough': rough}), how='outer')
     top, bot = _tops(SS)
     if top:
         Hs = bc.naive(SS['hourly'])
@@ -165,6 +168,18 @@ def every_day(D):
             return _cell(t, d, '', f'background:{theme.ramp_at(SEQ, min(v / cmax, 1))}', f'{d}: current averaged {{cur:{v:.2f}:1:2}}')
         key = f'<span>0</span><span class="gr" style="background:linear-gradient(90deg,{",".join(SEQ)})"></span><span>{{cur:{cmax:.2f}:0:2}}+</span>'
         blocks.append(('Current', 'Daily average speed of the water past the current meter.', key, grid(c_cur)))
+    # rough water: hours each day with waves over 1 m (3.3 ft)
+    if 'rough' in D and D['rough'].notna().any():
+        RB = [(1, '#EAF5F9', 'calm all day'), (6, '#8FCFE0', 'a few rough hours (1–5)'), (18, '#0097A0', 'rough much of the day (6–17)'), (99, '#163E70', 'rough all day (18+)')]
+
+        def c_rough(t, d):
+            v = val(t, 'rough')
+            if not np.isfinite(v):
+                return '<span class="c x"></span>'
+            c = next(x for x in RB if v < x[0])
+            return _cell(t, d, '', f'background:{c[1]}', f'{d}: {int(v)} hours with waves over {{len:1:1:1}}')
+        key = ''.join(f'<span><i style="background:{c}"></i>{n}</span>' for _, c, n in RB)
+        blocks.append(('Rough water', 'How many hours each day the waves were over ' + tokens('{len:1:1:1}') + '.', key, grid(c_rough)))
     # layered or mixed: how much warmer the top of the water was than the bottom
     if 'dT' in D and D['dT'].notna().any():
         LB = [(0.56, '#BFE0EC', 'mixed'), (2, '#F9C98A', 'a little layered'), (3.9, '#F7941D', 'layered'), (99, '#C2410C', 'strongly layered')]
@@ -582,3 +597,76 @@ def height_period(bd):
                             shapes=[dict(type='line', x0=2.5, x1=2.5, y0=-0.5, y1=7.5, line=dict(color='#F26649', width=2, dash='dot'))],
                             annotations=[dict(x=0, xref='paper', xanchor='left', y=1.08, yref='paper', text='← wind chop', showarrow=False, font=dict(color='#F26649')),
                                          dict(x=1, xref='paper', xanchor='right', y=1.08, yref='paper', text='swell →', showarrow=False, font=dict(color='#F26649'))]))
+
+
+
+SONDES = [('jordan-point', 'Jordan Point', '#163E70'), ('wood-island', 'Wood Island', '#0097A0'), ('ferry-beach', 'Ferry Beach', '#F7941D'), ('goose-rocks-beach', 'Goose Rocks', '#6A9F2A')]
+
+
+def _river():
+    import os
+    f = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'analysis', 'ext', 'saco_daily.csv')
+    if not os.path.exists(f):
+        return None
+    return pd.read_csv(f, parse_dates=['date']).set_index('date')['q_cfs']
+
+
+def plume():
+    """Saco River flow (bars) with daily salinity at the network's sondes (lines), on one plot."""
+    import glob
+    import os
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'buoys')
+    sal = {}
+    for slug, name, col in SONDES:
+        fs = sorted(glob.glob(os.path.join(root, slug, 'data', 'sonde', '*.csv')))
+        if not fs:
+            continue
+        d = pd.concat([pd.read_csv(f, usecols=lambda c: c in ('time_utc', 'sal_psu')) for f in fs])
+        d.index = pd.to_datetime(d.pop('time_utc'), utc=True).dt.tz_convert('America/New_York').dt.tz_localize(None)
+        v = pd.to_numeric(d['sal_psu'], errors='coerce').where(lambda x: (x > 0) & (x < 42))
+        sal[name] = (v.resample('1D').mean(), col)
+    q = _river()
+    if not sal or q is None:
+        return None
+    start = min(s.dropna().index.min() for s, _ in sal.values())
+    q = q[q.index >= start]
+    x = [t.strftime('%Y-%m-%d') for t in q.index]
+    data = [dict(type='bar', x=x, y=[None if v != v else int(v) for v in q], name='Saco River flow', meta='flow', yaxis='y2',
+                 marker=dict(color='rgba(143,207,224,.45)'), hovertemplate='%{y:,.0f} FLOWU<extra>river</extra>')]
+    for name, (s, col) in sal.items():
+        s = s.reindex(q.index)
+        data.append(dict(type='scatter', mode='lines', x=x, y=[None if v != v else round(float(v), 2) for v in s], name=name,
+                         line=dict(color=col, width=2.2), hovertemplate='%{y:.1f} PSU<extra>' + name + '</extra>'))
+    return dict(data=data, layout=dict(height=400, margin=dict(l=60, r=70, t=40, b=40), hovermode='x unified', xaxis=dict(type='date'),
+                                       yaxis=dict(title='Salinity (PSU)'), yaxis2=dict(title='River flow (FLOWU)', overlaying='y', side='right', showgrid=False, rangemode='tozero'),
+                                       legend=dict(orientation='h', y=1.14, x=0)))
+
+
+def drifter(SS):
+    """Progressive vector diagram: where a drifter released at the buoy would go, coloured by river flow (km; the page converts)."""
+    if not SS or not SS.get('has'):
+        return None
+    sp = [x['col'] for x in SS['series'] if x['group'] == 'cur_speed']
+    dr = [x['col'] for x in SS['series'] if x['group'] == 'cur_dir']
+    if not sp or not dr:
+        return None
+    H = bc.naive(SS['hourly'])[[sp[0], dr[0]]].dropna()
+    H = H[H.index >= H.index.min() + pd.Timedelta('3D')]
+    if len(H) < 500:
+        return None
+    ue = H[sp[0]] * np.sin(np.radians(H[dr[0]])) * 3.6   # m/s over an hour → km
+    vn = H[sp[0]] * np.cos(np.radians(H[dr[0]])) * 3.6
+    xe, yn = ue.cumsum(), vn.cumsum()
+    q = _river()
+    qq = q.reindex(H.index.normalize()).values if q is not None else [None] * len(H)
+    st = 6
+    idx = list(range(0, len(H), st))
+    return dict(data=[dict(type='scatter', mode='markers', x=[round(float(xe.iloc[i]), 2) for i in idx], y=[round(float(yn.iloc[i]), 2) for i in idx], meta='km',
+                           text=[f'{H.index[i]:%b %-d, %Y}' for i in idx],
+                           marker=dict(size=4, color=[None if qq[i] != qq[i] else float(qq[i]) for i in idx], cmin=300, cmax=4000,
+                                       colorscale=[[0, '#BFE0EC'], [.3, '#0097A0'], [1, '#163E70']], colorbar=dict(title=dict(text='river (FLOWU)'), thickness=12)),
+                           hovertemplate='%{text}<extra></extra>'),
+                      dict(type='scatter', mode='markers+text', x=[0], y=[0], meta='km', text=[f'start ({H.index[0]:%b %Y})'], textposition='middle right',
+                           marker=dict(size=10, color='#FFC425', line=dict(color='#231F20', width=1.5)), hoverinfo='skip')],
+                layout=dict(height=480, margin=dict(l=60, r=20, t=20, b=50), showlegend=False,
+                            xaxis=dict(title='DISTU east (+) or west (−)', scaleanchor='y', zeroline=False), yaxis=dict(title='DISTU north (+) or south (−)', zeroline=False)))

@@ -464,7 +464,8 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
         tfig, tide_note = wavefull.tide_current(SS)
         if tfig:
             figs['tidecur'] = tfig
-        for k_, f_ in (('layers', wavefull.layering(SS)), ('weekly', wavefull.swell_weekly(bd)), ('hp', wavefull.height_period(bd))):
+        for k_, f_ in (('layers', wavefull.layering(SS)), ('weekly', wavefull.swell_weekly(bd)), ('hp', wavefull.height_period(bd)),
+                       ('plume', wavefull.plume() if bc.CFG.get('plume') else None), ('drift', wavefull.drifter(SS) if bc.CFG.get('drifter') else None)):
             if f_:
                 figs[k_] = f_
     e, vname, vdesc = vibe(lt['hs'])
@@ -670,6 +671,14 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     if 'spectrum' in figs:
         pat += theme.panel("The ocean's playlist", 'Which wave rhythms carry the most energy each season. Peaks on the right = long, powerful swell from far away.',
                            '<div id="spectrum" class="chart"></div>')
+    if WF and 'plume' in figs:
+        pat += theme.panel('The Saco River and the bay', 'Saco River flow (pale bars) with salinity at the network\'s water-quality buoys. Jordan Point, in the river, freshens as soon as the river rises; '
+                           'Wood Island and Goose Rocks dip after the biggest flows; Ferry Beach, north of the river mouth, barely changes. This buoy has no salinity sensor, so the sondes tell the story.',
+                           '<div id="plume" class="chart"></div>', wide=True)
+    if WF and 'drift' in figs:
+        pat += theme.panel('Where the water would go', 'The current added up hour by hour, as if a drifter left the buoy when it went in and kept moving with the water. '
+                           'The tide sloshes it back and forth; what is left is a slow drift south with the Gulf of Maine coastal current. Coloured by Saco River flow.',
+                           '<div id="drift" class="chart"></div>', wide=True)
     if WF and 'hp' in figs:
         pat += theme.panel('Wave height and period together', 'Share of the time at each wave height and period. Short periods on the left are wind chop; long ones on the right are swell.', '<div id="hp" class="chart"></div>', wide=True)
     if WF and 'weekly' in figs:
@@ -948,7 +957,7 @@ function sub(s,u){ if(typeof s!=='string') return s;
     const f=v=>{ const x=u==='ft'?k[0](v):v; return x>=3? x.toFixed(0) : String(+x.toFixed(x<1&&u!=='ft'?2:1)); };
     return b===''? '≥'+f(a)+' '+(u==='ft'?k[1]:k[2]) : f(a)+'–'+f(+b)+' '+(u==='ft'?k[1]:k[2]); });
   s=s.replace(/\{(\w+):([-\d.]+):(\d):?(\d)?\}/g,(m0,c,v,d,du)=>{ const k=UCV[c]; if(!k) return m0; v=+v; return u==='ft'? k[0](v).toFixed(du===undefined?+d:+du)+' '+k[1] : v.toFixed(+d)+' '+k[2]; });
-  return s.replaceAll('DEGU',u==='ft'?'°F':'°C').replaceAll('CURU',u==='ft'?'kn':'cm/s').replaceAll('SPDU',u==='ft'?'mph':'m/s').replaceAll('PRESU',u==='ft'?'inHg':'hPa').replaceAll('M2U',u==='ft'?'ft²/Hz':'m²/Hz').replaceAll('WENU',u==='ft'?'kWh/ft':'kWh/m').replaceAll('PRESD',u==='ft'?'2f':'0f').replaceAll('UNIT',u); }
+  return s.replaceAll('DEGU',u==='ft'?'°F':'°C').replaceAll('CURU',u==='ft'?'kn':'cm/s').replaceAll('SPDU',u==='ft'?'mph':'m/s').replaceAll('PRESU',u==='ft'?'inHg':'hPa').replaceAll('M2U',u==='ft'?'ft²/Hz':'m²/Hz').replaceAll('WENU',u==='ft'?'kWh/ft':'kWh/m').replaceAll('FLOWU',u==='ft'?'cfs':'m³/s').replaceAll('DISTU',u==='ft'?'miles':'km').replaceAll('PRESD',u==='ft'?'2f':'0f').replaceAll('UNIT',u); }
 function scaleArr(a,k){return Array.isArray(a)? a.map(x=>Array.isArray(x)? scaleArr(x,k): (x==null? null: x*k)) : a;}
 function themed(layout){
   const ink=css('--ink2'), grid=css('--grid');
@@ -1034,6 +1043,9 @@ function render(){
       if (t.meta==='m2' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*10.7639);
       if (t.meta==='hpa' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*0.02953);
       if (t.meta==='wen' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*0.3048);
+      if (t.meta==='flow' && unit==='m' && t.y) t.y=t.y.map(v=>v==null?null:v*0.0283168);
+      if (t.meta==='km' && unit==='m' && t.marker && Array.isArray(t.marker.color)){ t.marker.color=t.marker.color.map(v=>v==null?null:v*0.0283168); t.marker.cmin*=0.0283168; t.marker.cmax*=0.0283168; }
+      if (t.meta==='km' && unit==='ft'){ if (t.x) t.x=t.x.map(v=>v==null?null:v*0.621371); if (t.y) t.y=t.y.map(v=>v==null?null:v*0.621371); }
       if (t.yft){ if (unit==='ft') t.y=t.yft; delete t.yft; }
       if (t.meta==='mph' && unit==='m' && t.y) t.y=t.y.map(v=>v==null?null:v/2.23694);
       if (t.meta==='cur' && unit==='ft'){ if (t.y) t.y=t.y.map(v=>v==null?null:v*0.0194384); }
