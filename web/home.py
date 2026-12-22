@@ -112,6 +112,14 @@ def build(out):
 .instr{{margin-top:22px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start}}
 .instr figure{{margin:0}}.instr .ic{{border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(11,60,79,.16)}}.instr svg{{display:block;height:auto}}
 @media (max-width:1000px){{.instr{{grid-template-columns:repeat(3,minmax(0,1fr))}}}}
+.finds{{padding-top:48px;padding-bottom:56px;background:#FFFFFF}}.finds h2{{margin:0;font-weight:800;font-size:clamp(24px,2.1vw,32px);letter-spacing:-.02em;line-height:1}}
+.fgrid{{margin-top:22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
+.fcard{{display:flex;flex-direction:column;gap:6px;padding:20px 20px 18px;border-radius:12px;text-decoration:none;color:#231F20;min-height:250px}}
+.fcard .k{{font-weight:700;font-size:11.5px;letter-spacing:.14em}}.fcard .n{{font-weight:800;font-size:46px;line-height:1;letter-spacing:-.02em;margin-top:10px}}
+.fcard .n small{{font-size:18px;font-weight:700;margin-left:6px;letter-spacing:0}}.fcard .q{{font-weight:800;font-size:19px;line-height:1.15;margin-top:8px}}
+.fcard .a{{font-size:14px;line-height:1.45}}.fcard .go{{margin-top:auto;font-weight:700;font-size:13.5px;padding-top:10px}}
+.flinks{{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px 22px;font-weight:700;font-size:15px}}.flinks a{{color:#00717A;text-decoration:none}}
+@media (max-width:1000px){{.fgrid{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}@media (max-width:560px){{.fgrid{{grid-template-columns:1fr}}.fcard{{min-height:0}}}}
 .duo{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 .duo a{{color:var(--ink);padding:22px clamp(16px,3vw,40px);text-decoration:none;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}}
 .duo a:hover{{opacity:.92}}
@@ -159,7 +167,7 @@ body.fitbands .instr figure{{display:flex;justify-content:center}}
 </section>
 
 <section class="stband pad" id="stations"><div class="inner">
- <div class="bandhead"><h2>The stations</h2><span class="sub" style="color:#B9C7CE">Eight places around Saco Bay, twelve instruments</span></div>
+ <div class="bandhead"><h2>The stations</h2><span class="sub" style="color:#B9C7CE">Nine places around Saco Bay, thirteen instruments</span></div>
  <div class="car"><div class="cards4">{stations}</div><div class="carnav"><button class="p" aria-label="Previous station">‹</button><span class="cd"></span><button class="n" aria-label="Next station">›</button></div></div>
 </div></section>
 
@@ -168,10 +176,16 @@ body.fitbands .instr figure{{display:flex;justify-content:center}}
  <div class="car"><div class="instr">{instr}</div><div class="carnav"><button class="p" aria-label="Previous instrument">‹</button><span class="cd"></span><button class="n" aria-label="Next instrument">›</button></div></div>
 </div></section>
 
-<section class="duo">
- <a href="./saco-bay/" style="background:#8ECFD2"><span class="k">SACO BAY, EXPLAINED</span><span class="h">How fast is the sea rising?</span><span class="s">Seven questions about our coast →</span></a>
- <a href="./analysis/" style="background:#EDE5D3"><span class="k">DATA ANALYSES</span><span class="h">Where's the sand going?</span><span class="s">Twenty-plus short analyses →</span></a>
-</section>
+<section class="finds pad"><div class="inner" style="max-width:1440px">
+ <div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h2>What the data show</h2><span style="font-size:16px;opacity:.85">Questions about our coast, answered with these instruments</span></div>
+ <div class="fgrid">
+ <a class="fcard" href="./analysis/" style="background:#8ECFD2"><span class="k">RIVER AND BAY</span><span class="n">2<small>PSU fresher</small></span><span class="q">Does the Saco reach the beaches?</span><span class="a">When the river runs high, Wood Island freshens by 2 PSU. Ferry Beach, north of the jetty, doesn’t change.</span><span class="go">Read the analysis →</span></a>
+ <a class="fcard" href="./analysis/" style="background:#DCEFF8"><span class="k">COASTAL CLIMATE</span><span class="n">57<small>more days</small></span><span class="q">How much milder is the island?</span><span class="a">Ram Island had 230 frost-free days; the woods 3 miles inland had 173.</span><span class="go">Read the analysis →</span></a>
+ <a class="fcard" href="./analysis/" style="background:#FDF2D4"><span class="k">BELOW THE SURFACE</span><span class="n">Sep 25</span><span class="q">When did summer’s layers end?</span><span class="a">One storm mixed Camp Ellis top to bottom, and the warm top and cold bottom never separated again.</span><span class="go">Read the analysis →</span></a>
+ <a class="fcard" href="./saco-bay/" style="background:#EDE5D3"><span class="k">SEA LEVEL</span><span class="n">12<small>ft</small></span><span class="q">Is flooding becoming routine?</span><span class="a">Count the days each year Portland’s water reached 12 ft, the level where low wharves start to flood, back to 1912.</span><span class="go">Read the analysis →</span></a>
+ </div>
+ <div class="flinks"><a href="./analysis/">All analyses →</a><a href="./saco-bay/">Saco Bay, explained →</a><a href="./compare/">Compare the stations →</a></div>
+</div></section>
 </main>
 {theme.footer('<span id="foot"></span>')}
 <script src="./theme.js"></script>

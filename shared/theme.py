@@ -175,8 +175,8 @@ SITE_NAME = 'Current Analysis by UNE'
 FAVICON = ('<link rel="icon" href="data:image/svg+xml,' + logo_mark(64, 'line', small=True).replace('class="lmark" ', 'xmlns="http://www.w3.org/2000/svg" ')
            .replace(' aria-hidden="true"', '').replace('#', '%23').replace('"', "'") + '">')
 
-NAV = [('stations', 'Stations', '#stations'), ('trip', 'Trip check', 'trip-check/'),
-       ('explained', 'Saco Bay, explained', 'saco-bay/'), ('analyses', 'Analyses', 'analysis/')]
+NAV = [('stations', 'Stations', '#stations'), ('trip', 'Trip check', 'trip-check/'), ('analyses', 'Analyses', 'analysis/'),
+       ('teach', 'Teach with it', 'teach/'), ('about', 'About', 'about/')]
 LIVE_URL = 'https://data.iceandclimate.org/'
 
 
@@ -186,7 +186,7 @@ def header(base='../', active=''):
             return '#stations' if base == './' else base + '#stations'
         return base + h
     links = ''.join(f'<a href="{href(k, h)}"{" aria-current=page" if k == active else ""}>{t}</a>' for k, t, h in NAV)
-    links += f'<a class="live" href="{LIVE_URL}">Live readings on the UNE network ↗</a>'
+    links += f'<a class="live" href="{LIVE_URL}">Live readings on UNE Monitoring ↗</a>'
     return (f'<header class="site"><a class="brand" href="{base}" aria-label="{SITE_NAME}, home">{logo_mark(38)}{wordmark()}</a>'
             f'<button class="navbtn" aria-expanded="false" aria-controls="mainnav" onclick="this.setAttribute(\'aria-expanded\',this.getAttribute(\'aria-expanded\')!==\'true\')">Menu</button>'
             f'<nav id="mainnav" aria-label="Main">{links}</nav></header>')

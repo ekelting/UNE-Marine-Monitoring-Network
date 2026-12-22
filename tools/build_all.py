@@ -98,6 +98,8 @@ def main():
     sys.path.insert(0, os.path.join(ROOT, 'web'))
     import home                                  # the network home page (live numbers load in the browser)
     home.build(a.out)
+    import pages                                 # About, Teach with it, Compare the stations
+    pages.build(a.out)
     for f in ('basemaps.js', 'tripcheck.js', 'river.json', 'bands.json'):                     # the "On the water today" panel and the trip-check page
         shutil.copy(os.path.join(ROOT, 'web', f), os.path.join(a.out, f))
     os.makedirs(os.path.join(a.out, 'trip-check'), exist_ok=True)
