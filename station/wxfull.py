@@ -51,11 +51,13 @@ def clear_sky(idx_utc, lat, lon):
     return np.where(cz > 0.01, 1098 * cz * np.exp(-0.057 / np.clip(cz, 0.01, None)), 0.0)
 
 
-def open_sky_hourly():
-    """Hourly sunlight at the open-sky station named in site.json, or None."""
-    o = bc.CFG.get('open_sky')
+def open_sky_hourly(field=None, cap=1500):
+    """Hourly sunlight (or, with field=, another light channel) at the open-sky station named in site.json, or None."""
+    o = dict(bc.CFG.get('open_sky') or {})
     if not o:
         return None
+    if field:
+        o['field'] = field
     d = os.path.normpath(os.path.join(bc.ROOT, o['dir'], 'data', 'obs'))
     fs = sorted(glob.glob(os.path.join(d, 'obs_*.csv')))
     if not fs:
@@ -66,7 +68,7 @@ def open_sky_hourly():
     raw.index = pd.to_datetime(raw.pop('time_utc'), utc=True)
     s = pd.to_numeric(raw[o['field']], errors='coerce')
     s = s[~s.index.duplicated(keep='last')].sort_index()
-    s = s.where((s >= 0) & (s < 1500))
+    s = s.where((s >= 0) & (s < cap))
     day = s.index.tz_convert(bc.LOCAL_TZ).normalize()
     s = s.where((s.groupby(day).transform('max') > 1).values)     # a sensor reading zero all day has stopped: missing, not dark
     return s.resample('1h').mean()
@@ -99,6 +101,15 @@ def daily_table(df):
         both = full & (hl['open'].resample('1D').count() >= 22)
         D['open'] = hl['open'].resample('1D').sum().where(both) / 1000
         D['open_clear'] = hl['clear'].where(hl['open'].notna()).resample('1D').sum().where(both) / 1000
+    # daily light integral: all the plant-usable light in a day (µmol/m²/s → mol/m² per day), full days only
+    if 'par' in df:
+        h = df[['par']].resample('1h').mean()
+        op = open_sky_hourly(bc.CFG['open_sky'].get('par_field'), 3000) if bc.CFG.get('open_sky', {}).get('par_field') else None
+        h['opar'] = op.reindex(h.index) if op is not None else np.nan
+        hl = bc.naive(h)
+        full = hl['par'].resample('1D').count() >= 22
+        D['dli'] = (hl['par'].resample('1D').mean() * 0.0864).where(full)
+        D['odli'] = (hl['opar'].resample('1D').mean() * 0.0864).where(full & (hl['opar'].resample('1D').count() >= 22))
     D = D[D['tmean'].notna() | D['rain'].notna()]
     D.index = pd.to_datetime(D.index)
     return D
@@ -314,6 +325,20 @@ def every_day(D, ramp_t=None, ramp_at=None):
             s = max(18, np.sqrt(v / rmax) * 100)
             return f'<span class="c" data-tt="{d}: {_tt(v, "rain", 1)}"><i style="width:{s:.0f}%;height:{s:.0f}%"></i></span>'
         blocks.append(('How wet', 'Daily rain.', '', grid(c_rain)))
+    # light on the forest floor: daily light integral, in the bands plant growers use
+    LC = [(5, '#C9DDB0', 'enough for shade plants (under 5)'), (20, '#86B84E', 'part shade (5–20)'), (999, '#3F7A1E', 'full-sun plants (20 or more)')]
+
+    def c_light(t, d):
+        v = row(t, 'dli')
+        if not np.isfinite(v):
+            return '<span class="c x"></span>'
+        c = next(x for x in LC if v < x[0])
+        o = row(t, 'odli')
+        extra = f', {v / o * 100:.0f}% of the open sky' if np.isfinite(o) and o > 1 else ''
+        return f'<span class="c" style="background:{c[1]}" title="{d}: {v:.1f} mol/m² of plant-usable light{extra}"></span>'
+    if 'dli' in D and D['dli'].notna().any():
+        key = ''.join(f'<span><i style="background:{c}"></i>{n}</span>' for _, c, n in LC)
+        blocks.append(('Light on the forest floor', 'All the plant-usable light (PAR) that reached the forest floor each day, in mol/m² per day.', key, grid(c_light)))
     if not blocks:
         return ''
     pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(n)}</button>' for i, (n, *_r) in enumerate(blocks))
