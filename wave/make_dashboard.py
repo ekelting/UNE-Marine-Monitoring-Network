@@ -218,7 +218,7 @@ def build_figs(S, bd):
         keep = (f >= 0.04) & (f <= 0.5)
         seasons = {'Winter (Dec–Feb)': [12, 1, 2], 'Spring (Mar–May)': [3, 4, 5],
                    'Summer (Jun–Aug)': [6, 7, 8], 'Fall (Sep–Nov)': [9, 10, 11]}
-        cols = [BLUE, AQUA, ORANGE, YELLOW]
+        cols = [BLUE, '#6A9F2A', ORANGE, YELLOW]
         tr = []
         for (name, ms), c in zip(seasons.items(), cols):
             sub = sp[sp.index.month.isin(ms)]
@@ -464,7 +464,7 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
         tfig, tide_note = wavefull.tide_current(SS)
         if tfig:
             figs['tidecur'] = tfig
-        for k_, f_ in (('layers', wavefull.layering(SS)), ('mosaic', wavefull.swell_mosaic(bd))):
+        for k_, f_ in (('layers', wavefull.layering(SS)), ('weekly', wavefull.swell_weekly(bd)), ('hp', wavefull.height_period(bd))):
             if f_:
                 figs[k_] = f_
     e, vname, vdesc = vibe(lt['hs'])
@@ -663,12 +663,13 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     if 'spectrum' in figs:
         pat += theme.panel("The ocean's playlist", 'Which wave rhythms carry the most energy each season. Peaks on the right = long, powerful swell from far away.',
                            '<div id="spectrum" class="chart"></div>')
+    if WF and 'hp' in figs:
+        pat += theme.panel('Wave height and period together', 'Share of the time at each wave height and period. Short periods on the left are wind chop; long ones on the right are swell.', '<div id="hp" class="chart"></div>', wide=True)
+    if WF and 'weekly' in figs:
+        pat += theme.panel('Swell or wind chop', 'Wave energy each week, split into swell from far away and chop raised by local wind.', '<div id="weekly" class="chart"></div>', wide=True)
     if WF and 'layers' in figs:
         pat += theme.panel('The water layers in summer and mixes in fall', 'Water temperature at the shallow and deep sensors on the mooring. From spring into summer '
                            'the top warms faster and the water layers; fall storms stir it back together.', '<div id="layers" class="chart"></div>', wide=True)
-    if WF and 'mosaic' in figs:
-        pat += theme.panel('Swell or wind chop', 'Each month is a column as wide as its share of the wave energy, split into swell from far away (dark) '
-                           'and chop raised by local wind (light).', '<div id="mosaic" class="chart"></div>', wide=True)
     tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
     scards = []
     if len(ev):
@@ -940,7 +941,7 @@ function sub(s,u){ if(typeof s!=='string') return s;
     const f=v=>{ const x=u==='ft'?k[0](v):v; return x>=3? x.toFixed(0) : String(+x.toFixed(x<1&&u!=='ft'?2:1)); };
     return b===''? '≥'+f(a)+' '+(u==='ft'?k[1]:k[2]) : f(a)+'–'+f(+b)+' '+(u==='ft'?k[1]:k[2]); });
   s=s.replace(/\{(\w+):([-\d.]+):(\d):?(\d)?\}/g,(m0,c,v,d,du)=>{ const k=UCV[c]; if(!k) return m0; v=+v; return u==='ft'? k[0](v).toFixed(du===undefined?+d:+du)+' '+k[1] : v.toFixed(+d)+' '+k[2]; });
-  return s.replaceAll('DEGU',u==='ft'?'°F':'°C').replaceAll('CURU',u==='ft'?'kn':'cm/s').replaceAll('SPDU',u==='ft'?'mph':'m/s').replaceAll('PRESU',u==='ft'?'inHg':'hPa').replaceAll('M2U',u==='ft'?'ft²/Hz':'m²/Hz').replaceAll('PRESD',u==='ft'?'2f':'0f').replaceAll('UNIT',u); }
+  return s.replaceAll('DEGU',u==='ft'?'°F':'°C').replaceAll('CURU',u==='ft'?'kn':'cm/s').replaceAll('SPDU',u==='ft'?'mph':'m/s').replaceAll('PRESU',u==='ft'?'inHg':'hPa').replaceAll('M2U',u==='ft'?'ft²/Hz':'m²/Hz').replaceAll('WENU',u==='ft'?'kWh/ft':'kWh/m').replaceAll('PRESD',u==='ft'?'2f':'0f').replaceAll('UNIT',u); }
 function scaleArr(a,k){return Array.isArray(a)? a.map(x=>Array.isArray(x)? scaleArr(x,k): (x==null? null: x*k)) : a;}
 function themed(layout){
   const ink=css('--ink2'), grid=css('--grid');
@@ -1025,6 +1026,8 @@ function render(){
       if (t.meta==='temp' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*1.8+32);
       if (t.meta==='m2' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*10.7639);
       if (t.meta==='hpa' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*0.02953);
+      if (t.meta==='wen' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*0.3048);
+      if (t.yft){ if (unit==='ft') t.y=t.yft; delete t.yft; }
       if (t.meta==='mph' && unit==='m' && t.y) t.y=t.y.map(v=>v==null?null:v/2.23694);
       if (t.meta==='cur' && unit==='ft'){ if (t.y) t.y=t.y.map(v=>v==null?null:v*0.0194384); }
       if (t.meta==='len'){ if(t.y && t.type!=='heatmap') t.y=scaleArr(t.y,k); if(t.type==='heatmap'){t.z=scaleArr(t.z,k); t.zmax=t.zmax*k;}

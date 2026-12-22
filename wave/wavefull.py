@@ -368,29 +368,41 @@ def layering(SS):
                             yaxis=dict(title='Water temperature (DEGU)'), legend=dict(orientation='h', y=1.12, x=0)))
 
 
-def swell_mosaic(bd):
-    """Mosaic: each month is a column as wide as its share of the year's wave energy, split into swell and wind chop."""
+def swell_weekly(bd):
+    """Wave energy each week (kWh per metre of wave front; the page converts), split into swell and wind chop."""
     w = bc.naive(bd.waves)
     H = w[['hs_swell', 'hs_sea', 'power_kw_m']].resample('1h').mean()
     if H['hs_swell'].notna().sum() < 200:
         return None
-    sw = H['hs_swell'] ** 2 / (H['hs_swell'] ** 2 + H['hs_sea'] ** 2)
-    per = H.index.to_period('M')
-    E = H['power_kw_m'].groupby(per).sum()
-    Esw = (H['power_kw_m'] * sw).groupby(per).sum()
-    share = (Esw / E).fillna(0)
-    wid = E / E.sum()
-    x0 = wid.cumsum() - wid
-    cx = (x0 + wid / 2).tolist()
-    lab = [p.strftime('%b') for p in E.index]
-    sh = share.round(3).tolist()
-    pct = [f'{v * 100:.0f}%' for v in sh]
-    kwh = [round(float(v), 1) for v in E.tolist()]
-    return dict(data=[
-        dict(type='bar', x=cx, y=sh, width=(wid * 0.98).tolist(), name='swell', marker=dict(color='#163E70'), text=pct, textposition='inside',
-             insidetextanchor='middle', textfont=dict(color='#fff', size=11), customdata=lab, hovertemplate='%{customdata}: %{text} swell<extra></extra>'),
-        dict(type='bar', x=cx, y=[round(1 - v, 3) for v in sh], base=sh, width=(wid * 0.98).tolist(), name='wind chop', marker=dict(color='#BFE0EC'),
-             customdata=lab, hovertemplate='%{customdata}: %{y:.0%} wind chop<extra></extra>')],
-        layout=dict(height=340, margin=dict(l=50, r=20, t=40, b=40), barmode='overlay', hovermode='closest', uniformtext=dict(minsize=10, mode='hide'), legend=dict(orientation='h', y=1.12, x=0),
-                    xaxis=dict(tickvals=cx, ticktext=lab, range=[0, 1], showgrid=False, fixedrange=True),
-                    yaxis=dict(tickformat='.0%', range=[0, 1], title='share of the wave energy', fixedrange=True)))
+    sw = (H['hs_swell'] ** 2 / (H['hs_swell'] ** 2 + H['hs_sea'] ** 2)).fillna(0.5)
+    E = H['power_kw_m'].fillna(0)
+    a, b = (E * sw).resample('W-MON').sum(), (E * (1 - sw)).resample('W-MON').sum()
+    x = [t.strftime('%Y-%m-%d') for t in a.index]
+    hov = '%{y:.0f} WENU<extra>%s</extra>'
+    return dict(data=[dict(type='bar', x=x, y=[round(float(v), 1) for v in a], name='swell', meta='wen', marker=dict(color='#163E70'), hovertemplate=hov.replace('%s', 'swell')),
+                      dict(type='bar', x=x, y=[round(float(v), 1) for v in b], name='wind chop', meta='wen', marker=dict(color='#8FCFE0'), hovertemplate=hov.replace('%s', 'wind chop'))],
+                layout=dict(height=340, margin=dict(l=60, r=20, t=40, b=40), barmode='stack', bargap=0.15, hovermode='x unified', xaxis=dict(type='date'),
+                            yaxis=dict(title='Wave energy per week (WENU)'), legend=dict(orientation='h', y=1.12, x=0, traceorder='normal')))
+
+
+def height_period(bd):
+    """Share of the time at each wave height and period."""
+    w = bc.naive(bd.waves)[['hs', 'tp']].resample('1h').mean().dropna()
+    if len(w) < 200:
+        return None
+    hb = [0, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5]
+    tb = [2, 4, 6, 8, 10, 12, 14, 16, 22]
+    t = pd.crosstab(pd.cut(w['hs'], hb), pd.cut(w['tp'], tb), normalize=True).reindex(index=pd.cut(w['hs'], hb).cat.categories,
+                                                                                   columns=pd.cut(w['tp'], tb).cat.categories, fill_value=0) * 100
+    ym = [f'{a:g}–{b:g} m' for a, b in zip(hb[:-1], hb[1:])]
+    yf = [f'{a * 3.28084:.1f}–{b * 3.28084:.1f} ft' for a, b in zip(hb[:-1], hb[1:])]
+    xs = [f'{a}–{b} s' for a, b in zip(tb[:-1], tb[1:])]
+    z = [[round(float(v), 2) if v > 0 else None for v in row] for row in t.values]
+    return dict(data=[dict(type='heatmap', x=xs, y=ym, yft=yf, z=z, xgap=2, ygap=2, hoverongaps=False,
+                           colorscale=[[0, '#F2F8FA'], [.3, '#8FCFE0'], [.7, '#0097A0'], [1, '#163E70']],
+                           hovertemplate='%{y}, %{x}: %{z:.1f}% of the time<extra></extra>', colorbar=dict(title=dict(text='% of time'), thickness=12))],
+                layout=dict(height=360, margin=dict(l=90, r=20, t=30, b=50), xaxis=dict(title='Wave period (seconds between crests)', fixedrange=True),
+                            yaxis=dict(fixedrange=True),
+                            shapes=[dict(type='line', x0=2.5, x1=2.5, y0=-0.5, y1=7.5, line=dict(color='#F26649', width=2, dash='dot'))],
+                            annotations=[dict(x=0, xref='paper', xanchor='left', y=1.08, yref='paper', text='← wind chop', showarrow=False, font=dict(color='#F26649')),
+                                         dict(x=1, xref='paper', xanchor='right', y=1.08, yref='paper', text='swell →', showarrow=False, font=dict(color='#F26649'))]))
