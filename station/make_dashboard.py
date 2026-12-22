@@ -317,7 +317,23 @@ def build_figs(S):
                                 yaxis=dict(type='category', categoryorder='array', categoryarray=months, fixedrange=True, showgrid=False)))
 
     # ---------- wind rose ----------
-    if 'wind_dir' in df and 'wind_ms' in df:
+    if S.get('wxD') is not None and 'wind_dir' in df and 'gust_ms' in df:   # gusts, in the same colours as the day-by-day gust arrows
+        d = df[['wind_dir', 'gust_ms']].dropna()
+        d = d[d['gust_ms'] >= 0.45]
+        if len(d) > 100:
+            comp = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
+            sector = ((d['wind_dir'] % 360 + 11.25) // 22.5 % 16).astype(int).map(lambda i: comp[i])
+            mph = d['gust_ms'] * 2.23694
+            labs = ['calm (under 4 mph)', 'light (4–7 mph)', 'breezy (7–10 mph)', 'windy (10+ mph)']
+            cols = ['#C9C7BF', '#7DB7D2', '#0096D6', '#163E70']
+            cut_ = pd.cut(mph, bins=[0, 4, 7, 10, 1e9], labels=labs, right=False)
+            tab = (pd.crosstab(sector, cut_, normalize=True) * 100).reindex(comp).fillna(0)
+            tr = [dict(type='barpolar', name=c, r=_clean(tab[c].values) if c in tab else [0] * 16, theta=comp, marker=dict(color=col),
+                       hovertemplate='from %{theta}: %{r:.1f}% of the time<extra>' + c + '</extra>') for c, col in zip(labs, cols)]
+            figs['rose'] = dict(data=tr, layout=dict(
+                polar=dict(domain=dict(x=[0, 0.62]), angularaxis=dict(direction='clockwise', rotation=90), radialaxis=dict(ticksuffix='%', angle=90)),
+                legend=dict(title=dict(text='Gusts'), x=0.72, y=0.5, yanchor='middle'), height=400, margin=dict(l=30, r=20, t=30, b=30)))
+    elif 'wind_dir' in df and 'wind_ms' in df:
         d = df[['wind_dir', 'wind_ms']].dropna()
         d = d[d['wind_ms'] > 0.3]
         if len(d) > 100:
@@ -473,7 +489,9 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                            f'calm days shrink to a dot, and the biggest arrows are days averaging <span class="cv" data-v="{figs["windcal"]["layout"]["meta"]["cap"]}" data-c="speed" data-d="0" data-u="m/s"></span> or more.',
                            '<div id="windcal" class="chart"></div><button type="button" class="seg" id="wc-all" hidden style="margin-top:8px"></button>', wide=True)
     if has('rose'):
-        pat += theme.panel('Where the wind comes from', 'Each wedge shows how often the wind blows from that direction; colours show how strong. '
+        pat += theme.panel('Where the wind comes from', ('Each wedge shows how often the gusts come from that direction; colours match the gust arrows under full record. '
+                           if S.get('wxD') is not None else 'Each wedge shows how often the wind blows from that direction; colours show how strong. ')
+                           + 
                            'Distance from the centre = % of the time.', '<div id="rose" class="chart"></div>', wide=True)
     if pat:
         tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
