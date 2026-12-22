@@ -618,7 +618,7 @@ def siblings(slug, base='../'):
 
 
 PLACE_NAME = {'biddeford-pool': 'Biddeford Pool', 'ram-island': 'Ram Island', 'camp-ellis': 'Camp Ellis'}
-KICKER = {'great-pond': 'Great Pond Station', 'biddeford-pool-marsh': 'Salt Marsh Station', 'old-orchard-beach-marsh': 'Salt marsh water-level network',
+KICKER = {'great-pond': 'Great Pond Station', 'biddeford-pool-marsh': 'Salt Marsh Station', 'old-orchard-beach-marsh': 'Salt Marsh Station',
           'fathom-buoy': 'Fathom buoy · Water sensors + fish-tag receiver'}
 
 
