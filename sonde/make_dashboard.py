@@ -328,7 +328,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
         season.append(tile('🌿', 'Most algae', f'{st["chl_ugl"]["max"]:.1f} µg/L', f'{st["chl_ugl"]["tmax"]:%b %d, %Y}'))
     season_tiles = ''.join(season)
 
-    cards = ''.join(f'<div class="card insight"><div class="i-emoji">{em}</div><div><h4>{esc(h)}</h4><p>{esc(t)}</p></div></div>'
+    cards = ''.join(f'<div class="card insight"><div class="i-emoji">{em}</div><div><h4>{theme.unitize(h)}</h4><p>{theme.unitize(t)}</p></div></div>'
                     for em, h, t in bc.insights(S))
 
     # month-by-month table

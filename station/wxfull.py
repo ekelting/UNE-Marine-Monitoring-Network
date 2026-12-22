@@ -128,7 +128,7 @@ def _tt(x, c, d=0):
 
 CSS = """<style>
 .wxsub{font-size:15px;font-weight:800;margin:22px 0 2px}.wxsub:first-child{margin-top:0}.wxq{font-size:13px;color:var(--ink2);margin:0 0 6px}
-.wxkey{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin:4px 0 6px}#mp-days .wxkey,.wxm .wxkey{justify-content:center;width:fit-content;max-width:100%;margin:10px auto 14px;padding:8px 16px;background:var(--paper,#F6F5F0);border:1px solid var(--line);border-radius:10px;color:var(--ink);font-weight:600;gap:8px 18px}.wxkey .gr{display:inline-block;width:150px;height:8px;border-radius:4px;align-self:center}.wxkey .dt{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}.wxkey i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.mpick#mp-days{margin-top:14px}.wxkey{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin:4px 0 6px}#mp-days .wxkey,.wxm .wxkey{justify-content:center;width:fit-content;max-width:100%;margin:10px auto 14px;padding:8px 16px;background:var(--paper,#F6F5F0);border:1px solid var(--line);border-radius:10px;color:var(--ink);font-weight:600;gap:8px 18px}.wxkey .gr{display:inline-block;width:150px;height:8px;border-radius:4px;align-self:center}.wxkey .dt{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.18)}.wxkey i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px}
 .mbar.mg b.dw{width:11px;height:11px;margin-left:-5.5px;top:2.5px;background:#0097A0;box-shadow:0 0 0 2px #fff}
 .mbar .stk{position:absolute;top:4px;left:0;height:8px;display:flex;border-radius:4px;overflow:hidden}.mbar .stk span{display:block;height:100%}
 .mrow.mc .mt small{display:block;font-size:11.5px;font-weight:400;line-height:1.2;white-space:nowrap}.wxm .mrow.mc{grid-template-columns:96px minmax(0,1fr) 118px}.wxm .mrow.mc .mtip{left:96px}@media (max-width:640px){.wxm .mrow.mc{grid-template-columns:64px minmax(0,1fr) 72px;gap:8px}.wxm .mrow.mc .mm{font-size:12.5px}.wxm .mrow.mc .mtip{left:0}}
@@ -137,6 +137,7 @@ CSS = """<style>
 .wxcal .c svg{display:block}.wxcal .c i{display:block;border-radius:50%;background:#0096D6}
 .wxdays{display:grid;grid-template-columns:44px repeat(31,minmax(0,1fr));gap:3px;font-size:10.5px;color:var(--ink2);margin-bottom:4px}.wxdays span{text-align:center}
 @media (max-width:640px){.wxcal,.wxdays{grid-template-columns:32px repeat(31,minmax(0,1fr));gap:1.5px;font-size:11px}.wxdays span:not(:nth-child(5n+2)){visibility:hidden}}
+.wxstats{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 10px}.wxstats>div{background:var(--paper,#F6F5F0);border-radius:12px;padding:10px 14px;min-width:170px;flex:1}.wxstats b{display:block;font-size:24px;font-weight:800;line-height:1.15}.wxstats>div>span{font-size:12.5px;color:var(--ink2)}.wxstats b span{font-size:inherit;color:inherit}
 </style>"""
 
 
@@ -187,7 +188,7 @@ def month_by_month(D, ramp_t, ramp_r, ramp_at):
         for p, q in split:
             w = q['clear'] / cmax * 100
             seg = ''.join(f'<span style="width:{q[k]}%;background:{c}"></span>' for k, c in (('floor', '#FFC425'), ('trees', '#5E8C31'), ('clouds', '#C9C7BF')))
-            tip = f'{q["n"]} full days · clear sky {q["clear"]:.1f} kWh/m² a day · trees {q["trees"]}% · clouds {q["clouds"]}%'
+            tip = f'{q["n"]} full days · clear sky {_cv(q["clear"], "energy", 1, "kWh/m²")} a day · trees {q["trees"]}% · clouds {q["clouds"]}%'
             rows += (f'<div class="mrow mc" tabindex="0"><span class="mm">{lab(p)}</span><span class="mbar"><span class="stk" style="width:{w:.1f}%">{seg}</span></span>'
                      f'<span class="mt"><b>{q["floor"]}%</b><small>reached the floor</small></span><span class="mtip">{tip}</span></div>')
         if rows:
@@ -195,7 +196,7 @@ def month_by_month(D, ramp_t, ramp_r, ramp_at):
             out += ('<p class="wxsub">Where the sunlight went</p>' f'<p class="wxq">Clear-sky sunlight on an average day, split into what clouds blocked (from {nm}, in the open), what trees blocked, and what reached the forest floor.</p>'
                     '<div class="wxkey"><span><i style="background:#FFC425"></i>reached the forest floor</span><span><i style="background:#5E8C31"></i>blocked by trees</span>'
                     '<span><i style="background:#C9C7BF"></i>blocked by clouds</span>'
-                    f'<span style="color:var(--ink2);font-weight:400">longest bar = {cmax:.1f} kWh/m² a day</span></div>'
+                    f'<span style="color:var(--ink2);font-weight:400">longest bar = {_cv(cmax, "energy", 1, "kWh/m²")} a day</span></div>'
                     + rows)
     # --- rain totals ---
     if D['rain'].notna().any():
@@ -318,7 +319,7 @@ def every_day(D, ramp_t=None, ramp_at=None):
     pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(n)}</button>' for i, (n, *_r) in enumerate(blocks))
     body = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}"><p class="wxq">{q}</p>' + (f'<div class="wxkey">{k}</div>' if k else '') + f'{g}</div>'
                    for i, (_, q, k, g) in enumerate(blocks))
-    return CSS + f'<div class="mpick" id="mp-days"><div class="mpills-b">{pills}</div>{body}</div>'
+    return CSS + f'<div class="mpick" id="mp-days" style="margin-top:18px"><div class="mpills-b">{pills}</div>{body}</div>'
 
 
 def _hour(h):
@@ -463,3 +464,53 @@ def forest_reasons(key, t, dfl, D):
             out.append(Safe(f'{_cv(r, "rain", 1, "mm")} of rain fell that day.'))
         out.append(Safe('Gusts this strong are rare here: the trees block most of the wind.'))
     return out[:4]
+
+
+def soil_heat(df):
+    """An average summer day at each soil depth: (plotly figure, stats html), or (None, '') without enough data.
+    Rows are scaled to their own daily range so the warm-up shows as a band that tilts later with depth."""
+    keys = sorted([k for k in df.columns if k.startswith('soil_t_')], key=lambda k: int(k.split('_')[-1]))
+    if len(keys) < 3 or 'air_temp_c' not in df:
+        return None, ''
+    H = bc.naive(df[['air_temp_c'] + keys].resample('1h').mean()).asfreq('1h')
+    S = H[H.index.month.isin([6, 7, 8])]
+    if len(S):
+        S = S[S.index.year == S.index.year.max()]
+    if S['air_temp_c'].resample('1D').count().gt(20).sum() < 45:
+        return None, ''
+    an = S - S.rolling(24, center=True, min_periods=20).mean()
+    cyc = an.groupby(an.index.hour).mean()
+    dep = [int(k.split('_')[-1]) for k in keys]
+    lags = [int(np.nanargmax([an['air_temp_c'].corr(an[k].shift(-L)) for L in range(49)])) for k in keys]
+    amp = np.array([(cyc[k].max() - cyc[k].min()) / 2 for k in ['air_temp_c'] + keys])
+    w, z = 2 * np.pi / 86400, np.array(dep) / 100
+    d1 = -1 / np.polyfit(z, np.log(amp[1:]), 1)[0]          # damping depth from how fast the daily wave shrinks
+    d2 = 1 / (np.polyfit(z, np.array(lags) * 3600, 1)[0] * w)  # … and from how late it arrives
+    diff = (w * d1 ** 2 / 2 + w * d2 ** 2 / 2) / 2 * 1e6       # thermal diffusivity, mm²/s
+    damp = (d1 + d2) / 2 * 100                                 # damping depth, cm
+    rows = ['air_temp_c'] + keys
+    zn = []
+    for k in rows:
+        v = np.array(list(cyc[k]) * 2)
+        zn.append([round(float(x), 3) for x in (v - v.min()) / (v.max() - v.min()) * 2 - 1])
+    raw = [[round(float(x), 4) for x in list(cyc[k]) * 2] for k in rows]
+    a0 = int(np.argmax(cyc['air_temp_c'].values))
+    yv = list(range(len(rows)))
+    tick = ['air'] + [f'{{depth:{d}:0}}' for d in dep]
+    note = [f'±{{dtemp:{amp[0]:.3f}:1}}'] + [f'±{{dtemp:{a:.4f}:{1 if a >= .5 else 2}}} · {l} h late' for a, l in zip(amp[1:], lags)]
+    fig = dict(data=[
+        dict(type='heatmap', x=list(range(48)), y=yv, z=zn, zmin=-1, zmax=1, zsmooth='best', showscale=False, customdata=raw, meta='dtempz',
+             colorscale=[[0, '#163E70'], [.3, '#7DB7D2'], [.5, '#F6F5F0'], [.7, '#F7B05B'], [1, '#F26649']],
+             hovertemplate='%{x}:00 → %{customdata:+.2f} DUNIT from the daily average<extra></extra>'),
+        dict(type='scatter', mode='lines+markers', x=[a0] + [a0 + l for l in lags], y=yv, line=dict(color='#231F20', width=2),
+             marker=dict(size=6, color='#231F20'), hoverinfo='skip', showlegend=False)],
+        layout=dict(height=340, margin=dict(l=60, r=140, t=6, b=40), showlegend=False, hovermode='closest',
+                    xaxis=dict(tickvals=[0, 6, 12, 18, 24, 30, 36, 42], ticktext=['midnight', '6 am', 'noon', '6 pm', 'midnight', '6 am', 'noon', '6 pm'], showgrid=False, range=[-.5, 47.5]),
+                    yaxis=dict(tickvals=yv, ticktext=tick, autorange='reversed', showgrid=False),
+                    annotations=[dict(x=1.01, xref='paper', y=i, yref='y', xanchor='left', showarrow=False, font=dict(size=11.5, color='#6B6A66'), text=t)
+                                 for i, t in enumerate(note)]))
+    stats = ('<div class="wxstats">'
+             f'<div><b>{_cv(diff, "diff", 2, "mm²/s")}</b><span>soil thermal diffusivity</span></div>'
+             f'<div><b>{_cv(damp, "depth", 0, "cm")}</b><span>damping depth: the daily swing shrinks to a third every this far down</span></div>'
+             f'<div><b>{lags[-1]} hours</b><span>for the afternoon warm-up to reach {_cv(dep[-1], "depth", 0, "cm")}</span></div></div>')
+    return fig, stats

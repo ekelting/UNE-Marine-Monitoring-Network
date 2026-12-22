@@ -141,7 +141,8 @@
       "tile": true,
       "today_range": false,
       "month_range": false,
-      "color": "#eda100"
+      "color": "#eda100",
+      "conv": "solar"
     },
     {
       "field": "ram_par",

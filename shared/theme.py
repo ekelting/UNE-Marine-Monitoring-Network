@@ -783,7 +783,7 @@ def measure_pills(names):
     if not names:
         return ''
     return ('<div class="kv kvm"><span>Measures</span><div class="mpills">'
-            + ''.join(f'<span class="mpill">{html.escape(str(n))}</span>' for n in names) + '</div></div>')
+            + ''.join(f'<span class="mpill">{unitize(str(n))}</span>' for n in names) + '</div></div>')
 
 
 def recent_range(fig, days=30, axes=('xaxis',)):
@@ -833,7 +833,7 @@ def record_cards(title, lede, groups, backs=None):
         bk = backs.get(label)
         if bk and bk[1]:
             head, lines, src = bk
-            back = (f'<div class="rk">{html.escape(head)}</div><ul class="rwl">' + ''.join(f'<li>{x if hasattr(x, "__html__") else html.escape(x)}</li>' for x in lines) + '</ul>'
+            back = (f'<div class="rk">{html.escape(head)}</div><ul class="rwl">' + ''.join(f'<li>{unitize(x)}</li>' for x in lines) + '</ul>'
                     + '<span class="rwhy">↺ Back</span>')
             note = src
             cards += (f'<div class="rcard flip" tabindex="0" role="button" aria-pressed="false" aria-label="{html.escape(label)}: show why">'
@@ -852,7 +852,7 @@ def storm_cards(title, lede, storms, show=10, storm_note=''):
                  f'<div class="rd">{html.escape(s["sub"])}</div>'
                  + ''.join(f'<div class="rr"><span>{html.escape(k)}</span><b>{v}</b></div>' for k, v in s['lines']))
         if s.get('why'):   # flips over to show what the weather and the sea level were doing
-            back = (f'<div class="rk">What drove it</div><ul class="rwl">' + ''.join(f'<li>{html.escape(x)}</li>' for x in s['why']) + '</ul>'
+            back = (f'<div class="rk">What drove it</div><ul class="rwl">' + ''.join(f'<li>{unitize(x)}</li>' for x in s['why']) + '</ul>'
                     + '<span class="rwhy">↺ Back</span>')
             return (f'<div class="rcard flip" tabindex="0" role="button" aria-pressed="false" aria-label="Storm {i + 1}: show what drove it">'
                     f'<div class="rin"><div class="rf">{front}<span class="rwhy">Why? ↻</span></div><div class="rb" aria-hidden="true">{back}</div></div></div>')
@@ -975,3 +975,63 @@ def emoji_to_icons(page, size=22):
     return ''.join(p if (p.startswith('<script') or p.startswith('<style') or p.startswith('<title') or p.startswith('<svg')) else
                    r.sub(r'(<[^>]*>)|' + em.pattern, lambda m: m.group(1) if m.group(1) else sub(type('M', (), {'group': lambda self, i: m.group(2)})()), p)
                    for p in parts)
+
+# ---------------- one unit switch for every number written into text ----------------
+class H(str):
+    """Text that already holds markup."""
+    def __html__(self):
+        return str(self)
+
+
+# conv: (to metric from the US number, US label, metric label, US decimals, metric decimals)
+_UNIT_RX = [
+    (r'(-?\d[\d,]*(?:\.\d+)?) ?°F', 'temp', lambda x: (x - 32) * 5 / 9, 0),
+    (r'(-?\d[\d,]*(?:\.\d+)?) mph', 'speed', lambda x: x / 2.23694, 1),
+    (r'(-?\d[\d,]*(?:\.\d+)?) ft\b', 'len', lambda x: x / 3.28084, 2),
+    (r'(-?\d[\d,]*(?:\.\d+)?) in\b(?= of| in |\)|\.|,| total| since|$)', 'rain', lambda x: x * 25.4, 1),
+    (r'(-?\d[\d,]*(?:\.\d+)?) cfs\b', 'flow', lambda x: x * 0.0283168, 1),
+]
+
+
+def uv(metric_value, conv, d_metric, d_us, fallback):
+    return (f'<span class="uv" data-v="{metric_value:.5g}" data-c="{conv}" data-d="{d_metric}" data-du="{d_us}">{fallback}</span>')
+
+
+def unitize(text):
+    """Escape plain text, then turn every US-unit number in it (°F, mph, ft, in of rain, cfs) into a span that follows
+    the page's imperial / metric switch. A metric value already given in brackets right after it is dropped."""
+    import re as _re
+    t = html.escape(str(text)) if not hasattr(text, '__html__') else str(text)
+    t = _re.sub(r'(\d(?:[^()<]{0,12}?)(?:°F|mph|ft|in)) \((-?\d[\d.,]*) ?(?:°C|m/s|m|mm)\)', r'\1', t)
+    for rx, conv, f, dm in _UNIT_RX:
+        def rep(m, conv=conv, f=f, dm=dm):
+            raw = m.group(1).replace(',', '')
+            du = len(raw.split('.')[1]) if '.' in raw else 0
+            return uv(f(float(raw)), conv, dm if conv != 'rain' else (0 if du >= 2 else 1), du, m.group(0))
+        t = _re.sub(rx, rep, t)
+    # soil depths are written in centimetres: "15 cm", "0–15 cm"
+    t = _re.sub(r'(?<![\w.])(\d+)–(\d+) cm\b', lambda m: f'<span class="uvr" data-a="{m.group(1)}" data-b="{m.group(2)}">{m.group(0)}</span>', t)
+    t = _re.sub(r'(?<![\w.–])(\d+) cm\b', lambda m: uv(float(m.group(1)), 'depth', 0, 0, m.group(0)), t)
+    return H(t)
+
+
+UV_JS = r"""
+(function(){
+  const C={temp:[c=>c*9/5+32,'°F','°C'],dtemp:[c=>c*9/5,'°F','°C'],speed:[v=>v*2.23694,'mph','m/s'],rain:[v=>v/25.4,'in','mm'],len:[v=>v*3.28084,'ft','m'],
+    depth:[v=>v/2.54,'in','cm'],solar:[v=>v*.317,'BTU/ft²/h','W/m²'],energy:[v=>v*317.1,'BTU/ft²','kWh/m²'],diff:[v=>v*5.58,'in²/h','mm²/s'],flow:[v=>v/0.0283168,'cfs','m³/s']};
+  const fmt=(x,d)=>{ const s=x.toFixed(d).replace(/^-(0\.?0*)$/,'$1'); return Math.abs(x)>=10000? Number(s).toLocaleString('en-US',{maximumFractionDigits:d}) : s; };
+  function paint(m){ document.querySelectorAll('.uv').forEach(el=>{ const c=C[el.dataset.c]; if(!c) return; const v=+el.dataset.v;
+    el.textContent = m ? fmt(v,+el.dataset.d)+' '+c[2] : fmt(c[0](v),+el.dataset.du)+' '+c[1]; });
+    document.querySelectorAll('.uvr').forEach(el=>{ const a=+el.dataset.a, b=+el.dataset.b;
+      el.textContent = m ? a+'–'+b+' cm' : Math.round(a/2.54)+'–'+Math.round(b/2.54)+' in'; }); }
+  const cur=()=>{ try{ return localStorage.getItem('une-units')==='metric'; }catch(e){ return false; } };
+  window.uvPaint=()=>paint(cur());
+  if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>paint(cur())); else paint(cur());
+  document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#u-si,#u-m,#u-us,#u-ft'); if(!b) return;
+    const m=(b.id==='u-si'||b.id==='u-m'); try{ localStorage.setItem('une-units', m?'metric':'imperial'); }catch(_){}
+    setTimeout(()=>paint(m),0); });
+})();
+"""
+
+
+JS = JS + UV_JS

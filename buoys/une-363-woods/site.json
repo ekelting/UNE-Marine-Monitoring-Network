@@ -142,7 +142,8 @@
       "dec": 0,
       "today_range": false,
       "month_range": false,
-      "color": "#eda100"
+      "color": "#eda100",
+      "conv": "solar"
     },
     {
       "field": "une363_par",

@@ -168,10 +168,10 @@ E = {
              'salinity drop and turbidity rise after a big storm.',
              '1 inch = 25.4 mm. A summer thunderstorm can drop an inch in an hour; Maine averages about 45 inches a year.'),
     'solar': ('☀️', 'Sunlight',
-              'Solar radiation (W/m²) is the total energy arriving from the Sun. PAR (photosynthetically active radiation) is the part of '
+              'Solar radiation (W/m², or BTU/ft²/h) is the total energy arriving from the Sun. PAR (photosynthetically active radiation) is the part of '
               'that light plants can use, counted as light particles (µmol/m²/s).',
               'Sunlight powers photosynthesis on land and in the water, and warms the air and ground.',
-              'Midday summer sun ≈ 1000 W/m²; heavy overcast ≈ 100 W/m². It is zero at night.'),
+              'Midday summer sun ≈ 1000 W/m² (320 BTU/ft²/h); heavy overcast ≈ 100 W/m² (30 BTU/ft²/h). It is zero at night.'),
     'soil_temp': ('🪨', 'Soil temperature (by depth)',
                   'Temperature of the ground at several depths below the surface.',
                   'Soil warmth controls when seeds sprout, roots grow, and insects become active. Deeper soil changes slowly and lags '

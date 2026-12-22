@@ -44,7 +44,7 @@ BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
     '#163E70', '#F26649', '#0096D6', '#F79026', '#9E3D96', '#2E9B80', '#675894', '#860038')
 CAT = [ORANGE, BLUE, AQUA, VIOLET, YELLOW, MAGENTA, GREEN, RED]
 SEQ = ['#E6F3F8', '#BFE0EC', '#7DB7D2', '#3FA9D8', '#0096D6', '#0B6AA8', '#163E70']   # UNE blues, light to dark
-UNITPH = {'temp': 'TUNIT', 'speed': 'SUNIT', 'rain': 'RUNIT', 'len': 'LUNIT'}
+UNITPH = {'temp': 'TUNIT', 'speed': 'SUNIT', 'rain': 'RUNIT', 'len': 'LUNIT', 'solar': 'WUNIT'}
 esc = html.escape
 
 
@@ -357,7 +357,7 @@ def build_figs(S):
             comp = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
             sector = ((d['wind_dir'] % 360 + 11.25) // 22.5 % 16).astype(int).map(lambda i: comp[i])
             mph = d['wind_ms'] * 2.23694
-            bins, labs = [0, 5, 10, 15, 20, 1e9], ['under 5 mph', '5–10 mph', '10–15 mph', '15–20 mph', '20+ mph']
+            bins, labs = [0, 5, 10, 15, 20, 1e9], ['under {speed:2.2352:9}', '{speed:2.2352:9} to {speed:4.4704:9}', '{speed:4.4704:9} to {speed:6.7056:9}', '{speed:6.7056:9} to {speed:8.9408:9}', '{speed:8.9408:9}+']
             cut_ = pd.cut(mph, bins=bins, labels=labs, right=False)
             tab = (pd.crosstab(sector, cut_, normalize=True) * 100).reindex(comp).fillna(0)
             tr = [dict(type='barpolar', name=c, r=_clean(tab[c].values) if c in tab else [0] * 16, theta=comp,
@@ -378,6 +378,9 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     figs = build_figs(S)
     if S.get('wxD') is not None:     # the day-by-day calendar covers the daily lines and the wind arrows
         figs.pop('days', None); figs.pop('windcal', None)
+        sh_fig, sh_stats = wxfull.soil_heat(df)
+        if sh_fig:
+            figs['soilheat'] = sh_fig
     now = pd.Timestamp.now(tz=bc.LOCAL_TZ)
     age_h = (now - st['last']) / pd.Timedelta(hours=1)
 
@@ -409,11 +412,11 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
             label = v['label']
         ek = explain.FOR_KEY.get(k)
         info = f' <a class="ti" href="#ex-{ek}" title="What is this?">ⓘ</a>' if ek else ''
-        return (f'<div class="tile"><div class="t-emoji">{v.get("emoji", "📍")}</div><div class="t-label">{esc(label)}{info}</div>'
+        return (f'<div class="tile"><div class="t-emoji">{v.get("emoji", "📍")}</div><div class="t-label">{theme.unitize(label)}{info}</div>'
                 f'<div class="t-value">{value}</div><div class="t-sub">{sub}</div></div>')
 
     now_tiles = ''.join(tile(v) for v in bc.VARS if v.get('tile'))
-    cards = ''.join(f'<div class="card insight"><div class="i-emoji">{em}</div><div><h4>{esc(h)}</h4><p>{esc(t)}</p></div></div>'
+    cards = ''.join(f'<div class="card insight"><div class="i-emoji">{em}</div><div><h4>{theme.unitize(h)}</h4><p>{theme.unitize(t)}</p></div></div>'
                     for em, h, t in bc.insights(S))
 
     # month by month
@@ -460,7 +463,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
             v_ = bc.VBY[k]; d_ = 0 if v_.get('conv') in ('temp', 'speed') else None
             here[ek] = wxfull.Safe(f'typically {cv(st[k]["median"], v_, d_)}; {cv(st[k]["min"], v_, d_)} to {cv(st[k]["max"], v_, d_)} so far.')
     if 'solar_wm2' in st:
-        here['solar'] = f'brightest so far {st["solar_wm2"]["max"]:.0f} W/m².'
+        here['solar'] = wxfull.Safe(f'brightest so far {cv(st["solar_wm2"]["max"], bc.VBY["solar_wm2"], 0)}.')
     if 'rain_mm' in st:
         here['rain'] = wxfull.Safe(f'{cv(st["rain_mm"]["total"], bc.VBY["rain_mm"], 1)} since {st["first"]:%b %Y}.')
     exp_keys = [explain.FOR_KEY[v['key']] for v in bc.VARS if v['key'] in df and v['key'] in explain.FOR_KEY]
@@ -488,7 +491,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                  '<button class="seg" data-map="chart" aria-pressed="false">Nautical chart</button></div>'
                  f'<div id="map" style="height:380px;border-radius:12px;overflow:hidden"></div>{mapjs.LEGEND}<div style="margin-top:10px">{where}</div>')
     if S.get('wxD') is not None:     # the extremes live in big events; the overview describes an ordinary day
-        ov = theme.panel('A typical day lately', 'The last 30 days.', theme.insight_list(wxfull.typical(S['df'], S['wxD']), 6))
+        ov = theme.panel('A typical day lately', 'The last 30 days.', theme.insight_list(theme.unitize(theme.H(wxfull.typical(S['df'], S['wxD']))), 6))
     else:
         ov = theme.panel('What the data says', '', theme.insight_list(cards, 5))
     ov = (ov
@@ -506,10 +509,14 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                            f'calm days shrink to a dot, and the biggest arrows are days averaging <span class="cv" data-v="{figs["windcal"]["layout"]["meta"]["cap"]}" data-c="speed" data-d="0" data-u="m/s"></span> or more.',
                            '<div id="windcal" class="chart"></div><button type="button" class="seg" id="wc-all" hidden style="margin-top:8px"></button>', wide=True)
     if has('rose'):
-        pat += theme.panel('Where the wind comes from', ('How often the steady wind (left wedge) and the gusts (right wedge) come from each direction. Wind under 1 mph has no clear direction and is left out. '
+        pat += theme.panel('Where the wind comes from', ('How often the steady wind (left wedge) and the gusts (right wedge) come from each direction. Wind under ' + wxfull._cv(0.447, 'speed', 9, 'm/s') + ' has no clear direction and is left out. '
                            if S.get('wxD') is not None else 'Each wedge shows how often the wind blows from that direction; colours show how strong. ')
                            + 
                            'Distance from the centre = % of the time.', '<div id="rose" class="chart"></div>', wide=True)
+    if has('soilheat'):
+        pat += theme.panel('How heat moves through the soil', 'An average summer day, twice over. Each row runs from its own coolest (blue) to warmest (red) hour, '
+                           'so the daily warm-up shows as a band that tilts later with depth; the line marks when it arrives.',
+                           sh_stats + '<div id="soilheat" class="chart" style="min-height:0"></div>', wide=True)
     if pat:
         tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
     # big events: the days that stood out
@@ -774,13 +781,14 @@ const FIGS = %%FIGS%%;
 let unit = 'us';
 try { unit = localStorage.getItem('wq-unit') || 'us'; } catch (e) {}
 const ORIG = JSON.parse(JSON.stringify(FIGS));
-const CONV = {temp:c=>c*9/5+32, dtemp:c=>c*9/5, speed:v=>v*2.23694, rain:v=>v/25.4, len:v=>v*3.28084};
-const UNITS = {us:{temp:'°F', dtemp:'°F', speed:'mph', rain:'in', len:'ft'}, si:{temp:'°C', dtemp:'°C', speed:'m/s', rain:'mm', len:'m'}};
+const CONV = {temp:c=>c*9/5+32, dtemp:c=>c*9/5, speed:v=>v*2.23694, rain:v=>v/25.4, len:v=>v*3.28084, depth:v=>v/2.54, solar:v=>v*0.3170, energy:v=>v*317.1, diff:v=>v*5.580};
+const UNITS = {us:{temp:'°F', dtemp:'°F', speed:'mph', rain:'in', len:'ft', depth:'in', solar:'BTU/ft²/h', energy:'BTU/ft²', diff:'in²/h'}, si:{temp:'°C', dtemp:'°C', speed:'m/s', rain:'mm', len:'m', depth:'cm', solar:'W/m²', energy:'kWh/m²', diff:'mm²/s'}};
 function unitKey(){ return unit==='si' ? 'metric' : 'us'; }
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
 function sub(s){ if (typeof s!=='string') return s; const u=UNITS[unit];
-  s=s.replace(/\{(temp|dtemp|speed|rain|len):([-\d.]+):(\d)\}/g,(_,c,v,d)=>{ v=+v; return (unit==='us'&&CONV[c]) ? CONV[c](v).toFixed(c==='rain'?2:(d==='9'?0:+d))+' '+UNITS.us[c] : v.toFixed(d==='9'?1:+d)+' '+UNITS.si[c]; });
-  return s.replaceAll('TUNIT',u.temp).replaceAll('SUNIT',u.speed).replaceAll('RUNIT',u.rain).replaceAll('LUNIT',u.len); }
+  s=s.replace(/\{(temp|dtemp|speed|rain|len|depth|solar|energy|diff):([-\d.]+):(\d)\}/g,(_,c,v,d)=>{ v=+v; return (unit==='us'&&CONV[c]) ? CONV[c](v).toFixed(c==='rain'?2:(d==='9'?0:+d))+' '+UNITS.us[c] : v.toFixed(d==='9'?1:+d)+' '+UNITS.si[c]; });
+  if (unit==='us') s=s.replace(/(^|[^\w.])(\d+)–(\d+) cm\b/g,(_,p,a,b)=>p+Math.round(a/2.54)+'–'+Math.round(b/2.54)+' in').replace(/(^|[^\w.–])(\d+) cm\b/g,(_,p,a)=>p+Math.round(a/2.54)+' in');
+  return s.replaceAll('DUNIT',u.dtemp).replaceAll('WUNIT',u.solar).replaceAll('TUNIT',u.temp).replaceAll('SUNIT',u.speed).replaceAll('RUNIT',u.rain).replaceAll('LUNIT',u.len); }
 function conv(a,f){return Array.isArray(a)? a.map(x=>Array.isArray(x)? conv(x,f) : (x==null? null: f(x))) : a;}
 function themed(layout){
   const ink=css('--ink2'), grid=css('--grid');
@@ -861,6 +869,7 @@ function render(){
     for (const t of f.data){
       const fn = unit==='us' ? CONV[t.meta] : null;
       if (fn){ if (!(Array.isArray(t.y) && typeof t.y[0]==='string')) t.y=conv(t.y,fn); if (t.customdata) t.customdata=conv(t.customdata,fn); }
+      if (t.meta==='dtempz' && unit==='us' && t.customdata) t.customdata=conv(t.customdata,CONV.dtemp);
       t.hovertemplate=sub(t.hovertemplate); if (t.name) t.name=sub(t.name);
     }
     const L=themed(JSON.parse(sub(JSON.stringify(f.layout))));

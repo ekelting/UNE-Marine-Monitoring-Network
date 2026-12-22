@@ -201,6 +201,8 @@ def fmt(v, key, us=True, dec=None):
         return f'{v / 25.4:.2f} in ({v:.1f} mm)'
     if conv == 'len':
         return f'{v * 3.28084:.1f} ft ({v:.2f} m)'
+    if conv == 'solar':
+        return f'{v * 0.317:.0f} BTU/ft²/h ({v:.0f} W/m²)'
     u = VBY.get(key, {}).get('unit', '')
     d = dec if dec is not None else VBY.get(key, {}).get('dec', 1)
     return f'{v:.{d}f}{"" if u == "%" else " "}{u}'.strip()

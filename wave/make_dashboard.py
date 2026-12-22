@@ -488,7 +488,7 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
         tile(st['top_vibe'][0], 'Usual wave vibe', st['top_vibe'][1], f'{st["top_vibe"][2]:.0f}% of the time'),
         tile('🏄', 'Waves ridden', f'{st["n_waves"] / 1e6:.1f} M', 'estimated, by the buoy itself'),
     ])
-    cards = ''.join(f'<div class="card insight"><div class="i-emoji">{em}</div><div><h4>{esc(h)}</h4><p>{esc(t)}</p></div></div>'
+    cards = ''.join(f'<div class="card insight"><div class="i-emoji">{em}</div><div><h4>{theme.unitize(h)}</h4><p>{theme.unitize(t)}</p></div></div>'
                     for em, h, t in bc.insights(S) + (__import__('sensors').insights(SS, S) if SS else []))
     if len(ev):
         top = ev.sort_values('peak_hs', ascending=False).reset_index(drop=True)
