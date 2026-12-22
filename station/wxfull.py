@@ -111,7 +111,7 @@ def _tt(x, c, d=0):
 
 CSS = """<style>
 .wxsub{font-size:15px;font-weight:800;margin:22px 0 2px}.wxsub:first-child{margin-top:0}.wxq{font-size:13px;color:var(--ink2);margin:0 0 6px}
-.wxkey{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin:4px 0 6px}.wxkey i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.wxkey{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink2);margin:4px 0 6px}#mp-days .wxkey{justify-content:center;width:fit-content;max-width:100%;margin:10px auto 14px;padding:8px 16px;background:var(--paper,#F6F5F0);border:1px solid var(--line);border-radius:10px;color:var(--ink);font-weight:600;gap:8px 18px}.wxkey i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:5px}
 .mbar.mg b.dw{width:11px;height:11px;margin-left:-5.5px;top:2.5px;background:#0097A0;box-shadow:0 0 0 2px #fff}
 .mbar .stk{position:absolute;top:4px;left:0;height:8px;display:flex;border-radius:4px;overflow:hidden}.mbar .stk span{display:block;height:100%}
 .mrow.mc .mt small{display:block;font-size:11.5px;font-weight:400;line-height:1.2;white-space:nowrap}.wxm .mrow.mc{grid-template-columns:96px minmax(0,1fr) 118px}.wxm .mrow.mc .mtip{left:96px}@media (max-width:640px){.wxm .mrow.mc{grid-template-columns:64px minmax(0,1fr) 72px;gap:8px}.wxm .mrow.mc .mm{font-size:12.5px}.wxm .mrow.mc .mtip{left:0}}
