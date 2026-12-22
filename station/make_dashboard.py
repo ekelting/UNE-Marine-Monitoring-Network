@@ -430,6 +430,9 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
             sl_ = envfull.sal_level(S['df'])
             if sl_:
                 figs['sallevel'] = sl_
+            pr_, S['pond_rain'] = envfull.pond_rain(S['df'])
+            if pr_:
+                figs['pondrain'] = pr_
             pa_, S['pond_lag'] = envfull.pond_air(S['df'])
             if pa_:
                 figs['pondair'] = pa_
@@ -587,6 +590,12 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         pat += theme.panel('The pond follows the air, a few days behind', 'Daily pond temperature against the air at the UNE Ram Island weather station. '
                            f"The pond smooths out cold snaps and warm spells and lags the air by about {S['pond_lag']} days. "
                            'In winter it stays near ' + theme.unitize('40 °F') + ' while the air drops well below freezing, likely under ice.', '<div id="pondair" class="chart"></div>', wide=True)
+    if has('pondrain'):
+        b_ = S['pond_rain']
+        pat += theme.panel('How much the pond rises for its rain, by season', 'All the rainstorms in each season added up: how many times the rain the pond rose. '
+                           'In summer dry ground and plants soak up much of the rain; in fall and winter more runs off the land into the pond. '
+                           f'The biggest jump was {b_["big_day"]:%b %-d}: ' + theme.unitize(f'{b_["big_rise"] * 3.28084 * 12:.0f} in after {b_["big_rain"] / 25.4:.1f} in of rain.'),
+                           '<div id="pondrain" class="chart"></div>', wide=True)
     if has('sallevel'):
         pat += theme.panel('Salinity and water level, by season', 'Each dot is a day. Over the year the pond got higher and fresher; within a season the link is weaker, '
                            'and in summer higher water was slightly saltier.', '<div id="sallevel" class="chart"></div>', wide=True)

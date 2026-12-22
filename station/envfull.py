@@ -416,3 +416,54 @@ def pond_air(df):
                            hovertemplate='%{y:.1f} TUNIT<extra>pond</extra>')],
                 layout=dict(height=340, margin=dict(l=60, r=20, t=40, b=40), hovermode='x unified', legend=dict(orientation='h', y=1.12, x=0),
                             xaxis=dict(type='date'), yaxis=dict(title='Daily average temperature (TUNIT)'))), lag
+
+
+def pond_rain(df):
+    """Pond: how much the water rose for each unit of rain, storm by storm, added up by season."""
+    d = bc.naive(df)
+    if 'rain_mm' not in d or 'water_level_m' not in d:
+        return None, None
+    lv = d['water_level_m'].resample('1h').mean()
+    rd = d['rain_mm'].resample('1D').sum(min_count=1)
+    ev, cur = [], []
+    for t, w in (rd >= 1).items():   # a storm: wet days, ended by two dry days
+        if w:
+            cur.append(t)
+        elif cur and (t - cur[-1]).days >= 2:
+            ev.append(cur)
+            cur = []
+    if cur:
+        ev.append(cur)
+    rows = []
+    for e in ev:
+        a, b = e[0], e[-1] + pd.Timedelta('1D')
+        tot = rd[e[0]:e[-1]].sum()
+        if tot < 6:
+            continue
+        before, after = lv[a - pd.Timedelta('12h'):a].mean(), lv[a:b + pd.Timedelta('2D')].max()
+        if before == before and after == after:
+            rows.append((a, tot, (after - before) * 1000))
+    if len(rows) < 8:
+        return None, None
+    R = pd.DataFrame(rows, columns=['t', 'rain', 'rise'])
+    seas = {12: 0, 1: 0, 2: 0, 3: 1, 4: 1, 5: 1, 6: 2, 7: 2, 8: 2, 9: 3, 10: 3, 11: 3}
+    R['s'] = R['t'].dt.month.map(seas)
+    names = ['winter', 'spring', 'summer', 'fall']
+    cols = ['#163E70', '#6A9F2A', '#F26649', '#F7941D']
+    xs, ys, cs, tx = [], [], [], []
+    for i in range(4):
+        g = R[R['s'] == i]
+        if len(g) and g['rain'].sum() > 0:
+            r = float(g['rise'].sum() / g['rain'].sum())
+            xs.append(f'{names[i]} ({len(g)} storm{"s" if len(g) != 1 else ""})')
+            ys.append(round(r, 2))
+            cs.append(cols[i])
+            tx.append(f'{r:.1f}×')
+    big = R.loc[R['rise'].idxmax()]
+    fig = dict(data=[dict(type='bar', x=xs, y=ys, marker=dict(color=cs), text=tx, textposition='outside', cliponaxis=False,
+                          hovertemplate='the pond rose %{y:.1f} times the rain<extra></extra>')],
+               layout=dict(height=320, margin=dict(l=60, r=20, t=30, b=50), showlegend=False,
+                           yaxis=dict(title='pond rise ÷ rain', range=[0, max(ys) * 1.2]),
+                           shapes=[dict(type='line', xref='paper', x0=0, x1=1, y0=1, y1=1, line=dict(color='#999', dash='dash'))],
+                           annotations=[dict(xref='paper', x=1, xanchor='right', y=1, yanchor='bottom', text='rain on the pond alone', showarrow=False, font=dict(color='#777', size=11))]))
+    return fig, dict(big_day=big['t'], big_rise=float(big['rise']) / 1000, big_rain=float(big['rain']))
