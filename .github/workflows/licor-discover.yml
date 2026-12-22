@@ -1,0 +1,24 @@
+# One-off: list the LI-COR Cloud devices and sensor channels the LICOR_TOKEN can see (Actions tab → Run workflow).
+name: LI-COR devices
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/licor_discover.py
+        env:
+          LICOR_TOKEN: ${{ secrets.LICOR_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: licor-devices
+          path: |
+            licor_devices.json
+            licor_sample.json
