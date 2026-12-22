@@ -404,7 +404,9 @@ def main():
     page = page.replace('%%EXCSS%%', explain.CSS).replace('%%EXPLAIN%%', explain.SECTION.format(cards=explain.cards(keys, here)))
     page = page.replace('%%NAV%%', mapjs.nav_buttons(CFG.get('sister_sites', []), extra='<span id="sisters" style="display:contents"></span>'))
     page = page.replace('%%DATA%%', blob).replace('%%SHORT%%', CFG.get('title_name') or CFG.get('short_name', 'Radar'))
-    page = coastal_modern(page, CFG, latest, here, keys, months=radar_months(ok) if RADAR_MONTHS else '')
+    import radarfull
+    RL = radarfull.prep(ok)
+    page = coastal_modern(page, CFG, latest, here, keys, months=radar_months(ok) if RADAR_MONTHS else '', RL=RL)
     with open(os.path.join(a.out, 'index.html'), 'w', encoding='utf-8') as fh:
         fh.write(page)
     # summary for the network home page (same shape as the buoy/station latest.json files)
@@ -427,7 +429,7 @@ def main():
 
 
 
-RADAR_MONTHS = False   # set True to show month by month in the radar's full record
+RADAR_MONTHS = True   # set True to show month by month in the radar's full record
 
 
 def radar_months(ok):
@@ -441,7 +443,7 @@ def radar_months(ok):
         L = L[ap.notna() & (ap <= 30)]   # (a scan with no zone numbers at all is broken too)
     L.index = pd.DatetimeIndex(L['t']).tz_convert(TZ).tz_localize(None)
     L = L[~L.index.duplicated(keep='first')].sort_index()
-    ww = lambda m2: f'{m2 / 1e6 * 0.386102:.2f} mi² ({m2 / 1e6:.2f} km²)'
+    ww = lambda m2: theme.uv(m2 / 1e6, 'area', 2, 2, f'{m2 / 1e6:.2f} km²')  # noqa: E731
     spec = [('sparkle_ring_pct', 'Sea roughness', lambda v: f'{v:.1f}%', ['#BFE0EC', '#0096D6', '#675894', '#F79026', '#F26649']),
             ('whitewater_m2', 'Whitewater', ww, ['#F0EEF6', '#A79FC9', '#675894']),
             ('n_tracks', 'Boats per scan', lambda v: f'{v:.1f}', ['#E6F3F8', '#7DB7D2', '#163E70'])]
@@ -464,7 +466,7 @@ def radar_months(ok):
     return theme.month_picker('rmo', meas)
 
 
-def coastal_modern(page, CFG, latest, here, keys, months=''):
+def coastal_modern(page, CFG, latest, here, keys, months='', RL=None):
     """Dec 2026 redesign: same charts and maps (same element ids, same script), new page around them."""
     import theme
     head_end = page.index('</head>')
@@ -501,8 +503,12 @@ def coastal_modern(page, CFG, latest, here, keys, months=''):
         '<label class="opac" style="margin-top:6px">see-through <input type="range" id="opac" min="20" max="100" value="85" aria-label="Radar image opacity"></label></div></div>'
         '<h3 style="font-size:18px;margin:14px 0 4px">The last day, scan by scan</h3><p class="lede" style="margin:0 0 6px">Tap a picture to put it on the map. Newest on the left.</p>'
         '<div class="strip" id="strip"></div>', wide=True)
-    says = theme.panel('What the data says', '', theme.measure_pills(['sea surface roughness', 'whitewater', 'boat tracks', 'wave rhythm'])
-                       + '<div class="insights" id="cards"></div>', wide=True)
+    import radarfull
+    says = theme.panel('A typical day lately', 'The last 30 days.', theme.measure_pills(['sea surface roughness', 'whitewater', 'boat tracks', 'wave rhythm'])
+                       + theme.insight_list(radarfull.typical(RL), 6) + '<div id="cards" hidden></div>', wide=True)
+    rg, rb_ = radarfull.records(RL)
+    big = theme.record_cards('Days that stood out', 'The most extreme day for each since the radar started, with the next two underneath (daily averages; scans cluttered by rain left out).'
+                             + (' Tap a card to see why.' if rb_ else ''), rg, rb_)
     # tabs sorted by the question a visitor asks
     tl = theme.panel('Radar roughness vs. the waves and wind', 'Top: how much of the open water bounced the radar signal back (surface roughness). Middle and bottom: '
                      'waves and wind measured at the Camp Ellis buoy. When the wind picks up, the water gets rougher and more of it shows up on radar.',
@@ -523,14 +529,14 @@ def coastal_modern(page, CFG, latest, here, keys, months=''):
                          'We time that flicker and compare it with the buoy\'s wave period. Dots on the dashed line mean a perfect match.', '<div id="rhythm" class="chart"></div>', wide=True))
     tabs = [('overview', 'overview', f'<div class="panels">{sees}{says}</div>'),
             ('recent', 'recent', f'<div class="panels">{tl}{wh}{boats}</div>'),
-            ('patterns', 'patterns', f'<div class="panels">{pat}</div>'),
-            ('full-record', 'full record', '<div class="panels">' + theme.panel('Radar diary', 'How many scans the radar delivered each day since it started. Gaps mean it was offline or being serviced.',
-                                                                         '<div id="diary" class="chart"></div>', wide=True)
-                                         + (theme.panel('Month by month', '', months, wide=True) if months else '') + '</div>')]
+            ('patterns', 'patterns', f'<div class="panels">{pat}</div>')] + ([('big-events', 'big events', f'<div class="panels">{big}</div>')] if big else []) + [
+            ('full-record', 'full record', '<div class="panels">' + theme.panel('Day by day', '', radarfull.every_day(RL), wide=True)
+                                         + (theme.panel('Month by month', '', months, wide=True) if months else '')
+                                         + '<div hidden><div id="diary" class="chart"></div></div></div>')]
     data = ('<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
             '<span class="sub">Every scan since the radar started reporting</span><span class="r">' + theme.dl_menu('', 'downloads') + '</span></div>'
             + theme.tabs('data', tabs) + '</div></section>')
-    how = ('<p><b>Spin and ping.</b> The antenna spins about once every 1.3 seconds, firing short microwave pulses. "X-band" means the microwaves are about 3 cm long, roughly the size of a wind ripple.</p>'
+    how = ('<p><b>Spin and ping.</b> The antenna spins about once every 1.3 seconds, firing short microwave pulses. "X-band" means the microwaves are about an inch (3 cm) long, roughly the size of a wind ripple.</p>'
            '<p><b>Ripples bounce it back.</b> Tiny wind ripples act like millions of little mirrors that send the pulse back to the radar. Bigger waves tilt and hide those ripples, which makes bright and dark stripes.</p>'
            '<p><b>Make a movie.</b> Each hourly scan stacks about 229 sweeps into a 5-minute movie. Things that stay put (land, rocks, moorings) are land; things that move are water and boats.</p>'
            '<p><b>Turn pictures into numbers.</b> This page measures every scan: how rough the water surface is, how much it moves, where water is breaking, and what is moving fast. Then it checks those numbers against the Camp Ellis buoy.</p>')

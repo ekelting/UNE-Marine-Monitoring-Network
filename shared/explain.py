@@ -107,8 +107,8 @@ E = {
                    'breaking surf, boats) — day or night, in fog or rain.',
                    'One scan ≈ every hour. Gaps in the "Radar diary" chart mean the radar was offline or being serviced.'),
     'radar_rough': ('🌬️', 'Surface roughness (radar echo)',
-                    'The share of nearby open water (300–1,500 m from the radar) that bounces the radar signal back on a typical sweep. '
-                    'The radar\'s microwaves are about 3 cm long — the size of tiny wind ripples. Ripples scatter the signal back to the radar, so '
+                    'The share of nearby open water (300–1,500 m, or 1,000–5,000 ft, from the radar) that bounces the radar signal back on a typical sweep. '
+                    'The radar\'s microwaves are about an inch (3 cm) long — the size of tiny wind ripples. Ripples scatter the signal back to the radar, so '
                     'rough, wind-blown water shows up bright; flat, glassy water reflects the signal away like a mirror and looks dark.',
                     'It shows how wind-roughened the whole bay surface is, not just one spot — a picture between the buoys, at night and in fog. '
                     'It rises with wind first, and with waves as they build.',
