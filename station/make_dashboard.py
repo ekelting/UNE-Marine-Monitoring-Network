@@ -29,6 +29,9 @@ for _v in bc.VARS:
 _TEMP_RAMP = ['#163E70', '#0096D6', '#7DB7D2', '#FCE6B6', '#F79026', '#F26649']
 
 
+SOIL_T = [[0, '#163E70'], [.25, '#0096D6'], [.5, '#7DB7D2'], [.65, '#FCE6B6'], [.85, '#F79026'], [1, '#F26649']]
+
+
 def month_ramp(v):
     """Colour scale for a measurement's month bars: temperatures run cold to warm; others run from a pale tint to the chart colour."""
     if v['key'].endswith('temp_c') or v['key'].startswith('soil_t') or v['key'] == 'dewpt_c':
@@ -223,6 +226,53 @@ def build_figs(S):
             lay['yaxis' + ax] = dict(title=ttl, domain=[max(top - h, 0), top], anchor='x')
         figs['days'] = dict(data=tr, layout=lay)
 
+    # ---------- soil profile pictures: depth down the side, days across, colour = temperature or wetness ----------
+    st_k = sorted([v['key'] for v in bc.VARS if v['key'].startswith('soil_t_') and f'{v["key"]}_mean' in dy], key=lambda k: int(k.split('_')[-1]))
+    sm_k = sorted([v['key'] for v in bc.VARS if v['key'].startswith('soil_moist_') and f'{v["key"]}_mean' in dy], key=lambda k: int(k.split('_')[-1]))
+    if len(dy) > 1 and (len(st_k) > 1 or len(sm_k) > 1):
+        x = [d.strftime('%Y-%m-%d') for d in dy.index]
+        PX = 130 / 47.5            # pixels per cm of soil, the same in both pictures
+        def _hdate(): return '%{x|%b %-d, %Y}'
+        if len(st_k) > 1:
+            dep = [int(k.split('_')[-1]) for k in st_k]
+            edges = [0] + [(a + b) / 2 for a, b in zip(dep, dep[1:])] + [dep[-1] + (dep[-1] - dep[-2]) / 2]
+            air = _clean(dy['air_temp_c_mean'].values) if 'air_temp_c_mean' in dy else None
+            z = [_clean(dy[f'{k}_mean'].values) for k in st_k]
+            allv = [v for row in z + ([air] if air else []) for v in row if v is not None]
+            dpx = edges[-1] * PX; airpx, gap = (22, 12) if air else (0, 0); plot = dpx + airpx + gap
+            tr = []
+            if air:
+                tr.append(dict(type='heatmap', x=x, y=['air'], z=[air], colorscale=SOIL_T, zmin=min(allv), zmax=max(allv), showscale=False,
+                               yaxis='y2', meta='soilz-temp', hovertemplate=_hdate() + ' · air: %{z:.1f} TUNIT<extra></extra>'))
+            tr.append(dict(type='heatmap', x=x, y=edges, z=z, colorscale=SOIL_T, zmin=min(allv), zmax=max(allv), meta='soilz-temp',
+                           colorbar=dict(title=dict(text='TUNIT'), thickness=10, len=.85, y=.42),
+                           hovertemplate=_hdate() + ' · %{text}: %{z:.1f} TUNIT<extra></extra>'))
+            lay = dict(height=round(plot) + 36, margin=dict(l=70, r=20, t=6, b=30), showlegend=False, hovermode='closest',
+                       meta=dict(soil=dict(depths=dep, edges=edges)), xaxis=dict(type='date', showgrid=False),
+                       yaxis=dict(domain=[0, dpx / plot], showgrid=False, ticks='outside', zeroline=False))
+            if air:
+                lay['yaxis2'] = dict(domain=[(dpx + gap) / plot, 1], showgrid=False, zeroline=False)
+            figs['soilt'] = dict(data=tr, layout=lay)
+        if len(sm_k) > 1:
+            bot = [int(k.split('_')[-1]) for k in sm_k]
+            edges = [0] + bot
+            z = [_clean(dy[f'{k}_mean'].values) for k in sm_k]
+            rain = _clean(dy['rain_mm_total'].values) if 'rain_mm_total' in dy else None
+            dpx = edges[-1] * PX; rpx, gap = (50, 16) if rain else (0, 0); plot = dpx + rpx + gap
+            tr = []
+            if rain:
+                tr.append(dict(type='bar', x=x, y=rain, yaxis='y2', marker=dict(color='#0096D6'), meta='soilrain'))
+            tr.append(dict(type='heatmap', x=x, y=edges, z=z, meta='soilz-moist',
+                           colorscale=[[0, '#F6EBD6'], [.4, '#BFE0EC'], [.75, '#0096D6'], [1, '#163E70']],
+                           colorbar=dict(title=dict(text='%'), thickness=10, len=.7, y=.33),
+                           hovertemplate=_hdate() + ' · %{text}: %{z:.1f}% water<extra></extra>'))
+            lay = dict(height=round(plot) + 36, margin=dict(l=70, r=20, t=6, b=30), showlegend=False, hovermode='closest', bargap=0,
+                       meta=dict(soil=dict(layers=edges)), xaxis=dict(type='date', showgrid=False),
+                       yaxis=dict(domain=[0, dpx / plot], showgrid=False, ticks='outside', zeroline=False))
+            if rain:
+                lay['yaxis2'] = dict(domain=[(dpx + gap) / plot, 1], nticks=3, ticks='outside', showgrid=False, zeroline=False, title=dict(font=dict(size=11)))
+            figs['soilm'] = dict(data=tr, layout=lay)
+
     # ---------- wind calendar: one arrow per day, bigger = windier ----------
     if 'wind_dir' in df and 'wind_ms' in df:
         d = _loc(df[['wind_dir', 'wind_ms']].dropna())
@@ -317,7 +367,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
 
     # month by month
     mo = S['monthly']
-    mvars = [v for v in bc.VARS if v.get('month', True) and v.get('agg') != 'dir' and v['key'] in df]
+    mvars = [v for v in bc.VARS if v.get('month', True) and v.get('agg') != 'dir' and v['key'] in df and not v['key'].startswith('soil_')]
     cols = []
     for v in mvars:
         if v.get('agg') == 'sum':
@@ -437,6 +487,12 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         full += theme.panel('Day by day', "Every day since the station started: each day's range (shaded) and average (line)"
                             + ("; bars are daily totals." if any(v.get('agg') == 'sum' and v.get('daily') for v in bc.VARS if v['key'] in df and df[v['key']].notna().any()) else "."),
                             '<div id="days" class="chart"></div>', wide=True)
+    if has('soilt'):
+        full += theme.panel('Air and soil temperature by depth', 'Like a slice through the ground: depth runs down the side, days run across, and colour is the daily average temperature. '
+                            'The strip on top is the air. Watch summer warmth sink downward and winter cold follow.', '<div id="soilt" class="chart" style="min-height:0"></div>', wide=True)
+    if has('soilm'):
+        full += theme.panel('Rain and soil moisture by depth', 'The same slice for water: colour is how much of the soil is water each day, with daily rain on top. '
+                            'Each storm shows up as a dark streak soaking down through the layers.', '<div id="soilm" class="chart" style="min-height:0"></div>', wide=True)
     mmeas = []
     for v in mvars:
         k = v['key']; tot = v.get('agg') == 'sum'
@@ -715,6 +771,23 @@ function tlFitY(el){
   if (Object.keys(upd).length) Plotly.relayout(el, upd);
 }
 %%CHARTFIT%%
+// soil profile pictures: temperatures, depths, and rain all follow the unit choice (inches rounded to whole numbers)
+function soilUnits(f, L, us){
+  const lu=us?'in':'cm', D=v=>us?v/2.54:v, rd=v=>us?Math.round(v):Math.round(v*10)/10, M=L.meta.soil;
+  for (const t of f.data){
+    if (t.meta==='soilz-temp' && us) t.z=t.z.map(r=>r.map(v=>v==null?null:v*9/5+32));
+    if (t.meta==='soilz-temp' && us){ t.zmin=t.zmin*9/5+32; t.zmax=t.zmax*9/5+32; }
+    if (t.colorbar && t.colorbar.title) t.colorbar.title.text=sub(t.colorbar.title.text);
+    if (t.meta==='soilrain'){ t.y=t.y.map(v=>v==null?null:(us?v/25.4:v/10));
+      t.hovertemplate='%{x|%b %-d, %Y} · rain: %{y:'+(us?'.2f':'.1f')+'} '+lu+'<extra></extra>'; }
+    if (/^soilz/.test(t.meta) && Array.isArray(t.y) && typeof t.y[0]==='number'){
+      const lab = M.depths ? M.depths.map(d=>rd(D(d))+' '+lu) : M.layers.slice(1).map((b,i)=>rd(D(M.layers[i]))+'–'+rd(D(b))+' '+lu);
+      t.text=lab.map(l=>t.x.map(()=>l)); t.y=t.y.map(D); }
+  }
+  const ticks=(M.depths||M.layers).map(D), bottom=D((M.edges||M.layers).slice(-1)[0]);
+  Object.assign(L.yaxis,{tickvals:ticks, ticktext:ticks.map(v=>String(rd(v))), range:[bottom,0], autorange:false, title:{text:'depth ('+lu+')'}});
+  if (M.layers && L.yaxis2) L.yaxis2.title=Object.assign({}, L.yaxis2.title||{}, {text:'rain ('+lu+')'});
+}
 function render(){
   for (const id of Object.keys(ORIG)){
     const el=document.getElementById(id); if(!el) continue;
@@ -753,6 +826,7 @@ function render(){
       ax.forEach((k,i)=>{ if(i) y-=gapPx; y-=bands[i]; const top=y, bot=y-panelPx; L[k].domain=[Math.max(0,bot/plotPx), top/plotPx];
         const nm=lg(k); if(L[nm]) Object.assign(L[nm],{x:0, xanchor:'left', y:top/plotPx, yanchor:'bottom', font:{size:10.5}}); y=bot; });
       L.height=plotPx+mt+mb; el.style.height=L.height+'px'; }
+    if (L.meta && L.meta.soil){ soilUnits(f, L, unit==='us'); el.style.height=L.height+'px'; }
     const cfg = L.map ? {responsive:true,displaylogo:false,modeBarButtonsToRemove:['lasso2d','select2d']} : chartFit(el, f, L);
     try { Plotly.react(el,f.data,L,cfg); } catch(e){ console.error(id,e); }
     if (id==='timeline' && !el._tlHook && el.on){ el._tlHook=true; el.on('plotly_relayout', ev=>tlZoom(el, ev)); }
