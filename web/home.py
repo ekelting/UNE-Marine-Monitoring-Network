@@ -24,7 +24,8 @@ PLACES = [('camp-ellis', 'camp-ellis', 'hs_m', 'wave height', 'len', 'Waves, plu
           ('goose-rocks-beach', 'goose-rocks-beach', 'water_temp_c', 'water', 'temp', 'Water quality off the beach'),
           ('ram-island', 'ram-island', 'wind_ms', 'wind', 'wind', 'Weather and the wave radar'),
           ('une-363-woods', 'une-363-woods', 'air_temp_c', 'air', 'temp', 'Weather and soil in the woods'),
-          ('biddeford-pool', 'biddeford-pool-marsh', 'water_level_m', 'marsh level', 'len', 'Waves, the marsh, and Great Pond')]
+          ('biddeford-pool', 'biddeford-pool-marsh', 'water_level_m', 'marsh level', 'len', 'Waves, the marsh, and Great Pond'),
+          ('old-orchard-beach-marsh', 'old-orchard-beach-marsh', 'wl1_m', 'water depth', 'len', 'Water levels across the West Grand marsh')]
 PLACES.sort(key=lambda p: next((x['name'] for x in theme.buoys() if x['slug'] == p[0]), p[0]).lower())   # alphabetical on the page
 
 
@@ -121,7 +122,8 @@ def build(out):
 body.fitbands .stband{{height:calc(var(--mapH) + var(--hh,58px));display:flex;flex-direction:column;padding-top:clamp(18px,3vh,36px);padding-bottom:clamp(18px,3vh,36px)}}
 body.fitbands .stband .inner{{flex:1;display:flex;flex-direction:column;min-height:0;width:100%}}
 body.fitbands .stband .car{{flex:1;min-height:0}}
-body.fitbands .stband .cards4{{height:100%;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}}
+@media (min-width:1001px){{.stband .cards4{{grid-template-columns:repeat(3,minmax(0,1fr))}}}}
+body.fitbands .stband .cards4{{height:100%;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}}
 body.fitbands .scard{{min-height:0}}
 body.fitbands .scard .ph{{aspect-ratio:auto;flex:1;min-height:0}}
 body.fitbands .meet{{height:var(--mapH);display:flex;flex-direction:column;justify-content:center;padding-top:clamp(18px,3vh,36px);padding-bottom:clamp(18px,3vh,36px)}}
