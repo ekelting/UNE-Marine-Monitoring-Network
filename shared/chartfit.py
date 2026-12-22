@@ -26,11 +26,13 @@ function chartFit(el, f, L){
   if (L.polar && !L.polar2){
     const n = f.data.filter(t=>t.showlegend!==false).length;
     if (W < 560){
-      const legPx = 26 + 19*n, rose = Math.min(W - 40, 420), H = rose + legPx + 72;
+      // legend rows ~22 px each, its title ~24 px, and the compass labels hang ~30 px below the rose
+      const title = L.legend && L.legend.title && L.legend.title.text ? 24 : 0;
+      const legPx = 12 + 22*n + title, gap = 34, rose = Math.min(W - 90, 420), H = 20 + rose + gap + legPx + 10;
       L.height = H; el.style.height = H + 'px';
-      L.margin = Object.assign({}, L.margin, {t:20, b:10, l:30, r:30});
-      L.polar.domain = {x:[0,1], y:[(legPx+52)/(H-30), 1]};
-      L.legend = Object.assign({}, L.legend, {orientation:'v', x:0.5, xanchor:'center', y:0, yanchor:'bottom'});
+      L.margin = Object.assign({}, L.margin, {t:20, b:10, l:44, r:44});
+      L.polar.domain = {x:[0,1], y:[(legPx + gap)/(H - 30), 1]};
+      L.legend = Object.assign({}, L.legend, {orientation:'v', x:0.5, xanchor:'center', y:0, yanchor:'bottom', tracegroupgap:0, font:{size:11.5}, itemsizing:'constant'});
     }
     return cfg;
   }
