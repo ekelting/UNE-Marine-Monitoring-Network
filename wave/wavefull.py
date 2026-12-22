@@ -58,6 +58,16 @@ def daily_table(bd, SS):
     if c is not None:
         cl = bc.naive(c) * 100
         D = D.join(pd.DataFrame({'cur': cl.resample('1D').mean(), 'curmax': cl.resample('1D').max()}), how='outer')
+    top, bot = _tops(SS)
+    if top:
+        Hs = bc.naive(SS['hourly'])
+        Hs = Hs[Hs.index >= Hs.index.min() + pd.Timedelta('3D')]
+        D = D.join(pd.DataFrame({'dT': (Hs[top] - Hs[bot]).resample('1D').mean()}), how='outer')
+    dc = [x['col'] for x in SS['series'] if x['group'] == 'do_conc'] if SS and SS.get('has') else []
+    if dc:
+        o = bc.naive(SS['hourly'])[dc[0]]
+        o = o[o.index >= o.index.min() + pd.Timedelta('3D')]
+        D = D.join(pd.DataFrame({'domin': o.resample('1D').min(), 'do': o.resample('1D').mean()}), how='outer')
     D.index = pd.to_datetime(D.index)
     return D.dropna(how='all')
 
@@ -155,6 +165,32 @@ def every_day(D):
             return _cell(t, d, '', f'background:{theme.ramp_at(SEQ, min(v / cmax, 1))}', f'{d}: current averaged {{cur:{v:.2f}:1:2}}')
         key = f'<span>0</span><span class="gr" style="background:linear-gradient(90deg,{",".join(SEQ)})"></span><span>{{cur:{cmax:.2f}:0:2}}+</span>'
         blocks.append(('Current', 'Daily average speed of the water past the current meter.', key, grid(c_cur)))
+    # layered or mixed: how much warmer the top of the water was than the bottom
+    if 'dT' in D and D['dT'].notna().any():
+        LB = [(0.56, '#BFE0EC', 'mixed'), (2, '#F9C98A', 'a little layered'), (3.9, '#F7941D', 'layered'), (99, '#C2410C', 'strongly layered')]
+
+        def c_lay(t, d):
+            v = val(t, 'dT')
+            if not np.isfinite(v):
+                return '<span class="c x"></span>'
+            c = next(x for x in LB if v < x[0])
+            return _cell(t, d, '', f'background:{c[1]}', f'{d}: {c[2]}, top {{dtemp:{max(v, 0):.2f}:1}} warmer than the bottom')
+        key = (f'<span><i style="background:#BFE0EC"></i>mixed (within {{dtemp:0.56:0}})</span><span><i style="background:#F9C98A"></i>a little layered</span>'
+               f'<span><i style="background:#F7941D"></i>layered (top {{dtemp:2:0}}+ warmer)</span><span><i style="background:#C2410C"></i>strongly layered ({{dtemp:3.9:0}}+)</span>')
+        blocks.append(('Layered or mixed', 'How much warmer the top of the water was than the bottom. Layered water keeps the bottom cut off from the air.', key, grid(c_lay)))
+    # oxygen: each day's lowest reading
+    if 'domin' in D and D['domin'].notna().any():
+        OB = [(5, '#F26649', 'stressful'), (6, '#F7B05B', 'fair'), (8, '#A7CE3F', 'healthy'), (99, '#3F7A1E', 'plenty')]
+
+        def c_do(t, d):
+            v = val(t, 'domin')
+            if not np.isfinite(v):
+                return '<span class="c x"></span>'
+            c = next(x for x in OB if v < x[0])
+            return _cell(t, d, '', f'background:{c[1]}', f'{d}: {c[2]}, lowest {v:.1f} mg/L')
+        key = ('<span><i style="background:#F26649"></i>stressful (under 5 mg/L)</span><span><i style="background:#F7B05B"></i>fair (5–6)</span>'
+               '<span><i style="background:#A7CE3F"></i>healthy (6–8)</span><span><i style="background:#3F7A1E"></i>plenty (8+)</span>')
+        blocks.append(('Oxygen', "Each day's lowest oxygen at the oxygen sensor.", key, grid(c_do)))
     if not blocks:
         return ''
     pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(n)}</button>' for i, (n, *_r) in enumerate(blocks))
@@ -195,12 +231,13 @@ def month_by_month(D, hourly):
             av = s.mean()
             bar = (f'<i class="g" style="left:0;width:100%;background:{grad};clip-path:inset(0 {100 - b:.1f}% 0 {a:.1f}% round 3px)"></i>'
                    f'<b style="left:{pos(av):.1f}%;background:{theme.ramp_at(ramp, pos(av) / 100)}"></b>')
-            tip = f'low {{{conv}:{s.min():.3f}:{d}:{du}}} · high {{{conv}:{s.max():.3f}:{d}:{du}}}'
+            fm = (lambda x: tokens(f'{{{conv}:{x:.3f}:{d}:{du}}}')) if conv else (lambda x: f'{x:.{d}f} {du}')  # noqa: E731
             r += (f'<div class="mrow mc" tabindex="0"><span class="mm">{lab(p)}</span><span class="mbar mg">{bar}</span>'
-                  f'<span class="mt"><b>{tokens(f"{{{conv}:{av:.3f}:{d}:{du}}}")}</b><small>average</small></span><span class="mtip">{tokens(tip)}</span></div>')
+                  f'<span class="mt"><b>{fm(av)}</b><small>average</small></span><span class="mtip">low {fm(s.min())} · high {fm(s.max())}</span></div>')
+        fm = (lambda x: tokens(f'{{{conv}:{x:.3f}:{d}:{du}}}')) if conv else (lambda x: f'{x:.{d}f} {du}')  # noqa: E731
         return (f'<p class="wxsub">{name}</p><p class="wxq">{note}</p>'
-                f'<div class="wxkey">{tokens(f"<span>{{{conv}:{lo:.3f}:{d}:{du}}}</span>")}<span class="gr" style="background:{grad}"></span>'
-                f'{tokens(f"<span>{{{conv}:{hi:.3f}:{d}:{du}}}</span>")}<span><span class="dt" style="background:{theme.ramp_at(ramp, .6)}"></span>average</span></div>' + r)
+                f'<div class="wxkey"><span>{fm(lo)}</span><span class="gr" style="background:{grad}"></span>'
+                f'<span>{fm(hi)}</span><span><span class="dt" style="background:{theme.ramp_at(ramp, .6)}"></span>average</span></div>' + r)
     hs = [(p, H['hs'][H.index.to_period('M') == p].dropna()) for p in months]
     hs = [(p, s) for p, s in hs if len(s)]
     if hs:
@@ -222,6 +259,16 @@ def month_by_month(D, hourly):
                   f'<span class="mtip">{tokens(f"about {{wenergy:{v / p.days_in_month:.1f}:0:0}} a day")}</span></div>')
         out += ('<p class="wxsub">Wave energy</p><p class="wxq">Energy carried toward the shore by the waves each month, per length of wave front.</p>'
                 f'<div class="wxkey"><span>0</span><span class="gr" style="background:{grad}"></span>{tokens(f"<span>{{wenergy:{emax:.1f}:0:0}}</span>")}</div>' + r)
+    if 'do' in D and D['do'].notna().any():
+        oo = [(p, D['do'][D.index.to_period('M') == p].dropna()) for p in months]
+        oo = [(p, s) for p, s in oo if len(s)]
+        if oo:
+            out += rows_range('Oxygen', 'Lowest to highest daily average oxygen, with the monthly average.', oo, None, ['#F26649', '#F7B05B', '#A7CE3F', '#3F7A1E'], 1, 'mg/L')
+    if 'cur' in D and D['cur'].notna().any():
+        cc = [(p, D['cur'][D.index.to_period('M') == p].dropna()) for p in months]
+        cc = [(p, s) for p, s in cc if len(s)]
+        if cc:
+            out += rows_range('Current', 'Slowest to fastest daily average current, with the monthly average.', cc, 'cur', SEQ[1:], 1, 2)
     return '<div class="wxm">' + out + '</div>'
 
 
