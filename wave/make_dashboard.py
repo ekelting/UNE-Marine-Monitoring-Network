@@ -690,7 +690,7 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
                             storm_note='What drove it, from UNE Ram Island weather and the NOAA Portland tide gauge (actual minus predicted water level).')
     if WF:
         big += theme.record_cards('Other days that stood out', 'The most extreme day for each, with the next two underneath. Calm means waves under '
-                                  + wavefull.tokens('{len:0.3:1:0}') + '.', wavefull.records(bd, SS, WD), {})
+                                  + wavefull.tokens('{len:0.3:1:0}') + '.', *wavefull.records(bd, SS, WD))
     tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
     full = ''
     if 'timeline' in figs:

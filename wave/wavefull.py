@@ -324,33 +324,149 @@ def storm_why(lines, min_pres, tp_peak):
     return out[:3]
 
 
+def _ram():
+    import why as wy
+    return wy._sources().get('ram')
+
+
+def _dt(c):
+    """A temperature difference (°C) that follows the units switch."""
+    return theme.uv(c, 'dtemp', 1, 1, f'{c * 1.8:.1f} &#176;F')
+
+
+def _tops(SS):
+    ser = [x for x in SS['series'] if x['group'] == 'temp'] if SS and SS.get('has') else []
+    if len(ser) < 2:
+        return None, None
+    H = bc.naive(SS['hourly'])
+    summ = {x['col']: H[x['col']][H.index.month.isin([6, 7, 8])].mean() for x in ser}
+    return max(summ, key=summ.get), min(summ, key=summ.get)
+
+
 def records(bd, SS, D):
-    """More days that stood out: (groups for theme.record_cards)."""
-    groups = []
-    H = bc.naive(bd.waves)['hs'].resample('1h').mean()
+    """More days that stood out: (groups, backs) for theme.record_cards."""
+    groups, backs = [], {}
+    W = bc.naive(bd.waves)
+    H = W['hs'].resample('1h').mean()
+    R = _ram()
+    S = bc.naive(SS['hourly']) if SS and SS.get('has') else None
+    top, bot = _tops(SS)
+    win = lambda df, a, b: df.loc[a:b] if df is not None else None  # noqa: E731
+    src = 'What was going on, from the buoy itself, its mooring sensors, and UNE Ram Island weather.'
+
+    def wind_lines(a, b):
+        out = []
+        w = win(R, a, b)
+        if w is not None and len(w) > 10 and 'ram_wind_speed' in w:
+            out.append(f"Wind at Ram Island averaged {w['ram_wind_speed'].mean() * 2.237:.0f} mph, with gusts up to {w['ram_wind_gust'].max() * 2.237:.0f} mph.")
+        return out
+
+    def layer_line(a, b, warm=True):
+        if S is None or top is None:
+            return []
+        w = S.loc[a:b]
+        if not len(w):
+            return []
+        d = (w[top] - w[bot]).mean()
+        if d >= 1:
+            return [theme.H(f'The top of the water was {_dt(d)} warmer than the bottom: warm water was sitting on top and not mixing down.')]
+        if abs(d) < 0.3:
+            return ['The water was the same temperature from top to bottom, so it was well mixed.']
+        return []
+
+    # calm stretches
     calm = H < 0.3
     runs = (calm != calm.shift()).cumsum()
     g = H[calm].groupby(runs[calm]).size().sort_values(ascending=False)
-    rows = []
+    rows, first = [], None
     for k in g.index[:3]:
         seg = H[calm][runs[calm] == k]
+        first = first or (seg.index[0], seg.index[-1])
         rows.append((f'{seg.index[0]:%b %-d} – {seg.index[-1]:%b %-d, %Y}', f'{len(seg)} hours'))
     if rows:
         groups.append(('Longest calm stretch', rows))
+        a, b = first
+        w = W.loc[a:b]
+        L = [f"Waves averaged {w['hs'].mean() * 3.28084:.1f} ft and never passed {H.loc[a:b].max() * 3.28084:.1f} ft."]
+        L += wind_lines(a, b)
+        if 'pres' in w and w['pres'].notna().sum() > 10:
+            pm = w['pres'].mean()
+            if pm >= 1015:
+                L.append(f'High pressure sat over the coast (about {pm:.0f} hPa; 1013 is normal), which keeps storms away.')
+        if w['tp'].mean() >= 8:
+            L.append('What waves there were came as long, low swell from far away.')
+        backs['Longest calm stretch'] = ('Why so calm', L, src)
+
+    # warmest / coldest water
     if 't' in D and D['t'].notna().any():
-        for lab, ser in (('Warmest water', D['t'].nlargest(3)), ('Coldest water', D['t'].nsmallest(3))):
+        for lab, ser, warm in (('Warmest water', D['t'].nlargest(3), True), ('Coldest water', D['t'].nsmallest(3), False)):
             groups.append((lab, [(f'{t:%b %-d, %Y}', tokens(f'{{temp:{v:.3f}:1:1}}')) for t, v in ser.items()]))
-    if SS and SS.get('has'):
+            day = ser.index[0]
+            a, b = day, day + pd.Timedelta('23h59min')
+            L = []
+            if S is not None and top is not None:
+                x = S[top].loc[a:b]
+                if x.notna().any():
+                    tt = x.idxmax() if warm else x.idxmin()
+                    L.append(f'{"Warmest" if warm else "Coldest"} at {tt:%-I %p} near the surface.')
+            r = win(R, day - pd.Timedelta('6D'), b)
+            if r is not None and len(r) > 100 and 'ram_temperature' in r:
+                rd = r.loc[a:b, 'ram_temperature']
+                wk = r['ram_temperature'].mean() * 9 / 5 + 32
+                if warm and rd.notna().any():
+                    L.append(f'The air at Ram Island reached {rd.max() * 9 / 5 + 32:.0f} °F, after a week averaging {wk:.0f} °F.')
+                elif rd.notna().any():
+                    L.append(f'The air at Ram Island fell to {rd.min() * 9 / 5 + 32:.0f} °F, after a week averaging {wk:.0f} °F.')
+            ww = win(R, a, b)
+            if warm and ww is not None and len(ww) > 10 and 'ram_wind_speed' in ww and ww['ram_wind_speed'].mean() * 2.237 < 8:
+                L.append(f"Light wind (about {ww['ram_wind_speed'].mean() * 2.237:.0f} mph) left the water still, so the top kept warming.")
+            elif not warm:
+                L += wind_lines(a, b)
+            L += layer_line(a, b, warm)
+            backs[lab] = ('What was going on', L, src)
+
+    # lowest oxygen
+    if S is not None:
         dc = [x['col'] for x in SS['series'] if x['group'] == 'do_conc']
         if dc:
-            o = bc.naive(SS['hourly'])[dc[0]]
-            o = o[o.index >= o.index.min() + pd.Timedelta('3D')].resample('1D').min().dropna()
-            if len(o):
-                groups.append(('Lowest oxygen', [(f'{t:%b %-d, %Y}', f'{v:.1f} mg/L') for t, v in o.nsmallest(3).items()]))
+            o = S[dc[0]]
+            o = o[o.index >= o.index.min() + pd.Timedelta('3D')]
+            od = o.resample('1D').min().dropna()
+            if len(od):
+                groups.append(('Lowest oxygen', [(f'{t:%b %-d, %Y}', f'{v:.1f} mg/L') for t, v in od.nsmallest(3).items()]))
+                day = od.idxmin()
+                a, b = day, day + pd.Timedelta('23h59min')
+                L = [f'Lowest at {o.loc[a:b].idxmin():%-I %p}.']
+                tc = [x['col'] for x in SS['series'] if x['group'] == 'temp' and '#3' in x['col']] or ([bot] if bot else [])
+                if tc:
+                    tv = S[tc[0]].loc[a:b].mean()
+                    if tv == tv:
+                        L.append(f'The water at the oxygen sensor was about {tv * 9 / 5 + 32:.0f} °F; warm water holds less oxygen.')
+                L += layer_line(day - pd.Timedelta('3D'), b)
+                ww = win(R, day - pd.Timedelta('3D'), b)
+                if ww is not None and len(ww) > 10 and 'ram_wind_speed' in ww and ww['ram_wind_speed'].mean() * 2.237 < 8:
+                    L.append(f"Light wind in the days before (about {ww['ram_wind_speed'].mean() * 2.237:.0f} mph) did little to stir fresh, oxygen-rich water down.")
+                backs['Lowest oxygen'] = ('What was going on', L, src)
+
+    # fastest current
     if 'curmax' in D and D['curmax'].notna().any():
         cm = D['curmax'].loc[D.index >= D.index.min() + pd.Timedelta('3D')]   # skip the first days on the mooring (deployment noise)
         groups.append(('Fastest current', [(f'{t:%b %-d, %Y}', tokens(f'{{cur:{v:.2f}:0:2}}')) for t, v in cm.nlargest(3).items()]))
-    return groups
+        day = cm.idxmax()
+        a, b = day, day + pd.Timedelta('23h59min')
+        L = []
+        w = H.loc[a:b]
+        if w.notna().any():
+            L.append(f"Waves reached {w.max() * 3.28084:.1f} ft that day.")
+        L += wind_lines(a, b)
+        import why as wy
+        sg = wy._surge(day)
+        if sg and sg[0] >= 0.5:
+            L.append(f'Wind and low pressure pushed the sea {sg[0]:.1f} ft above the predicted tide.')
+        elif sg and sg[1] >= 10.5:
+            L.append(f'A big {sg[1]:.1f} ft high tide moved a lot of water in and out.')
+        backs['Fastest current'] = ('What was going on', L, src)
+    return groups, backs
 
 
 def layering(SS):
