@@ -18,6 +18,21 @@ import core as bc
 
 WORDS = ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast',
          'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest']
+# wind and gust strength classes, shared by the gust arrows and the wind rose (upper limit in m/s: 2 / 4 / 7 / 10 / 13 mph)
+WIND_BINS = [(0.894, '#E3E2DC', 'still', .45), (1.788, '#C9C7BF', 'calm', .55), (3.129, '#7DB7D2', 'light', .68),
+             (4.470, '#0096D6', 'breezy', .8), (5.811, '#163E70', 'windy', .92), (99, '#675894', 'very windy', 1)]
+
+
+def wind_label(i, tok):
+    """Legend text for class i; tok(v) renders a unit-switching speed."""
+    up, _, name, _ = WIND_BINS[i]
+    if i == 0:
+        return f'{name} (under {tok(up)})'
+    if i == len(WIND_BINS) - 1:
+        return f'{name} ({tok(WIND_BINS[i - 1][0])}+)'
+    return f'{name} (to {tok(up)})'
+
+
 COMP = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
 
 
@@ -270,7 +285,7 @@ def every_day(D, ramp_t=None, ramp_at=None):
         key = ''.join(f'<span><i style="background:{c}"></i>{n}</span>' for _, c, n in CC)
         blocks.append(('How cloudy', f'Estimated from how much of a clear sky\'s sunlight reached {nm}, in the open, each day. Dashed squares had no full day of readings.', key, grid(c_cloud)))
     # gusts: arrowhead pointing the way the day's strongest gust blew
-    GC = [(1.79, '#C9C7BF', 'calm', .55), (3.13, '#7DB7D2', 'light', .7), (4.47, '#0096D6', 'breezy', .85), (99, '#163E70', 'windy', 1)]   # 4 / 7 / 10 mph
+    GC = WIND_BINS
     head_svg = lambda col, sz, rot: (f'<svg viewBox="-10 -10 20 20" style="width:{sz}%;height:{sz}%;transform:rotate({rot}deg)">'  # noqa: E731
                                      f'<path d="M0 -8 L7 7 L0 3 L-7 7 Z" fill="{col}"/></svg>')
 
@@ -285,10 +300,8 @@ def every_day(D, ramp_t=None, ramp_at=None):
         frm = COMP[int(round(dr / 22.5)) % 16]
         return f'<span class="c" data-tt="{d}: strongest gust {_tt(v, "speed")} from the {frm}">{head_svg(c[1], round(c[3] * 90), round((dr + 180) % 360))}</span>'
     if D['gust'].notna().any():
-        key = (f'<span>{head_svg("#C9C7BF", 100, 0).replace("width:100%;height:100%", "width:13px;height:13px;vertical-align:-2px;margin-right:4px;display:inline-block")}calm (under {_cv(1.79, "speed", 9, "m/s")})</span>'
-               f'<span>{head_svg("#7DB7D2", 100, 0).replace("width:100%;height:100%", "width:13px;height:13px;vertical-align:-2px;margin-right:4px;display:inline-block")}light</span>'
-               f'<span>{head_svg("#0096D6", 100, 0).replace("width:100%;height:100%", "width:13px;height:13px;vertical-align:-2px;margin-right:4px;display:inline-block")}breezy (over {_cv(3.13, "speed", 9, "m/s")})</span>'
-               f'<span>{head_svg("#163E70", 100, 0).replace("width:100%;height:100%", "width:13px;height:13px;vertical-align:-2px;margin-right:4px;display:inline-block")}windy (over {_cv(4.47, "speed", 9, "m/s")})</span>')
+        sw = lambda c: head_svg(c, 100, 0).replace('width:100%;height:100%', 'width:13px;height:13px;vertical-align:-2px;margin-right:4px;display:inline-block')  # noqa: E731
+        key = ''.join(f'<span>{sw(c)}{wind_label(i, lambda v: _cv(v, "speed", 9, "m/s"))}</span>' for i, (_, c, _n, _z) in enumerate(GC))
         blocks.append(('How gusty', 'One arrowhead per day, pointing the way that day\'s strongest gust blew; the darker and bigger, the stronger the gust.', key, grid(c_gust)))
     # rain: dot sized by the day's total
     if D['rain'].notna().any():
