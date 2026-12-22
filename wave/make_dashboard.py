@@ -552,6 +552,13 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
                 ('🌊 Water depth', theme.unitize(f'about {depth * 3.28084:.0f} ft' + (f' {bc.CFG.get("depth_note")}' if bc.CFG.get('depth_note') else ''))
                                   if depth else 'not recorded yet')]
         where = ''.join(f'<div class="kv"><span>{k}</span><b>{v}</b></div>' for k, v in rows)
+    mp = ['wave height', 'wave period', 'wave direction']
+    if 'sst' in bd.waves and bd.waves['sst'].notna().any():
+        mp.append('surface water temperature')
+    if SS and SS.get('has'):
+        grp = {x['group'] for x in SS['series']}
+        mp += [n for g, n in (('temp', 'temperature at depth'), ('cur_speed', 'current'), ('do_conc', 'oxygen')) if g in grp]
+    where += theme.measure_pills(mp)
     live = bc.CFG.get('source_url') or f'https://spotters.sofarocean.com/?spotter-filter={bc.SPOTTER_ID}'
     tide_st = str(bc.CFG.get('tide_station') or '')
     if tide_st:

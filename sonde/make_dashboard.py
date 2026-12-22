@@ -367,7 +367,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
             ('🔬 Instrument', f'BlueSonde {esc(bc.DEV)}'),
             ('🕒 Reports', 'about every 15 minutes')]
     where = ''.join(f'<div class="kv"><span>{k}</span><b>{v}</b></div>' for k, v in rows) + theme.measure_pills(
-        n for c, n in [('temp_c', 'temperature'), ('sal_psu', 'salinity'), ('do_mgl', 'oxygen'), ('chl_ugl', 'chlorophyll'),
+        n for c, n in [('temp_c', 'water temperature'), ('sal_psu', 'salinity'), ('do_mgl', 'oxygen'), ('chl_ugl', 'chlorophyll'),
                        ('trp_ppb', 'tryptophan'), ('turb_ntu', 'turbidity')] if c in S['df'])
     tide_st = str(bc.CFG.get('tide_station') or '')
     if tide_st:

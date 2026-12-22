@@ -100,5 +100,13 @@
   "legacy_repo": "UNE-Camp-Ellis-SPOT-32787C",
   "kind": "wave",
   "slug": "camp-ellis",
-  "color": "#2a78d6"
+  "color": "#2a78d6",
+  "wave_full": true,
+  "sensor_bad_periods": [
+    {
+      "from": "2026-11-16T19:30:00Z",
+      "to": "2026-11-18T16:30:00Z",
+      "note": "Nov 16–18: the mooring sensors read near or below freezing while the buoy was out of the water for servicing, so those readings are cut."
+    }
+  ]
 }

@@ -370,6 +370,23 @@ def build_figs(S):
     return figs
 
 
+def _pill_names(df):
+    """One pill per kind of measurement: depths folded together, housekeeping channels left out."""
+    import re as _re
+    out, n = {}, {}
+    for v in bc.VARS:
+        if v['key'] not in df or v.get('agg') == 'dir':
+            continue
+        lab = v['label'].lower()
+        if _re.search(r'battery|volt|diag', lab):
+            continue
+        lab = _re.sub(r'\s+[\d.–-]+\s*(cm|in|m)\s*$', '', lab).strip()
+        lab = {'soil temp': 'soil temperature', 'cdom (dissolved organic matter)': 'dissolved organic matter', 'dissolved oxygen': 'oxygen'}.get(lab, lab)
+        n[lab] = n.get(lab, 0) + 1
+        out.setdefault(lab, None)
+    return [f'{k} at {n[k]} depths' if n[k] > 1 else k for k in out]
+
+
 def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None, source_url=None):
     st = S['stats']
     lt = st['latest']
@@ -469,8 +486,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
             f'<a class="chip dl" href="{esc(h)}" download>{esc(lbl)}</a>' for lbl, h in downloads) + '</div>'
     rows = [('📍 Position', f'{bc.CFG["mooring_lat"]:.5f}° N, {abs(bc.CFG["mooring_lon"]):.5f}° W'),
             ('🕒 Reports', 'every 5 minutes')]
-    where = ''.join(f'<div class="kv"><span>{k}</span><b>{v}</b></div>' for k, v in rows) + theme.measure_pills(
-        dict.fromkeys(v['label'].lower() for v in bc.VARS if v['key'] in df and v.get('agg') != 'dir'))
+    where = ''.join(f'<div class="kv"><span>{k}</span><b>{v}</b></div>' for k, v in rows) + theme.measure_pills(_pill_names(df))
     me = dict(lat=bc.CFG['mooring_lat'], lon=bc.CFG['mooring_lon'], kind=bc.CFG.get('kind', 'wx'), label=bc.SITE_SHORT,
               sub=bc.CFG.get('station_desc', 'UNE monitoring station'))
     mapdata = mapjs.mapdata(me, bc.SISTER_SITES, zoom=11)

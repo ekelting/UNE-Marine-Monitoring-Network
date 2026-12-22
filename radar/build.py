@@ -501,7 +501,8 @@ def coastal_modern(page, CFG, latest, here, keys, months=''):
         '<label class="opac" style="margin-top:6px">see-through <input type="range" id="opac" min="20" max="100" value="85" aria-label="Radar image opacity"></label></div></div>'
         '<h3 style="font-size:18px;margin:14px 0 4px">The last day, scan by scan</h3><p class="lede" style="margin:0 0 6px">Tap a picture to put it on the map. Newest on the left.</p>'
         '<div class="strip" id="strip"></div>', wide=True)
-    says = theme.panel('What the data says', '', '<div class="insights" id="cards"></div>', wide=True)
+    says = theme.panel('What the data says', '', theme.measure_pills(['sea surface roughness', 'whitewater', 'boat tracks', 'wave rhythm'])
+                       + '<div class="insights" id="cards"></div>', wide=True)
     # tabs sorted by the question a visitor asks
     tl = theme.panel('Radar roughness vs. the waves and wind', 'Top: how much of the open water bounced the radar signal back (surface roughness). Middle and bottom: '
                      'waves and wind measured at the Camp Ellis buoy. When the wind picks up, the water gets rougher and more of it shows up on radar.',

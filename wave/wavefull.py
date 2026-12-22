@@ -340,6 +340,13 @@ def records(bd, SS, D):
     if 't' in D and D['t'].notna().any():
         for lab, ser in (('Warmest water', D['t'].nlargest(3)), ('Coldest water', D['t'].nsmallest(3))):
             groups.append((lab, [(f'{t:%b %-d, %Y}', tokens(f'{{temp:{v:.3f}:1:1}}')) for t, v in ser.items()]))
+    if SS and SS.get('has'):
+        dc = [x['col'] for x in SS['series'] if x['group'] == 'do_conc']
+        if dc:
+            o = bc.naive(SS['hourly'])[dc[0]]
+            o = o[o.index >= o.index.min() + pd.Timedelta('3D')].resample('1D').min().dropna()
+            if len(o):
+                groups.append(('Lowest oxygen', [(f'{t:%b %-d, %Y}', f'{v:.1f} mg/L') for t, v in o.nsmallest(3).items()]))
     if 'curmax' in D and D['curmax'].notna().any():
         cm = D['curmax'].loc[D.index >= D.index.min() + pd.Timedelta('3D')]   # skip the first days on the mooring (deployment noise)
         groups.append(('Fastest current', [(f'{t:%b %-d, %Y}', tokens(f'{{cur:{v:.2f}:0:2}}')) for t, v in cm.nlargest(3).items()]))
@@ -358,12 +365,18 @@ def layering(SS):
     summ = {s['col']: H[s['col']][H.index.month.isin([6, 7, 8])].mean() for s in ser}
     top, bot = max(summ, key=summ.get), min(summ, key=summ.get)
     a, b = H[top].resample('1D').mean(), H[bot].resample('1D').mean()
-    x = [t.strftime('%Y-%m-%d') for t in a.index]
-    cl = lambda s: [None if v != v else round(float(v), 2) for v in s]  # noqa: E731
-    return dict(data=[dict(type='scatter', mode='lines', x=x, y=cl(b), name='deep sensor', meta='temp', line=dict(color='#163E70', width=2),
-                           hovertemplate='%{y:.1f} DEGU<extra>deep</extra>'),
-                      dict(type='scatter', mode='lines', x=x, y=cl(a), name='shallow sensor', meta='temp', line=dict(color='#F26649', width=2),
-                           fill='tonexty', fillcolor='rgba(242,102,73,.12)', hovertemplate='%{y:.1f} DEGU<extra>shallow</extra>')],
+    ok = a.notna() & b.notna()
+    seg = (ok != ok.shift()).cumsum()[ok]
+    cl = lambda s: [round(float(v), 2) for v in s]  # noqa: E731
+    data = []
+    for i, k in enumerate(seg.unique()):          # one pair of lines per unbroken stretch, so the shading never bridges a gap
+        idx = seg.index[seg == k]
+        x = [t.strftime('%Y-%m-%d') for t in idx]
+        data += [dict(type='scatter', mode='lines', x=x, y=cl(b[idx]), name='deep sensor', legendgroup='d', showlegend=i == 0, meta='temp',
+                      line=dict(color='#163E70', width=2), hovertemplate='%{y:.1f} DEGU<extra>deep</extra>'),
+                 dict(type='scatter', mode='lines', x=x, y=cl(a[idx]), name='shallow sensor', legendgroup='s', showlegend=i == 0, meta='temp',
+                      line=dict(color='#F26649', width=2), fill='tonexty', fillcolor='rgba(242,102,73,.12)', hovertemplate='%{y:.1f} DEGU<extra>shallow</extra>')]
+    return dict(data=data,
                 layout=dict(height=340, margin=dict(l=60, r=20, t=40, b=40), hovermode='x unified', xaxis=dict(type='date'),
                             yaxis=dict(title='Water temperature (DEGU)'), legend=dict(orientation='h', y=1.12, x=0)))
 
