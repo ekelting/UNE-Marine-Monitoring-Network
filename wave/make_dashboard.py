@@ -464,6 +464,9 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
         tfig, tide_note = wavefull.tide_current(SS)
         if tfig:
             figs['tidecur'] = tfig
+        for k_, f_ in (('layers', wavefull.layering(SS)), ('mosaic', wavefull.swell_mosaic(bd))):
+            if f_:
+                figs[k_] = f_
     e, vname, vdesc = vibe(lt['hs'])
     now = pd.Timestamp.now(tz=bc.LOCAL_TZ)
     age_days = (now - lt['time']) / pd.Timedelta(days=1)
@@ -660,6 +663,12 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     if 'spectrum' in figs:
         pat += theme.panel("The ocean's playlist", 'Which wave rhythms carry the most energy each season. Peaks on the right = long, powerful swell from far away.',
                            '<div id="spectrum" class="chart"></div>')
+    if WF and 'layers' in figs:
+        pat += theme.panel('The water layers in summer and mixes in fall', 'Water temperature at the shallow and deep sensors on the mooring. From spring into summer '
+                           'the top warms faster and the water layers; fall storms stir it back together.', '<div id="layers" class="chart"></div>', wide=True)
+    if WF and 'mosaic' in figs:
+        pat += theme.panel('Swell or wind chop', 'Each month is a column as wide as its share of the wave energy, split into swell from far away (dark) '
+                           'and chop raised by local wind (light).', '<div id="mosaic" class="chart"></div>', wide=True)
     tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
     scards = []
     if len(ev):
@@ -671,6 +680,9 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     big = theme.storm_cards('Storm leaderboard', f'The biggest storm events, ranked by peak wave height ({n_ev} in total). '
                             + 'A storm here means waves above ' + theme.uv(1.0, 'len', 1, 1, '3.3 ft') + ' for 6 hours or more.', scards,
                             storm_note='What drove it, from UNE Ram Island weather and the NOAA Portland tide gauge (actual minus predicted water level).')
+    if WF:
+        big += theme.record_cards('Other days that stood out', 'The most extreme day for each, with the next two underneath. Calm means waves under '
+                                  + wavefull.tokens('{len:0.3:1:0}') + '.', wavefull.records(bd, SS, WD), {})
     tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
     full = ''
     if 'timeline' in figs:

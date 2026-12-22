@@ -322,3 +322,75 @@ def storm_why(lines, min_pres, tp_peak):
     if min_pres is not None and min_pres == min_pres and min_pres < 1000:
         out.append(f'Low pressure: the barometer on the buoy fell to {min_pres:.0f} hPa (about 1013 is normal).')
     return out[:3]
+
+
+def records(bd, SS, D):
+    """More days that stood out: (groups for theme.record_cards)."""
+    groups = []
+    H = bc.naive(bd.waves)['hs'].resample('1h').mean()
+    calm = H < 0.3
+    runs = (calm != calm.shift()).cumsum()
+    g = H[calm].groupby(runs[calm]).size().sort_values(ascending=False)
+    rows = []
+    for k in g.index[:3]:
+        seg = H[calm][runs[calm] == k]
+        rows.append((f'{seg.index[0]:%b %-d} – {seg.index[-1]:%b %-d, %Y}', f'{len(seg)} hours'))
+    if rows:
+        groups.append(('Longest calm stretch', rows))
+    if 't' in D and D['t'].notna().any():
+        for lab, ser in (('Warmest water', D['t'].nlargest(3)), ('Coldest water', D['t'].nsmallest(3))):
+            groups.append((lab, [(f'{t:%b %-d, %Y}', tokens(f'{{temp:{v:.3f}:1:1}}')) for t, v in ser.items()]))
+    if 'curmax' in D and D['curmax'].notna().any():
+        cm = D['curmax'].loc[D.index >= D.index.min() + pd.Timedelta('3D')]   # skip the first days on the mooring (deployment noise)
+        groups.append(('Fastest current', [(f'{t:%b %-d, %Y}', tokens(f'{{cur:{v:.2f}:0:2}}')) for t, v in cm.nlargest(3).items()]))
+    return groups
+
+
+def layering(SS):
+    """Daily temperature at the shallowest and deepest mooring sensors (°C; the page converts)."""
+    if not SS or not SS.get('has'):
+        return None
+    ser = [s for s in SS['series'] if s['group'] == 'temp']
+    if len(ser) < 2:
+        return None
+    H = bc.naive(SS['hourly'])
+    H = H[H.index >= H.index.min() + pd.Timedelta('3D')]
+    summ = {s['col']: H[s['col']][H.index.month.isin([6, 7, 8])].mean() for s in ser}
+    top, bot = max(summ, key=summ.get), min(summ, key=summ.get)
+    a, b = H[top].resample('1D').mean(), H[bot].resample('1D').mean()
+    x = [t.strftime('%Y-%m-%d') for t in a.index]
+    cl = lambda s: [None if v != v else round(float(v), 2) for v in s]  # noqa: E731
+    return dict(data=[dict(type='scatter', mode='lines', x=x, y=cl(b), name='deep sensor', meta='temp', line=dict(color='#163E70', width=2),
+                           hovertemplate='%{y:.1f} DEGU<extra>deep</extra>'),
+                      dict(type='scatter', mode='lines', x=x, y=cl(a), name='shallow sensor', meta='temp', line=dict(color='#F26649', width=2),
+                           fill='tonexty', fillcolor='rgba(242,102,73,.12)', hovertemplate='%{y:.1f} DEGU<extra>shallow</extra>')],
+                layout=dict(height=340, margin=dict(l=60, r=20, t=40, b=40), hovermode='x unified', xaxis=dict(type='date'),
+                            yaxis=dict(title='Water temperature (DEGU)'), legend=dict(orientation='h', y=1.12, x=0)))
+
+
+def swell_mosaic(bd):
+    """Mosaic: each month is a column as wide as its share of the year's wave energy, split into swell and wind chop."""
+    w = bc.naive(bd.waves)
+    H = w[['hs_swell', 'hs_sea', 'power_kw_m']].resample('1h').mean()
+    if H['hs_swell'].notna().sum() < 200:
+        return None
+    sw = H['hs_swell'] ** 2 / (H['hs_swell'] ** 2 + H['hs_sea'] ** 2)
+    per = H.index.to_period('M')
+    E = H['power_kw_m'].groupby(per).sum()
+    Esw = (H['power_kw_m'] * sw).groupby(per).sum()
+    share = (Esw / E).fillna(0)
+    wid = E / E.sum()
+    x0 = wid.cumsum() - wid
+    cx = (x0 + wid / 2).tolist()
+    lab = [p.strftime('%b') for p in E.index]
+    sh = share.round(3).tolist()
+    pct = [f'{v * 100:.0f}%' for v in sh]
+    kwh = [round(float(v), 1) for v in E.tolist()]
+    return dict(data=[
+        dict(type='bar', x=cx, y=sh, width=(wid * 0.98).tolist(), name='swell', marker=dict(color='#163E70'), text=pct, textposition='inside',
+             insidetextanchor='middle', textfont=dict(color='#fff', size=11), customdata=lab, hovertemplate='%{customdata}: %{text} swell<extra></extra>'),
+        dict(type='bar', x=cx, y=[round(1 - v, 3) for v in sh], base=sh, width=(wid * 0.98).tolist(), name='wind chop', marker=dict(color='#BFE0EC'),
+             customdata=lab, hovertemplate='%{customdata}: %{y:.0%} wind chop<extra></extra>')],
+        layout=dict(height=340, margin=dict(l=50, r=20, t=40, b=40), barmode='overlay', hovermode='closest', uniformtext=dict(minsize=10, mode='hide'), legend=dict(orientation='h', y=1.12, x=0),
+                    xaxis=dict(tickvals=cx, ticktext=lab, range=[0, 1], showgrid=False, fixedrange=True),
+                    yaxis=dict(tickformat='.0%', range=[0, 1], title='share of the wave energy', fixedrange=True)))

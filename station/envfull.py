@@ -214,7 +214,16 @@ def reasons(key, t, dfl, D):
     fin = lambda x: x is not None and x == x  # noqa: E731
     hm = f'{t:%-I:%M %p}'
     out = []
-    if key == 'water_level_m_max':
+    pond = 'do_mgl' in dfl
+    if key == 'water_level_m_max' and pond:
+        out.append(wxfull.Safe(f'Highest at {hm}.'))
+        rain = wy._rain3(day)
+        if rain and rain[0] >= .1:
+            out.append(wxfull.Safe(f'{rain[0]:.2f} in of rain in the 3 days before filled the pond.'))
+        sg = wy._surge(day)
+        if sg and sg[0] >= .8:
+            out.append(wxfull.Safe(f'A storm pushed the sea {sg[0]:.1f} ft above the predicted tide that day, which can spill over into the pond.'))
+    elif key == 'water_level_m_max':
         out.append(wxfull.Safe(f'At {hm}, at high tide.'))
         sg = wy._surge(day)
         if sg:
@@ -266,7 +275,77 @@ def reasons(key, t, dfl, D):
             b, a = dfl['sal_psu'].asof(day), dfl['sal_psu'].loc[day:day + pd.Timedelta('2D')].min()
             if fin(b) and fin(a) and b - a >= 0.3:
                 out.append(wxfull.Safe(f'The pond freshened from {b:.1f} to {a:.1f} PSU over the next two days.'))
+    elif key == 'sal_psu_min':
+        out.append(wxfull.Safe(f'The freshest reading came at {hm}.'))
+        rain = wy._rain3(day)
+        if rain and rain[0] >= .1:
+            out.append(wxfull.Safe(f'{rain[0]:.2f} in of rain in the 3 days before washed fresh water in.'))
+        lv = at('water_level_m')
+        if fin(lv) and 'water_level_m' in D and D['water_level_m'].notna().any():
+            out.append(wxfull.Safe('The pond was ' + ('higher' if lv > D['water_level_m'].median() else 'lower') + ' than usual.'))
+    elif key == 'sal_psu_max':
+        out.append(wxfull.Safe(f'The saltiest reading came at {hm}.'))
+        if 'rain_mm' in D and day - pd.Timedelta('14D') >= D.index.min():
+            r14 = D['rain_mm'].loc[day - pd.Timedelta('14D'):day].sum()
+            out.append(wxfull.Safe(f'Only {r14 / 25.4:.2f} in of rain in the two weeks before: little fresh water coming in.' if r14 < 25 else
+                                   f'{r14 / 25.4:.2f} in of rain in the two weeks before.'))
+    elif key == 'water_level_m_min':
+        out.append(wxfull.Safe(f'Lowest at {hm}.'))
+        if 'rain_mm' in D and day - pd.Timedelta('14D') >= D.index.min():
+            r14 = D['rain_mm'].loc[day - pd.Timedelta('14D'):day].sum()
+            out.append(wxfull.Safe(f'{r14 / 25.4:.2f} in of rain in the two weeks before.'))
+    elif key == 'tide_range_max':
+        sg = wy._surge(day)
+        if sg:
+            out.append(wxfull.Safe(f'Portland predicted a {sg[1]:.1f} ft high tide that day' + (', one of the highest of the month.' if sg[1] >= 11 else '.')))
+        ph = moon_phase(day)
+        if ph[1] <= 3:
+            when = 'on the day of' if ph[1] == 0 else f'{ph[1]} day{"s" if ph[1] > 1 else ""} {ph[2]}'
+            out.append(wxfull.Safe(f'A spring tide, {when} the {ph[0]} moon: the sun and moon pull together, so high tides run higher and low tides lower.'))
     return out[:4]
+
+
+SYN = 29.530588853
+NEW0 = pd.Timestamp('2000-01-06 18:14')    # a known new moon (UTC)
+
+
+def moon_phase(day):
+    """('new' or 'full', days since it) for the nearer of the last new or full moon."""
+    age = ((pd.Timestamp(day) + pd.Timedelta('12h') - NEW0) / pd.Timedelta(days=1)) % SYN
+    cands = [('new', age, 'after'), ('new', SYN - age, 'before'), ('full', abs(age - SYN / 2), 'after' if age >= SYN / 2 else 'before')]
+    n, d, w = min(cands, key=lambda c: c[1])
+    return n, int(round(d)), w
+
+
+def moons(start, end):
+    out, k = [], int(((pd.Timestamp(start) - NEW0) / pd.Timedelta(days=1)) // SYN) - 1
+    while True:
+        for off, lab in ((0, 'new'), (SYN / 2, 'full')):
+            t = NEW0 + pd.Timedelta(days=k * SYN + off)
+            if pd.Timestamp(start) <= t <= pd.Timestamp(end):
+                out.append((t, lab))
+        if NEW0 + pd.Timedelta(days=k * SYN) > pd.Timestamp(end):
+            return out
+        k += 1
+
+
+def spring_neap(df):
+    """Each day's highest water on the marsh with new and full moons marked (plotly figure in metres; the page converts)."""
+    if 'water_level_m' not in df:
+        return None
+    L = bc.naive(df['water_level_m']).dropna()
+    hw = L.resample('1D').max()[L.resample('1D').count() >= 200]
+    if len(hw) < 30:
+        return None
+    mm = moons(hw.index.min(), hw.index.max())
+    return dict(data=[dict(type='scatter', mode='lines', x=[t.strftime('%Y-%m-%d') for t in hw.index], y=[round(float(v), 3) for v in hw], meta='len',
+                           line=dict(color='#2E9B80', width=1.8), hovertemplate='%{x|%b %-d}: highest water %{y:.1f} LUNIT<extra></extra>')],
+                layout=dict(height=340, margin=dict(l=60, r=20, t=30, b=40), showlegend=False, hovermode='closest',
+                            xaxis=dict(type='date'), yaxis=dict(title='highest water that day (LUNIT)'),
+                            shapes=[dict(type='line', x0=t.strftime('%Y-%m-%d %H:%M'), x1=t.strftime('%Y-%m-%d %H:%M'), y0=0, y1=1, yref='paper',
+                                         line=dict(color='#E8A80C' if lab == 'full' else '#231F20', width=1, dash='dot')) for t, lab in mm],
+                            annotations=[dict(x=1, y=1, xref='paper', yref='paper', xanchor='right', yanchor='bottom', showarrow=False,
+                                              text='<span style="color:#231F20">┆</span> new moon   <span style="color:#E8A80C">┆</span> full moon')]))
 
 
 SOURCES = 'What was going on, from this station\'s own sensors, UNE Ram Island weather, and the NOAA Portland tide gauge.'

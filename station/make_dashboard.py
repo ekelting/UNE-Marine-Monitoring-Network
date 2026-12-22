@@ -383,6 +383,10 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     figs = build_figs(S)
     if ENV:
         figs.pop('days', None)
+        if ekind == 'marsh':
+            sn_ = envfull.spring_neap(S['df'])
+            if sn_:
+                figs['springneap'] = sn_
     if S.get('wxD') is not None:     # the day-by-day calendar covers the daily lines and the wind arrows
         figs.pop('days', None); figs.pop('windcal', None)
         sh_fig, sh_stats = wxfull.soil_heat(df)
@@ -526,6 +530,9 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         pat += theme.panel('How heat moves through the soil', 'An average summer day, twice over. Each row runs from its own coolest (blue) to warmest (red) hour, '
                            'so the daily warm-up shows as a band that tilts later with depth; the line marks when it arrives.',
                            sh_stats + '<div id="soilheat" class="chart" style="min-height:0"></div>', wide=True)
+    if has('springneap'):
+        pat += theme.panel('Spring and neap tides', "Each day's highest water on the marsh. The biggest floods come every two weeks, a day or two after the new and full moons "
+                           '(spring tides); in between, the tide barely reaches the marsh (neap tides).', '<div id="springneap" class="chart"></div>', wide=True)
     if pat:
         tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
     # big events: the days that stood out
@@ -533,7 +540,8 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     dfl = bc.naive(df).sort_index()
     for key, label, how in [('air_temp_c', 'Hottest day', 'max'), ('air_temp_c', 'Coldest day', 'min'), ('rain_mm', 'Wettest day', 'sum'),
                             ('gust_ms', 'Strongest gust', 'max'), ('water_level_m', 'Highest water', 'max'), ('water_temp_c', 'Warmest water', 'max'),
-                            ('do_mgl', 'Lowest oxygen', 'min')]:
+                            ('do_mgl', 'Lowest oxygen', 'min')] + ([('sal_psu', 'Freshest water', 'min'), ('sal_psu', 'Saltiest water', 'max'),
+                                                                   ('water_level_m', 'Lowest water', 'min')] if ENV and ekind == 'pond' else []):
         v = bc.VBY.get(key)
         if v is None or key not in df or not df[key].notna().any():
             continue
@@ -555,6 +563,16 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
             if lines:
                 backs[label] = (f'Why {day0:%b %-d}?', lines, ('What was going on, from this station\'s own sensors and the sunshine at '
                                 + bc.CFG['open_sky'].get('name', 'a nearby station') + '.') if S.get('wxD') is not None else envfull.SOURCES if ENV else why.SOURCES)
+    if ENV and ekind == 'marsh' and 'tide_range' in S['envD']:
+        tr_ = S['envD']['tide_range'].dropna().nlargest(3)
+        if len(tr_):
+            groups.append(('Biggest tide range', [(f'{t:%b %-d, %Y}', cv(x, bc.VBY['water_level_m'])) for t, x in tr_.items()]))
+            try:
+                lines = envfull.reasons('tide_range_max', tr_.index[0], dfl, S['envD'])
+                if lines:
+                    backs['Biggest tide range'] = (f'Why {tr_.index[0]:%b %-d}?', lines, envfull.SOURCES)
+            except Exception as e:
+                print(f'::warning::why tide range: {e}')
     big = theme.record_cards('Days that stood out', 'The most extreme day for each measurement since the station started, with the next two underneath (daily highs, lows, and totals).'
                              + (' Tap a card to see why.' if backs else ''), groups, backs)
     if big:
