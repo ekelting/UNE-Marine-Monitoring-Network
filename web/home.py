@@ -112,6 +112,7 @@ def build(out):
 .instr{{margin-top:22px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start}}
 .instr figure{{margin:0}}.instr .ic{{border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(11,60,79,.16)}}.instr svg{{display:block;height:auto}}
 @media (max-width:1000px){{.instr{{grid-template-columns:repeat(3,minmax(0,1fr))}}}}
+.stband .bandhead{{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}}.cmpl{{margin-left:auto;color:var(--paper);font-weight:700;font-size:15px;text-decoration:none;border:2px solid rgba(246,245,240,.6);border-radius:999px;padding:6px 14px}}.cmpl:hover{{background:rgba(246,245,240,.12);opacity:1}}
 .finds{{padding-top:48px;padding-bottom:56px;background:#FFFFFF}}.finds h2{{margin:0;font-weight:800;font-size:clamp(24px,2.1vw,32px);letter-spacing:-.02em;line-height:1}}
 .fgrid{{margin-top:22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
 .fcard{{display:flex;flex-direction:column;gap:6px;padding:20px 20px 18px;border-radius:12px;text-decoration:none;color:#231F20;min-height:250px}}
@@ -166,16 +167,6 @@ body.fitbands .instr figure{{display:flex;justify-content:center}}
 </div>
 </section>
 
-<section class="stband pad" id="stations"><div class="inner">
- <div class="bandhead"><h2>The stations</h2><span class="sub" style="color:#B9C7CE">Nine places around Saco Bay, thirteen instruments</span></div>
- <div class="car"><div class="cards4">{stations}</div><div class="carnav"><button class="p" aria-label="Previous station">‹</button><span class="cd"></span><button class="n" aria-label="Next station">›</button></div></div>
-</div></section>
-
-<section class="meet dots pad"><div class="inner" style="max-width:1440px">
- <div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h2>Meet the instruments</h2><span style="font-size:16px;opacity:.85">What each one is, and what it measures</span></div>
- <div class="car"><div class="instr">{instr}</div><div class="carnav"><button class="p" aria-label="Previous instrument">‹</button><span class="cd"></span><button class="n" aria-label="Next instrument">›</button></div></div>
-</div></section>
-
 <section class="finds pad"><div class="inner" style="max-width:1440px">
  <div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h2>What the data show</h2><span style="font-size:16px;opacity:.85">Questions about our coast, answered with these instruments</span></div>
  <div class="fgrid">
@@ -184,8 +175,19 @@ body.fitbands .instr figure{{display:flex;justify-content:center}}
  <a class="fcard" href="./analysis/" style="background:#FDF2D4"><span class="k">BELOW THE SURFACE</span><span class="n">Sep 25</span><span class="q">When did summer’s layers end?</span><span class="a">One storm mixed Camp Ellis top to bottom, and the warm top and cold bottom never separated again.</span><span class="go">Read the analysis →</span></a>
  <a class="fcard" href="./saco-bay/" style="background:#EDE5D3"><span class="k">SEA LEVEL</span><span class="n">12<small>ft</small></span><span class="q">Is flooding becoming routine?</span><span class="a">Count the days each year Portland’s water reached 12 ft, the level where low wharves start to flood, back to 1912.</span><span class="go">Read the analysis →</span></a>
  </div>
- <div class="flinks"><a href="./analysis/">All analyses →</a><a href="./saco-bay/">Saco Bay, explained →</a><a href="./compare/">Compare the stations →</a></div>
+ <div class="flinks"><a href="./analysis/">All analyses →</a><a href="./saco-bay/">Saco Bay, explained →</a><a href="./trip-check/">Trip check →</a></div>
 </div></section>
+<section class="stband pad" id="stations"><div class="inner">
+ <div class="bandhead"><h2>The stations</h2><span class="sub" style="color:#B9C7CE">Nine places around Saco Bay, thirteen instruments</span><a class="cmpl" href="./compare/">Compare the stations →</a></div>
+ <div class="car"><div class="cards4">{stations}</div><div class="carnav"><button class="p" aria-label="Previous station">‹</button><span class="cd"></span><button class="n" aria-label="Next station">›</button></div></div>
+</div></section>
+
+<section class="meet dots pad"><div class="inner" style="max-width:1440px">
+ <div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h2>Meet the instruments</h2><span style="font-size:16px;opacity:.85">What each one is, and what it measures</span></div>
+ <div class="car"><div class="instr">{instr}</div><div class="carnav"><button class="p" aria-label="Previous instrument">‹</button><span class="cd"></span><button class="n" aria-label="Next instrument">›</button></div></div>
+</div></section>
+
+
 </main>
 {theme.footer('<span id="foot"></span>')}
 <script src="./theme.js"></script>

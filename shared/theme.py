@@ -167,6 +167,9 @@ def logo_mark(size=36, style='line', small=False):
 def wordmark(ink='#231F20', wave='#0097A0', sub='#00717A', cls=''):
     e = (f'<svg class="we" viewBox="0 0 62 54" aria-hidden="true"><path d="M7 30c8-22 16-22 24 0s16 22 24 0" stroke="{wave}" '
          f'stroke-width="11" fill="none" stroke-linecap="round"/></svg>')
+    if cls == 'one':   # one line, for the header: "Curr∿nt Analysis by UNE"
+        return (f'<span class="wm one"><span class="w1" style="color:{ink}">Curr{e}nt Analysis</span>'
+                f'<span class="w3" style="color:{sub}">by UNE</span></span>')
     return (f'<span class="wm {cls}"><span class="w1" style="color:{ink}">Curr{e}nt</span>'
             f'<span class="w2" style="color:{sub}">ANALYSIS · UNE</span></span>')
 
@@ -175,7 +178,7 @@ SITE_NAME = 'Current Analysis by UNE'
 FAVICON = ('<link rel="icon" href="data:image/svg+xml,' + logo_mark(64, 'line', small=True).replace('class="lmark" ', 'xmlns="http://www.w3.org/2000/svg" ')
            .replace(' aria-hidden="true"', '').replace('#', '%23').replace('"', "'") + '">')
 
-NAV = [('stations', 'Stations', '#stations'), ('trip', 'Trip check', 'trip-check/'), ('analyses', 'Analyses', 'analysis/'),
+NAV = [('stations', 'Stations', '#stations'), ('analyses', 'Analyses', 'analysis/'),
        ('teach', 'Teach with it', 'teach/'), ('about', 'About', 'about/')]
 LIVE_URL = 'https://data.iceandclimate.org/'
 
@@ -187,7 +190,7 @@ def header(base='../', active=''):
         return base + h
     links = ''.join(f'<a href="{href(k, h)}"{" aria-current=page" if k == active else ""}>{t}</a>' for k, t, h in NAV)
     links += f'<a class="live" href="{LIVE_URL}">Live readings on UNE Monitoring ↗</a>'
-    return (f'<header class="site"><a class="brand" href="{base}" aria-label="{SITE_NAME}, home">{logo_mark(38)}{wordmark()}</a>'
+    return (f'<header class="site"><a class="brand" href="{base}" aria-label="{SITE_NAME}, home">{logo_mark(46)}{wordmark(cls='one')}</a>'
             f'<button class="navbtn" aria-expanded="false" aria-controls="mainnav" onclick="this.setAttribute(\'aria-expanded\',this.getAttribute(\'aria-expanded\')!==\'true\')">Menu</button>'
             f'<nav id="mainnav" aria-label="Main">{links}</nav></header>')
 
@@ -231,7 +234,8 @@ footer.site .fbrand{display:flex;flex-direction:column;align-items:center;gap:10
 @media (max-width:900px){footer.site{grid-template-columns:1fr}footer.site .fbrand{align-items:flex-start}}
 .wm{display:inline-flex;flex-direction:column;gap:3px;line-height:1}.wm .w1{font-weight:800;font-size:21px;letter-spacing:-.02em;white-space:nowrap}
 .wm .we{display:inline-block;width:.6em;height:.52em;margin:0 1px;vertical-align:baseline}.wm .w2{font-weight:600;font-size:8.5px;letter-spacing:.18em;white-space:nowrap}
-.wm.st{align-items:center}.wm.st .w1{font-size:26px}.wm.st .w2{font-size:10.5px}
+.wm.one{flex-direction:row;align-items:baseline;gap:7px}.wm.one .w1{font-size:clamp(21px,1.9vw,27px)}.wm.one .w3{font-weight:600;font-size:clamp(16px,1.4vw,20px);white-space:nowrap}
+@media (max-width:1100px){.wm.one .w3{display:none}}.wm.st{align-items:center}.wm.st .w1{font-size:26px}.wm.st .w2{font-size:10.5px}
 header.site .brand{display:flex;align-items:center;gap:10px}header.site .lmark{flex:none}
 header.site nav a.live{background:#0097A0;color:#fff;border-radius:999px;padding:7px 14px;border:0;letter-spacing:.03em}header.site nav{align-items:center}
 @media (max-width:900px){header.site nav a.live{align-self:flex-start;margin-top:8px}}
