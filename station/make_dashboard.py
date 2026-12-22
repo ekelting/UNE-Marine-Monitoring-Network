@@ -387,6 +387,13 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
             sn_ = envfull.spring_neap(S['df'])
             if sn_:
                 figs['springneap'] = sn_
+        else:
+            sl_ = envfull.sal_level(S['df'])
+            if sl_:
+                figs['sallevel'] = sl_
+            pa_, S['pond_lag'] = envfull.pond_air(S['df'])
+            if pa_:
+                figs['pondair'] = pa_
     if S.get('wxD') is not None:     # the day-by-day calendar covers the daily lines and the wind arrows
         figs.pop('days', None); figs.pop('windcal', None)
         sh_fig, sh_stats = wxfull.soil_heat(df)
@@ -533,6 +540,13 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     if has('springneap'):
         pat += theme.panel('Spring and neap tides', "Each day's highest water on the marsh. The biggest floods come every two weeks, a day or two after the new and full moons "
                            '(spring tides); in between, the tide barely reaches the marsh (neap tides).', '<div id="springneap" class="chart"></div>', wide=True)
+    if has('pondair'):
+        pat += theme.panel('The pond follows the air, a few days behind', 'Daily pond temperature against the air at the UNE Ram Island weather station. '
+                           f"The pond smooths out cold snaps and warm spells and lags the air by about {S['pond_lag']} days. "
+                           'In winter it stays near ' + theme.unitize('40 °F') + ' while the air drops well below freezing, likely under ice.', '<div id="pondair" class="chart"></div>', wide=True)
+    if has('sallevel'):
+        pat += theme.panel('Salinity and water level, by season', 'Each dot is a day. Over the year the pond got higher and fresher; within a season the link is weaker, '
+                           'and in summer higher water was slightly saltier.', '<div id="sallevel" class="chart"></div>', wide=True)
     if pat:
         tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
     # big events: the days that stood out

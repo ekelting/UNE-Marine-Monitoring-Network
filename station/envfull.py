@@ -349,3 +349,49 @@ def spring_neap(df):
 
 
 SOURCES = 'What was going on, from this station\'s own sensors, UNE Ram Island weather, and the NOAA Portland tide gauge.'
+
+
+SEASON = [('winter', (12, 1, 2), '#163E70'), ('spring', (3, 4, 5), '#6A9F2A'), ('summer', (6, 7, 8), '#F26649'), ('fall', (9, 10, 11), '#F7941D')]
+
+
+def sal_level(df):
+    """Pond: each day's salinity against its water level, coloured by season."""
+    d = bc.naive(df)
+    if 'sal_psu' not in d or 'water_level_m' not in d:
+        return None
+    D = d[['sal_psu', 'water_level_m']].resample('1D').mean().dropna()
+    if len(D) < 60:
+        return None
+    tr = []
+    for nm, ms, col in SEASON:
+        s = D[D.index.month.isin(ms)]
+        if len(s):
+            tr.append(dict(type='scatter', mode='markers', name=nm, x=[round(float(v), 2) for v in s['sal_psu']], y=[round(float(v), 3) for v in s['water_level_m']],
+                           text=[f'{t:%b %-d, %Y}' for t in s.index], meta='len', marker=dict(color=col, size=7, opacity=.75),
+                           hovertemplate='%{text}: %{x:.1f} PSU, %{y:.2f} LUNIT<extra></extra>'))
+    return dict(data=tr, layout=dict(height=360, margin=dict(l=60, r=20, t=40, b=45), hovermode='closest', legend=dict(orientation='h', y=1.12, x=0),
+                                     xaxis=dict(title='Salinity (PSU)'), yaxis=dict(title='Water level that day (LUNIT)')))
+
+
+def pond_air(df):
+    """Pond: daily water temperature against Ram Island air temperature. Returns (fig, lag in days)."""
+    import why as wy
+    d = bc.naive(df)
+    ri = wy._sources().get('ram')
+    if 'water_temp_c' not in d or ri is None or 'ram_temperature' not in ri:
+        return None, None
+    w = d['water_temp_c'].resample('1D').mean()
+    a = ri['ram_temperature'].resample('1D').mean()
+    a.index = a.index.tz_localize(None) if a.index.tz is not None else a.index
+    a = a.reindex(w.index)
+    if a.notna().sum() < 60:
+        return None, None
+    lag = max(range(0, 15), key=lambda k: w.corr(a.shift(k)))
+    x = [t.strftime('%Y-%m-%d') for t in w.index]
+    cl = lambda s: [None if v != v else round(float(v), 2) for v in s]  # noqa: E731
+    return dict(data=[dict(type='scatter', mode='lines', name='air (UNE Ram Island)', x=x, y=cl(a), meta='temp', line=dict(color='#BFC5CC', width=1.5),
+                           hovertemplate='%{y:.1f} TUNIT<extra>air</extra>'),
+                      dict(type='scatter', mode='lines', name='pond water', x=x, y=cl(w), meta='temp', line=dict(color='#0097A0', width=3),
+                           hovertemplate='%{y:.1f} TUNIT<extra>pond</extra>')],
+                layout=dict(height=340, margin=dict(l=60, r=20, t=40, b=40), hovermode='x unified', legend=dict(orientation='h', y=1.12, x=0),
+                            xaxis=dict(type='date'), yaxis=dict(title='Daily average temperature (TUNIT)'))), lag
