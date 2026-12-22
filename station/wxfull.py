@@ -307,3 +307,56 @@ def every_day(D, ramp_t=None, ramp_at=None):
     body = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}"><p class="wxq">{q}</p>' + (f'<div class="wxkey">{k}</div>' if k else '') + f'{g}</div>'
                    for i, (_, q, k, g) in enumerate(blocks))
     return CSS + f'<div class="mpick" id="mp-days"><div class="mpills-b">{pills}</div>{body}</div>'
+
+
+def _hour(h):
+    return 'midnight' if h == 0 else 'noon' if h == 12 else f'{h % 12} {"AM" if h < 12 else "PM"}'
+
+
+def typical(df, D, days=30):
+    """'A typical day lately': what an ordinary day over the last few weeks looked like (the big events tab has the extremes)."""
+    end = df.index.max()
+    L = bc.naive(df[df.index > end - pd.Timedelta(days=days)])
+    R = D[D.index > (bc.naive(df.iloc[-1:]).index[0] - pd.Timedelta(days=days))]
+    cards = []
+
+    def card(h, t):
+        cards.append(f'<div class="card insight"><div class="i-emoji"></div><div><h4>{h}</h4><p>{t}</p></div></div>')
+    if 'air_temp_c' in L and L['air_temp_c'].notna().any():
+        hr = L['air_temp_c'].groupby(L.index.hour).mean()
+        lo, hi = R['tmin'].mean(), R['tmax'].mean()
+        card(f'Usually {_cv(lo, "temp", 0, "°C")} at dawn, {_cv(hi, "temp", 0, "°C")} in the afternoon',
+             f'On an ordinary day lately the woods are coldest around {_hour(int(hr.idxmin()))} and warmest around {_hour(int(hr.idxmax()))}, '
+             f'a swing of about {_cv(hi - lo, "dtemp", 0, "°C")}.')
+    deep = [k for k in L.columns if k.startswith('soil_t_')]
+    if deep and 'air_temp_c' in L:
+        k = max(deep, key=lambda k: int(k.split('_')[-1]))
+        dg = L[k].resample('1D').agg(['min', 'max', 'mean']).dropna()
+        if len(dg):
+            card(f'Deep soil holds steady near {_cv(dg["mean"].mean(), "temp", 0, "°C")}',
+                 f'{int(k.split("_")[-1])} cm down, the soil changes by about {_cv((dg["max"] - dg["min"]).mean(), "dtemp", 1, "°C")} in a day, '
+                 f'while the air above swings {_cv((R["tmax"] - R["tmin"]).mean(), "dtemp", 0, "°C")}.')
+    if 'open' in R and R['open'].notna().sum() >= 5:
+        cc = cloud_cover((R['open'] / R['open_clear']).dropna())
+        sunny, n = int((cc < 30).sum()), int(cc.notna().sum())
+        fl = R['sol'].sum() / R['clear'].sum() * 100 if R['clear'].sum() else np.nan
+        card(f'{sunny} of {n} days mostly sunny',
+             f'Cloud cover estimated from {html.escape(bc.CFG["open_sky"].get("name", "a nearby station"))}. On a typical day about {fl:.0f}% of a clear sky\'s sunlight '
+             'gets through the clouds and the trees to the forest floor.')
+    if 'gust' in R and R['gust'].notna().any():
+        g = L[['gust_ms', 'wind_dir']].dropna() if 'wind_dir' in L else None
+        frm = ''
+        if g is not None and len(g):
+            big = g[g['gust_ms'] >= g['gust_ms'].quantile(.75)]
+            th = np.radians(big['wind_dir'])
+            ang = (np.degrees(np.arctan2(np.sin(th).mean(), np.cos(th).mean())) + 360) % 360
+            frm = f', most often from the {COMP[int(round(ang / 22.5)) % 16]}'
+        wind = L['wind_ms'].median() if 'wind_ms' in L else np.nan
+        card(f'Gusts usually top out near {_cv(R["gust"].median(), "speed", 0, "m/s")}',
+             f'That\'s a typical day\'s strongest gust. The trees shelter the station, so the steady wind is only about {_cv(wind, "speed", 1, "m/s")}'
+             + (f'; the stronger gusts come mostly from the {frm[len(", most often from the "):]}.' if frm else '.'))
+    if 'rain' in R and R['rain'].notna().any():
+        wet = R['rain'][R['rain'] >= 1]
+        card(f'Rain on {len(wet)} of the last {int(R["rain"].notna().sum())} days',
+             (f'A typical rainy day brings about {_cv(wet.median(), "rain", 1, "mm")}.' if len(wet) else 'No measurable rain lately.'))
+    return ''.join(cards)

@@ -453,7 +453,12 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                  '<button class="seg" data-map="satellite" aria-pressed="false">Satellite</button>'
                  '<button class="seg" data-map="chart" aria-pressed="false">Nautical chart</button></div>'
                  f'<div id="map" style="height:380px;border-radius:12px;overflow:hidden"></div>{mapjs.LEGEND}<div style="margin-top:10px">{where}</div>')
-    ov = (theme.panel('What the data says', 'Written automatically from the numbers; it changes as new data arrives.', theme.insight_list(cards, 5))
+    if S.get('wxD') is not None:     # the extremes live in big events; the overview describes an ordinary day
+        ov = theme.panel('A typical day lately', 'What an ordinary day here has looked like over the last 30 days; the record-setting days are under big events. '
+                         'Written automatically from the numbers.', theme.insight_list(wxfull.typical(S['df'], S['wxD']), 6))
+    else:
+        ov = theme.panel('What the data says', 'Written automatically from the numbers; it changes as new data arrives.', theme.insight_list(cards, 5))
+    ov = (ov
           + theme.panel('Where is the station?', f'{esc(theme.ring_name(bc.SITE_SHORT))} is the ring. Dots are the other instruments, in their colours.', where_map))
     # tabs sorted by the question a visitor asks
     if 'timeline' in figs:
@@ -736,8 +741,8 @@ const FIGS = %%FIGS%%;
 let unit = 'us';
 try { unit = localStorage.getItem('wq-unit') || 'us'; } catch (e) {}
 const ORIG = JSON.parse(JSON.stringify(FIGS));
-const CONV = {temp:c=>c*9/5+32, speed:v=>v*2.23694, rain:v=>v/25.4, len:v=>v*3.28084};
-const UNITS = {us:{temp:'°F', speed:'mph', rain:'in', len:'ft'}, si:{temp:'°C', speed:'m/s', rain:'mm', len:'m'}};
+const CONV = {temp:c=>c*9/5+32, dtemp:c=>c*9/5, speed:v=>v*2.23694, rain:v=>v/25.4, len:v=>v*3.28084};
+const UNITS = {us:{temp:'°F', dtemp:'°F', speed:'mph', rain:'in', len:'ft'}, si:{temp:'°C', dtemp:'°C', speed:'m/s', rain:'mm', len:'m'}};
 function unitKey(){ return unit==='si' ? 'metric' : 'us'; }
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
 function sub(s){ if (typeof s!=='string') return s; const u=UNITS[unit]; return s.replaceAll('TUNIT',u.temp).replaceAll('SUNIT',u.speed).replaceAll('RUNIT',u.rain).replaceAll('LUNIT',u.len); }
@@ -858,8 +863,8 @@ function render(){
     if (id==='timeline' && !el._tlHook && el.on){ el._tlHook=true; el.on('plotly_relayout', ev=>tlZoom(el, ev)); }
   }
   document.querySelectorAll('.cv').forEach(el=>{ const v=parseFloat(el.dataset.v), c=el.dataset.c, d=+(el.dataset.d||1); if(isNaN(v)) return;
-    if (unit==='us' && CONV[c]) el.textContent = CONV[c](v).toFixed(c==='rain'? 2 : (c==='len'? 1 : d)) + ' ' + UNITS.us[c];
-    else el.textContent = v.toFixed(d) + ' ' + (UNITS.si[c] || el.dataset.u); });
+    if (unit==='us' && CONV[c]) el.textContent = CONV[c](v).toFixed(c==='rain'? 2 : (c==='len'? 1 : d)).replace(/^-(0\.?0*)$/,'$1') + ' ' + UNITS.us[c];
+    else el.textContent = v.toFixed(d).replace(/^-(0\.?0*)$/,'$1') + ' ' + (UNITS.si[c] || el.dataset.u); });
   document.querySelectorAll('[data-tt]').forEach(el=>{ el.title=el.dataset.tt.replace(/\{(\w+):([-\d.]+):(\d)\}/g,(_,c,v,d)=>{ v=+v;
     return (unit==='us' && CONV[c]) ? CONV[c](v).toFixed(c==='rain'?2:+d)+' '+UNITS.us[c] : v.toFixed(+d)+' '+UNITS.si[c]; }); });
   document.querySelectorAll('[data-map]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.map===mapMode));
