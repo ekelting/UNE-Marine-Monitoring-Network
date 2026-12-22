@@ -306,6 +306,68 @@
       "month_range": false,
       "tile": false,
       "color": "#2a78d6"
+    },
+    {
+      "field": "une363_vp23_sensor_depth",
+      "key": "vp23_depth_m",
+      "label": "Vernal pool 23 water depth",
+      "panel": "Vernal pool water depth",
+      "conv": "len",
+      "unit": "m",
+      "range": [
+        -0.2,
+        3
+      ],
+      "dec": 2,
+      "tile": false,
+      "month_range": true,
+      "color": "#0097A0"
+    },
+    {
+      "field": "une363_vp24_sensor_depth",
+      "key": "vp24_depth_m",
+      "label": "Vernal pool 24 water depth",
+      "panel": "Vernal pool water depth",
+      "conv": "len",
+      "unit": "m",
+      "range": [
+        -0.2,
+        3
+      ],
+      "dec": 2,
+      "tile": false,
+      "month_range": true,
+      "color": "#163E70"
+    },
+    {
+      "field": "une363_vp23_water_temperature",
+      "key": "vp23_temp_c",
+      "label": "Vernal pool 23 water temperature",
+      "panel": "Vernal pool water temperature",
+      "conv": "temp",
+      "unit": "°C",
+      "range": [
+        -5,
+        35
+      ],
+      "tile": false,
+      "month_range": true,
+      "color": "#0097A0"
+    },
+    {
+      "field": "une363_vp24_water_temperature",
+      "key": "vp24_temp_c",
+      "label": "Vernal pool 24 water temperature",
+      "panel": "Vernal pool water temperature",
+      "conv": "temp",
+      "unit": "°C",
+      "range": [
+        -5,
+        35
+      ],
+      "tile": false,
+      "month_range": true,
+      "color": "#163E70"
     }
   ],
   "sister_sites": [
@@ -386,6 +448,13 @@
       "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/great-pond/",
       "lat": 43.44379,
       "lon": -70.348578
+    },
+    {
+      "label": "Old Orchard Beach Marsh",
+      "kind": "env",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/old-orchard-beach-marsh/",
+      "lat": 43.4995,
+      "lon": -70.3985
     }
   ],
   "wx_full": true,
@@ -417,12 +486,12 @@
       "22490750-1": "une363_water_content_0_15_cm",
       "22490750-2": "une363_water_content_15_30_cm",
       "22490750-3": "une363_water_content_30_45_cm",
-      "22479393-5": "une363_pool1_water_level",
-      "22479393-1": "une363_pool1_sensor_depth",
-      "22479393-3": "une363_pool1_water_temperature",
-      "22508092-5": "une363_pool2_water_level",
-      "22508092-1": "une363_pool2_sensor_depth",
-      "22508092-3": "une363_pool2_water_temperature",
+      "22479393-5": "une363_vp23_water_level",
+      "22479393-1": "une363_vp23_sensor_depth",
+      "22479393-3": "une363_vp23_water_temperature",
+      "22508092-5": "une363_vp24_water_level",
+      "22508092-1": "une363_vp24_sensor_depth",
+      "22508092-3": "une363_vp24_water_temperature",
       "22490769-1": "une363_temperature_2",
       "22490769-2": "une363_relative_humidity_2",
       "22490769-3": "une363_dew_point_2",

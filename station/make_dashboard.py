@@ -403,6 +403,9 @@ def _pill_names(df):
             continue
         lab = _re.sub(r'\s+[\d.–-]+\s*(cm|in|m)\s*$', '', lab).strip()
         lab = {'soil temp': 'soil temperature', 'cdom (dissolved organic matter)': 'dissolved organic matter', 'dissolved oxygen': 'oxygen'}.get(lab, lab)
+        if lab.startswith('vernal pool'):
+            lab = 'vernal pool depth and temperature'
+            n[lab] = 0
         n[lab] = n.get(lab, 0) + 1
         out.setdefault(lab, None)
     return [f'{k} at {n[k]} depths' if n[k] > 1 else k for k in out]
@@ -441,6 +444,9 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         sh_fig, sh_stats = wxfull.soil_heat(df)
         if sh_fig:
             figs['soilheat'] = sh_fig
+        pf_ = wxfull.pools_fig(df)
+        if pf_:
+            figs['pools'] = pf_
     now = pd.Timestamp.now(tz=bc.LOCAL_TZ)
     age_h = (now - st['last']) / pd.Timedelta(hours=1)
 
@@ -579,6 +585,9 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                            if S.get('wxD') is not None else 'Each wedge shows how often the wind blows from that direction; colours show how strong. ')
                            + 
                            'Distance from the centre = % of the time.', '<div id="rose" class="chart"></div>', wide=True)
+    if has('pools'):
+        pat += theme.panel('The vernal pools', 'Daily water depth in vernal pools 23 and 24, with daily rain hanging from the top. Vernal pools fill with rain and snowmelt '
+                           'and usually dry out in summer, which keeps fish out and makes them nurseries for frogs and salamanders.', '<div id="pools" class="chart"></div>', wide=True)
     if has('soilheat'):
         pat += theme.panel('How heat moves through the soil', 'An average summer day, twice over. Each row runs from its own coolest (blue) to warmest (red) hour, '
                            'so the daily warm-up shows as a band that tilts later with depth; the line marks when it arrives.',

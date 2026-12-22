@@ -1,0 +1,330 @@
+{
+  "github_user": "ekelting",
+  "github_repo": "UNE-Marine-Monitoring-Network",
+  "timezone": "America/New_York",
+  "kind": "env",
+  "emoji": "🌾",
+  "short_name": "Old Orchard Beach Marsh",
+  "page_title": "The Old Orchard Beach Marsh Stations",
+  "site_name": "West Grand Marsh, Old Orchard Beach, Maine",
+  "site_phrase": "in the salt marsh behind West Grand Avenue, Old Orchard Beach, Maine",
+  "station_desc": "UNE salt marsh water-level network",
+  "slug": "old-orchard-beach-marsh",
+  "site_url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/old-orchard-beach-marsh/",
+  "repo_url": "https://github.com/ekelting/UNE-Marine-Monitoring-Network/tree/main/buoys/old-orchard-beach-marsh",
+  "mooring_lat": 43.4995,
+  "mooring_lon": -70.3985,
+  "start_utc": "2026-12-17T00:00:00Z",
+  "source_label": "LI-COR Cloud",
+  "notes": [
+    "Water-level loggers spread through the salt marsh behind West Grand Avenue, from the tide gate on New Salt Road to Tripoli Avenue, run by UNE with the Town of Old Orchard Beach (West Grand Marsh Resiliency Study, 2025). Readings every 5 minutes, sent every 10 minutes.",
+    "Map position is approximate until the loggers' coordinates are confirmed."
+  ],
+  "vars": [
+    {
+      "field": "oob_logger1_water_depth",
+      "key": "wl1_m",
+      "label": "Water depth, logger 1",
+      "panel": "Water depth",
+      "conv": "len",
+      "unit": "m",
+      "range": [
+        -0.5,
+        4
+      ],
+      "dec": 2,
+      "tile": true,
+      "daily": true,
+      "color": "#0097A0"
+    },
+    {
+      "field": "oob_logger2_water_depth",
+      "key": "wl2_m",
+      "label": "Water depth, logger 2",
+      "panel": "Water depth",
+      "conv": "len",
+      "unit": "m",
+      "range": [
+        -0.5,
+        4
+      ],
+      "dec": 2,
+      "tile": false,
+      "daily": true,
+      "color": "#163E70"
+    },
+    {
+      "field": "oob_logger3_water_depth",
+      "key": "wl3_m",
+      "label": "Water depth, logger 3",
+      "panel": "Water depth",
+      "conv": "len",
+      "unit": "m",
+      "range": [
+        -0.5,
+        4
+      ],
+      "dec": 2,
+      "tile": false,
+      "daily": true,
+      "color": "#2E9B80"
+    },
+    {
+      "field": "oob_logger4_water_depth",
+      "key": "wl4_m",
+      "label": "Water depth, logger 4",
+      "panel": "Water depth",
+      "conv": "len",
+      "unit": "m",
+      "range": [
+        -0.5,
+        4
+      ],
+      "dec": 2,
+      "tile": false,
+      "daily": true,
+      "color": "#F79026"
+    },
+    {
+      "field": "oob_logger5_water_depth",
+      "key": "wl5_m",
+      "label": "Water depth, logger 5",
+      "panel": "Water depth",
+      "conv": "len",
+      "unit": "m",
+      "range": [
+        -0.5,
+        4
+      ],
+      "dec": 2,
+      "tile": false,
+      "daily": true,
+      "color": "#675894"
+    },
+    {
+      "field": "oob_logger1_water_temperature",
+      "key": "wt1_c",
+      "label": "Water temperature, logger 1",
+      "panel": "Water temperature",
+      "conv": "temp",
+      "unit": "°C",
+      "range": [
+        -5,
+        35
+      ],
+      "tile": true,
+      "color": "#0097A0",
+      "month_range": false
+    },
+    {
+      "field": "oob_logger2_water_temperature",
+      "key": "wt2_c",
+      "label": "Water temperature, logger 2",
+      "panel": "Water temperature",
+      "conv": "temp",
+      "unit": "°C",
+      "range": [
+        -5,
+        35
+      ],
+      "tile": false,
+      "color": "#163E70",
+      "month_range": false
+    },
+    {
+      "field": "oob_logger3_water_temperature",
+      "key": "wt3_c",
+      "label": "Water temperature, logger 3",
+      "panel": "Water temperature",
+      "conv": "temp",
+      "unit": "°C",
+      "range": [
+        -5,
+        35
+      ],
+      "tile": false,
+      "color": "#2E9B80",
+      "month_range": false
+    },
+    {
+      "field": "oob_logger4_water_temperature",
+      "key": "wt4_c",
+      "label": "Water temperature, logger 4",
+      "panel": "Water temperature",
+      "conv": "temp",
+      "unit": "°C",
+      "range": [
+        -5,
+        35
+      ],
+      "tile": false,
+      "color": "#F79026",
+      "month_range": false
+    },
+    {
+      "field": "oob_logger5_water_temperature",
+      "key": "wt5_c",
+      "label": "Water temperature, logger 5",
+      "panel": "Water temperature",
+      "conv": "temp",
+      "unit": "°C",
+      "range": [
+        -5,
+        35
+      ],
+      "tile": false,
+      "color": "#675894",
+      "month_range": false
+    },
+    {
+      "field": "oob_salinity_a",
+      "key": "sala_psu",
+      "label": "Salinity, sensor A",
+      "panel": "Salinity",
+      "unit": "PSU",
+      "range": [
+        0,
+        40
+      ],
+      "dec": 1,
+      "tile": true,
+      "color": "#0097A0"
+    },
+    {
+      "field": "oob_salinity_b",
+      "key": "salb_psu",
+      "label": "Salinity, sensor B",
+      "panel": "Salinity",
+      "unit": "PSU",
+      "range": [
+        0,
+        40
+      ],
+      "dec": 1,
+      "tile": false,
+      "color": "#163E70"
+    },
+    {
+      "field": "oob_rain",
+      "key": "rain_mm",
+      "label": "Rain",
+      "panel": "Rain",
+      "conv": "rain",
+      "unit": "mm",
+      "agg": "sum",
+      "range": [
+        0,
+        200
+      ],
+      "dec": 1,
+      "tile": true,
+      "daily": true,
+      "color": "#0096D6"
+    }
+  ],
+  "licor": {
+    "device": "22702458",
+    "map": {
+      "22685686-1": "oob_logger1_water_depth",
+      "22685686-3": "oob_logger1_water_temperature",
+      "22685686-4": "oob_logger1_barometric_pressure",
+      "22685690-1": "oob_logger2_water_depth",
+      "22685690-3": "oob_logger2_water_temperature",
+      "22685690-4": "oob_logger2_barometric_pressure",
+      "22685691-1": "oob_logger3_water_depth",
+      "22685691-3": "oob_logger3_water_temperature",
+      "22685691-4": "oob_logger3_barometric_pressure",
+      "22685692-1": "oob_logger4_water_depth",
+      "22685692-3": "oob_logger4_water_temperature",
+      "22685692-4": "oob_logger4_barometric_pressure",
+      "22738689-1": "oob_logger5_water_depth",
+      "22738689-3": "oob_logger5_water_temperature",
+      "22738689-4": "oob_logger5_barometric_pressure",
+      "22665391-1": "oob_salinity_a",
+      "22665391-2": "oob_salinity_a_temperature",
+      "22687712-1": "oob_salinity_b",
+      "22687712-2": "oob_salinity_b_temperature",
+      "22670806-1": "oob_rain"
+    }
+  },
+  "sister_sites": [
+    {
+      "label": "Camp Ellis",
+      "kind": "wave",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/camp-ellis/",
+      "lat": 43.4727,
+      "lon": -70.36053
+    },
+    {
+      "label": "Biddeford Pool",
+      "kind": "wave",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/biddeford-pool/",
+      "lat": 43.4376128,
+      "lon": -70.3492272
+    },
+    {
+      "label": "Ram Island Radar",
+      "kind": "radar",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/ram-island-radar/",
+      "lat": 43.467048,
+      "lon": -70.356464
+    },
+    {
+      "label": "Wood Island",
+      "kind": "wq",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/wood-island/",
+      "lat": 43.455593,
+      "lon": -70.317699
+    },
+    {
+      "label": "Jordan Point",
+      "kind": "wq",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/jordan-point/",
+      "lat": 43.460893,
+      "lon": -70.389691
+    },
+    {
+      "label": "Ferry Beach",
+      "kind": "wq",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/ferry-beach/",
+      "lat": 43.497213,
+      "lon": -70.379113
+    },
+    {
+      "label": "Goose Rocks Beach",
+      "kind": "wq",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/goose-rocks-beach/",
+      "lat": 43.396733,
+      "lon": -70.402301
+    },
+    {
+      "label": "Fathom Buoy",
+      "kind": "wq",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/fathom-buoy/",
+      "lat": 43.4769,
+      "lon": -70.3509,
+      "offline": true
+    },
+    {
+      "label": "Ram Island",
+      "kind": "wx",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/ram-island/",
+      "lat": 43.467126,
+      "lon": -70.356328
+    },
+    {
+      "label": "363 Acre Woods",
+      "kind": "wx",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/une-363-woods/",
+      "lat": 43.457447,
+      "lon": -70.411302
+    },
+    {
+      "label": "Great Pond",
+      "kind": "env",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/great-pond/",
+      "lat": 43.44379,
+      "lon": -70.348578
+    }
+  ]
+}

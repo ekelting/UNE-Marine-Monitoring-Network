@@ -117,5 +117,14 @@
     "color": "#b5559b",
     "legacy_repo": null,
     "icon": "env"
+  },
+  {
+    "slug": "old-orchard-beach-marsh",
+    "kind": "station",
+    "name": "Old Orchard Beach Marsh",
+    "lat": 43.4995,
+    "lon": -70.3985,
+    "color": "#2E9B80",
+    "legacy_repo": null
   }
 ]

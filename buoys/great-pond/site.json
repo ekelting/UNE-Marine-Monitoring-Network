@@ -180,6 +180,13 @@
       "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/biddeford-pool-marsh/",
       "lat": 43.453479,
       "lon": -70.372845
+    },
+    {
+      "label": "Old Orchard Beach Marsh",
+      "kind": "env",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/old-orchard-beach-marsh/",
+      "lat": 43.4995,
+      "lon": -70.3985
     }
   ],
   "env_full": true,

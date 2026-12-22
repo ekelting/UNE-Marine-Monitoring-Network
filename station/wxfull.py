@@ -415,6 +415,15 @@ def typical(df, D, days=30):
              (f'That\'s a typical day\'s strongest gust. The trees shelter the station, so the steady wind is only about {_cv(wind, "speed", 1, "m/s")}' if forest() else
               f'That\'s a typical day\'s strongest gust. Out on the island the steady wind is usually about {_cv(wind, "speed", 1, "m/s")}')
              + (f'; the stronger gusts come mostly from the {frm[len(", most often from the "):]}.' if frm else '.'))
+    pools = [(n, f'vp{n}_depth_m', f'vp{n}_temp_c') for n in (23, 24) if f'vp{n}_depth_m' in L and L[f'vp{n}_depth_m'].notna().sum() > 50]
+    if pools:
+        bits = []
+        for n, dk, tk in pools:
+            dd = L[dk].dropna()
+            ch = dd.iloc[-1] - dd.iloc[0]
+            bits.append(f'pool {n} is about {_cv(dd.iloc[-1], "len", 2, "m")} deep' + (f' and {"rising" if ch > 0 else "falling"}' if abs(ch) > 0.02 else ''))
+        t = [L[tk].dropna().iloc[-1] for _, _, tk in pools if L[tk].notna().any()]
+        card('The vernal pools', 'Lately ' + ' and '.join(bits) + '.' + (f' The water is {_cv(t[0], "temp", 0, "°C")}' + (f' and {_cv(t[1], "temp", 0, "°C")}.' if len(t) > 1 else '.') if t else ''))
     if 'rain' in R and R['rain'].notna().any():
         wet = R['rain'][R['rain'] >= 1]
         card(f'Rain on {len(wet)} of the last {int(R["rain"].notna().sum())} days',
@@ -567,3 +576,26 @@ def soil_heat(df):
              f'<div><b>{_cv(damp, "depth", 0, "cm")}</b><span>damping depth: the daily swing shrinks to a third every this far down</span></div>'
              f'<div><b>{lags[-1]} hours</b><span>for the afternoon warm-up to reach {_cv(dep[-1], "depth", 0, "cm")}</span></div></div>')
     return fig, stats
+
+
+def pools_fig(df):
+    """The two vernal pools: daily water depth (lines) with daily rain (bars)."""
+    L = bc.naive(df)
+    ks = [(n, f'vp{n}_depth_m') for n in (23, 24) if f'vp{n}_depth_m' in L and L[f'vp{n}_depth_m'].notna().sum() > 288 * 5]
+    if not ks:
+        return None
+    cols = {23: '#0097A0', 24: '#163E70'}
+    D = L[[k for _, k in ks]].resample('1D').mean()
+    x = [t.strftime('%Y-%m-%d') for t in D.index]
+    tr = []
+    if 'rain_mm' in L:
+        r = L['rain_mm'].resample('1D').sum(min_count=1).reindex(D.index)
+        tr.append(dict(type='bar', x=x, y=[None if v != v else round(float(v), 1) for v in r], name='rain', meta='rain', yaxis='y2',
+                       marker=dict(color='rgba(143,207,224,.6)'), hovertemplate='%{y:.1f} RUNIT<extra>rain</extra>'))
+    for n, k in ks:
+        tr.append(dict(type='scatter', mode='lines', x=x, y=[None if v != v else round(float(v), 3) for v in D[k]], name=f'pool {n}', meta='len',
+                       line=dict(color=cols[n], width=2.5), hovertemplate='%{y:.2f} LUNIT<extra>pool ' + str(n) + '</extra>'))
+    return dict(data=tr, layout=dict(height=360, margin=dict(l=60, r=60, t=40, b=40), hovermode='x unified', xaxis=dict(type='date'),
+                                     yaxis=dict(title='Water depth (LUNIT)', rangemode='tozero'),
+                                     yaxis2=dict(title='Rain (RUNIT)', overlaying='y', side='right', showgrid=False, autorange='reversed'),
+                                     legend=dict(orientation='h', y=1.12, x=0)))

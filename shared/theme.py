@@ -52,7 +52,7 @@ def tint(kind, t=.14):
 # Which instruments share a place (one photo, several ring icons) and which photo each page uses.
 KIND_OF = {'camp-ellis': 'wave', 'biddeford-pool': 'wave', 'ram-island-radar': 'radar', 'wood-island': 'wq',
            'jordan-point': 'wq', 'ferry-beach': 'wq', 'goose-rocks-beach': 'wq', 'fathom-buoy': 'wq',
-           'ram-island': 'wx', 'une-363-woods': 'wx', 'biddeford-pool-marsh': 'marsh', 'great-pond': 'pond'}
+           'ram-island': 'wx', 'une-363-woods': 'wx', 'biddeford-pool-marsh': 'marsh', 'great-pond': 'pond', 'old-orchard-beach-marsh': 'marsh'}
 PHOTO = {'camp-ellis': 'camp-ellis', 'wood-island': 'wood-island', 'jordan-point': 'jordan-point',
          'ram-island': 'ram-island', 'ram-island-radar': 'ram-island', 'une-363-woods': 'une-363-woods',
          'biddeford-pool': 'biddeford-pool', 'biddeford-pool-marsh': 'biddeford-pool', 'great-pond': 'biddeford-pool',
@@ -68,7 +68,8 @@ PILL = {'camp-ellis': ('hs_m', 'wave height', 'len'), 'biddeford-pool': ('hs_m',
         'ferry-beach': ('water_temp_c', 'water', 'temp'), 'goose-rocks-beach': ('water_temp_c', 'water', 'temp'),
         'fathom-buoy': ('water_temp_c', 'water', 'temp'), 'ram-island': ('wind_ms', 'wind', 'wind'),
         'une-363-woods': ('air_temp_c', 'air', 'temp'), 'biddeford-pool-marsh': ('water_level_m', 'marsh level', 'len'),
-        'great-pond': ('do_mgl', 'oxygen', 'do'), 'ram-island-radar': ('n_tracks', 'boats seen', 'count')}
+        'great-pond': ('do_mgl', 'oxygen', 'do'), 'ram-island-radar': ('n_tracks', 'boats seen', 'count'),
+        'old-orchard-beach-marsh': ('wl1_m', 'water depth', 'len')}
 
 
 def buoys():
@@ -519,7 +520,8 @@ DETAIL = {'camp-ellis': 'Spotter wave buoy · Saco Bay', 'biddeford-pool': 'Spot
           'jordan-point': 'BlueSonde · Saco River estuary', 'ferry-beach': 'BlueSonde · northern Saco Bay',
           'goose-rocks-beach': 'BlueSonde · Goose Rocks Beach', 'fathom-buoy': 'Water sensors + fish-tag receiver',
           'ram-island': 'Wind, rain, and sunlight on the island', 'une-363-woods': 'Weather and soil in the woods',
-          'biddeford-pool-marsh': 'Water level in the salt marsh', 'great-pond': 'Water level and oxygen in Great Pond'}
+          'biddeford-pool-marsh': 'Water level in the salt marsh', 'great-pond': 'Water level and oxygen in Great Pond',
+          'old-orchard-beach-marsh': 'Water levels across the West Grand marsh'}
 
 
 def nearby(slug, base='../', n=3):
@@ -614,7 +616,7 @@ def siblings(slug, base='../'):
 
 
 PLACE_NAME = {'biddeford-pool': 'Biddeford Pool', 'ram-island': 'Ram Island', 'camp-ellis': 'Camp Ellis'}
-KICKER = {'great-pond': 'Great Pond Station', 'biddeford-pool-marsh': 'Salt Marsh Station',
+KICKER = {'great-pond': 'Great Pond Station', 'biddeford-pool-marsh': 'Salt Marsh Station', 'old-orchard-beach-marsh': 'Salt marsh water-level network',
           'fathom-buoy': 'Fathom buoy · Water sensors + fish-tag receiver'}
 
 

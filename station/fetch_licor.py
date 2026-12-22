@@ -69,6 +69,12 @@ def main(max_minutes=40):
     obs_dir = os.path.join(data, 'obs')
     old = read_all(obs_dir)
     since = (old.index.max() if len(old) else pd.Timestamp(CFG.get('start_utc', '2025-12-01T00:00:00Z'))) - pd.Timedelta(hours=2)
+    # a sensor added to the map (or a new column) with little history yet: go back to the station's start once to fill it in
+    have = {c: (old[c].notna().sum() if c in old else 0) for c in set(MAP.values())}
+    if len(old) and any(n < 0.5 * len(old[old.index > old.index.max() - pd.Timedelta(days=30)]) for n in have.values()) and not os.path.exists(os.path.join(ROOT, 'data', '.licor_backfilled')):
+        since = pd.Timestamp(LC.get('backfill_from', CFG.get('start_utc', '2025-12-01T00:00:00Z')))
+        print(f'Backfilling new LI-COR channels from {since:%Y-%m-%d}')
+        open(os.path.join(ROOT, 'data', '.licor_backfilled'), 'w').write(pd.Timestamp.now(tz='UTC').isoformat())
     now = pd.Timestamp.now(tz='UTC')
     parts, errors, t0 = [], [], since
     while t0 < now:

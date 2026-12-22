@@ -91,6 +91,13 @@
       "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/great-pond/",
       "lat": 43.44379,
       "lon": -70.348578
+    },
+    {
+      "label": "Old Orchard Beach Marsh",
+      "kind": "env",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/old-orchard-beach-marsh/",
+      "lat": 43.4995,
+      "lon": -70.3985
     }
   ],
   "tide_station": "8418606",
