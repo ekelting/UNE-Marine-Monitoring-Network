@@ -468,8 +468,12 @@ LIVE_JS = r"""
       const old = Date.now()-Date.parse(d.last_obs) > 6*36e5;         // older than 6 h: say when it was measured
       const when = old ? ' · '+new Date(d.last_obs).toLocaleDateString([], {month:'short', day:'numeric'}) : '';
       el.classList.toggle('old', old);
-      el.innerHTML=fmt[kind](v,n)+'<small>'+el.dataset.lbl+when+'</small>'; }catch(e){}
+      el._paint=()=>{ el.innerHTML=fmt[kind](v,n)+'<small>'+el.dataset.lbl+when+'</small>'; }; el._paint(); }catch(e){}
   });
+  // repaint when the visitor switches units on this page
+  document.addEventListener('click',e=>{ if(!(e.target.closest&&e.target.closest('#u-si,#u-m,#u-us,#u-ft'))) return;
+    setTimeout(()=>{ try{ si=(localStorage.getItem('une-units')==='metric'); }catch(_){}
+      document.querySelectorAll('[data-live]').forEach(el=>el._paint&&el._paint()); },0); });
 })();
 """
 
@@ -571,7 +575,7 @@ def glossary(keys, here=None):
             continue
         seen.add(k)
         _, name, what, why, read = explain.E[k]
-        h = f'<p><b>Here:</b> {html.escape(here[k])}</p>' if here.get(k) else ''
+        h = f'<p><b>Here:</b> {here[k] if hasattr(here[k], "__html__") else html.escape(here[k])}</p>' if here.get(k) else ''
         out.append(f'<div class="gloss" id="ex-{k}"><b>{html.escape(name)}</b><div><p>{html.escape(what)}</p><p>{html.escape(why)}</p>'
                    f'<p><i>Reading it:</i> {html.escape(read)}</p>{h}</div></div>')
     return ''.join(out)

@@ -23,7 +23,7 @@ function chartFit(el, f, L){
   if (narrow) cfg.displayModeBar = false;
   const axes = Object.keys(L).filter(k=>/^[xy]axis\d*$/.test(k));
   // rose charts: legend right under the rose, chart only as tall as it needs to be
-  if (L.polar){
+  if (L.polar && !L.polar2){
     const n = f.data.filter(t=>t.showlegend!==false).length;
     if (W < 560){
       const legPx = 26 + 19*n, rose = Math.min(W - 40, 420), H = rose + legPx + 72;

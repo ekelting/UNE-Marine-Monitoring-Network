@@ -104,7 +104,7 @@ def cloud_cover(k):
 def _cv(x, c, d=0, u=''):
     if x is None or not np.isfinite(x):
         return '—'
-    return f'<span class="cv" data-v="{x:.4g}" data-c="{c}" data-u="{u}" data-d="{d}">{x:.{d}f} {u}</span>'
+    return f'<span class="cv" data-v="{x:.4g}" data-c="{c}" data-u="{u}" data-d="{d}">{x:.{1 if d == 9 else d}f} {u}</span>'
 
 
 def _tt(x, c, d=0):
@@ -285,10 +285,10 @@ def every_day(D, ramp_t=None, ramp_at=None):
         frm = COMP[int(round(dr / 22.5)) % 16]
         return f'<span class="c" data-tt="{d}: strongest gust {_tt(v, "speed")} from the {frm}">{head_svg(c[1], round(c[3] * 90), round((dr + 180) % 360))}</span>'
     if D['gust'].notna().any():
-        key = (f'<span>{head_svg("#C9C7BF", 100, 0).replace("width:100%;height:100%", "width:13px;height:13px;vertical-align:-2px;margin-right:4px;display:inline-block")}calm (under {_cv(1.79, "speed", 0, "m/s")})</span>'
+        key = (f'<span>{head_svg("#C9C7BF", 100, 0).replace("width:100%;height:100%", "width:13px;height:13px;vertical-align:-2px;margin-right:4px;display:inline-block")}calm (under {_cv(1.79, "speed", 9, "m/s")})</span>'
                f'<span>{head_svg("#7DB7D2", 100, 0).replace("width:100%;height:100%", "width:13px;height:13px;vertical-align:-2px;margin-right:4px;display:inline-block")}light</span>'
-               f'<span>{head_svg("#0096D6", 100, 0).replace("width:100%;height:100%", "width:13px;height:13px;vertical-align:-2px;margin-right:4px;display:inline-block")}breezy (over {_cv(3.13, "speed", 0, "m/s")})</span>'
-               f'<span>{head_svg("#163E70", 100, 0).replace("width:100%;height:100%", "width:13px;height:13px;vertical-align:-2px;margin-right:4px;display:inline-block")}windy (over {_cv(4.47, "speed", 0, "m/s")})</span>')
+               f'<span>{head_svg("#0096D6", 100, 0).replace("width:100%;height:100%", "width:13px;height:13px;vertical-align:-2px;margin-right:4px;display:inline-block")}breezy (over {_cv(3.13, "speed", 9, "m/s")})</span>'
+               f'<span>{head_svg("#163E70", 100, 0).replace("width:100%;height:100%", "width:13px;height:13px;vertical-align:-2px;margin-right:4px;display:inline-block")}windy (over {_cv(4.47, "speed", 9, "m/s")})</span>')
         blocks.append(('How gusty', 'One arrowhead per day, pointing the way that day\'s strongest gust blew; the darker and bigger, the stronger the gust.', key, grid(c_gust)))
     # rain: dot sized by the day's total
     if D['rain'].notna().any():

@@ -317,22 +317,35 @@ def build_figs(S):
                                 yaxis=dict(type='category', categoryorder='array', categoryarray=months, fixedrange=True, showgrid=False)))
 
     # ---------- wind rose ----------
-    if S.get('wxD') is not None and 'wind_dir' in df and 'gust_ms' in df:   # gusts, in the same colours as the day-by-day gust arrows
-        d = df[['wind_dir', 'gust_ms']].dropna()
-        d = d[d['gust_ms'] >= 0.45]
-        if len(d) > 100:
-            comp = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
-            sector = ((d['wind_dir'] % 360 + 11.25) // 22.5 % 16).astype(int).map(lambda i: comp[i])
-            mph = d['gust_ms'] * 2.23694
-            labs = ['calm (under 4 mph)', 'light (4–7 mph)', 'breezy (7–10 mph)', 'windy (10+ mph)']
-            cols = ['#C9C7BF', '#7DB7D2', '#0096D6', '#163E70']
-            cut_ = pd.cut(mph, bins=[0, 4, 7, 10, 1e9], labels=labs, right=False)
+    if S.get('wxD') is not None and 'wind_dir' in df and 'gust_ms' in df:   # steady wind and gusts side by side, in the day-by-day gust colours
+        comp = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
+        labs = ['calm (under {speed:1.79:9})', 'light', 'breezy (over {speed:3.13:9})', 'windy (over {speed:4.47:9})']
+        cols = ['#C9C7BF', '#7DB7D2', '#0096D6', '#163E70']
+        tr, rmax = [], 0
+        for i, (col_, sub_) in enumerate((('wind_ms', 'polar'), ('gust_ms', 'polar2'))):
+            if col_ not in df:
+                continue
+            d = df[['wind_dir', col_]].dropna()
+            d = d[d[col_] >= 0.45]
+            if len(d) < 100:
+                continue
+            sector = ((d['wind_dir'] % 360 + 11.25) // 22.5 % 16).astype(int).map(lambda j: comp[j])
+            cut_ = pd.cut(d[col_] * 2.23694, bins=[0, 4, 7, 10, 1e9], labels=labs, right=False)
             tab = (pd.crosstab(sector, cut_, normalize=True) * 100).reindex(comp).fillna(0)
-            tr = [dict(type='barpolar', name=c, r=_clean(tab[c].values) if c in tab else [0] * 16, theta=comp, marker=dict(color=col),
-                       hovertemplate='from %{theta}: %{r:.1f}% of the time<extra>' + c + '</extra>') for c, col in zip(labs, cols)]
+            rmax = max(rmax, float(tab.sum(axis=1).max()))
+            what = 'wind' if i == 0 else 'gusts'
+            tr += [dict(type='barpolar', name=c, r=_clean(tab[c].values) if c in tab else [0] * 16, theta=comp, marker=dict(color=cc), subplot=sub_,
+                        legendgroup=c, showlegend=(i == 1), hovertemplate=what + ' from %{theta}: %{r:.1f}% of the time<extra>' + c + '</extra>')
+                   for c, cc in zip(labs, cols)]
+        if tr:
+            pol = lambda x0, x1: dict(domain=dict(x=[x0, x1], y=[0.1, 1]), bgcolor='rgba(0,0,0,0)',  # noqa: E731
+                                      angularaxis=dict(direction='clockwise', rotation=90, linecolor='#E3E2DC', gridcolor='#E3E2DC'),
+                                      radialaxis=dict(ticksuffix='%', angle=90, range=[0, rmax * 1.05], linecolor='#E3E2DC', gridcolor='#E3E2DC'))
             figs['rose'] = dict(data=tr, layout=dict(
-                polar=dict(domain=dict(x=[0, 0.62]), angularaxis=dict(direction='clockwise', rotation=90), radialaxis=dict(ticksuffix='%', angle=90)),
-                legend=dict(title=dict(text='Gusts'), x=0.72, y=0.5, yanchor='middle'), height=400, margin=dict(l=30, r=20, t=30, b=30)))
+                polar=pol(0, 0.46), polar2=pol(0.54, 1), height=470, margin=dict(l=30, r=30, t=70, b=20),
+                legend=dict(orientation='h', x=0.5, xanchor='center', y=0, yanchor='top'),
+                annotations=[dict(text='<b>Steady wind</b>', x=0.23, y=1.16, xref='paper', yref='paper', showarrow=False, font=dict(size=14)),
+                             dict(text='<b>Gusts</b>', x=0.77, y=1.16, xref='paper', yref='paper', showarrow=False, font=dict(size=14))]))
     elif 'wind_dir' in df and 'wind_ms' in df:
         d = df[['wind_dir', 'wind_ms']].dropna()
         d = d[d['wind_ms'] > 0.3]
@@ -440,11 +453,12 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     for v in bc.VARS:
         k, ek = v['key'], explain.FOR_KEY.get(v['key'])
         if ek and k in st and 'median' in st[k] and ek not in here and ek != 'solar':
-            here[ek] = f'typically {bc.fmt(st[k]["median"], k).split(" (")[0]}; {bc.fmt(st[k]["min"], k).split(" (")[0]} to {bc.fmt(st[k]["max"], k).split(" (")[0]} so far.'
+            v_ = bc.VBY[k]; d_ = 0 if v_.get('conv') in ('temp', 'speed') else None
+            here[ek] = wxfull.Safe(f'typically {cv(st[k]["median"], v_, d_)}; {cv(st[k]["min"], v_, d_)} to {cv(st[k]["max"], v_, d_)} so far.')
     if 'solar_wm2' in st:
         here['solar'] = f'brightest so far {st["solar_wm2"]["max"]:.0f} W/m².'
     if 'rain_mm' in st:
-        here['rain'] = f'{bc.fmt(st["rain_mm"]["total"], "rain_mm")} since {st["first"]:%b %Y}.'
+        here['rain'] = wxfull.Safe(f'{cv(st["rain_mm"]["total"], bc.VBY["rain_mm"], 1)} since {st["first"]:%b %Y}.')
     exp_keys = [explain.FOR_KEY[v['key']] for v in bc.VARS if v['key'] in df and v['key'] in explain.FOR_KEY]
     explain_html = explain.SECTION.format(cards=explain.cards(exp_keys, here))
     emoji = bc.CFG.get('emoji', '🌦️')
@@ -489,7 +503,8 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                            f'calm days shrink to a dot, and the biggest arrows are days averaging <span class="cv" data-v="{figs["windcal"]["layout"]["meta"]["cap"]}" data-c="speed" data-d="0" data-u="m/s"></span> or more.',
                            '<div id="windcal" class="chart"></div><button type="button" class="seg" id="wc-all" hidden style="margin-top:8px"></button>', wide=True)
     if has('rose'):
-        pat += theme.panel('Where the wind comes from', ('Each wedge shows how often the gusts come from that direction; colours match the gust arrows under full record. '
+        pat += theme.panel('Where the wind comes from', ('Each wedge shows how often the steady wind and the gusts come from that direction, both on the same scale; colours match the gust arrows under full record. '
+                            'Under the trees the steady wind is almost always calm, while the gusts reach breezy and windy. '
                            if S.get('wxD') is not None else 'Each wedge shows how often the wind blows from that direction; colours show how strong. ')
                            + 
                            'Distance from the centre = % of the time.', '<div id="rose" class="chart"></div>', wide=True)
@@ -765,7 +780,9 @@ const CONV = {temp:c=>c*9/5+32, dtemp:c=>c*9/5, speed:v=>v*2.23694, rain:v=>v/25
 const UNITS = {us:{temp:'°F', dtemp:'°F', speed:'mph', rain:'in', len:'ft'}, si:{temp:'°C', dtemp:'°C', speed:'m/s', rain:'mm', len:'m'}};
 function unitKey(){ return unit==='si' ? 'metric' : 'us'; }
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
-function sub(s){ if (typeof s!=='string') return s; const u=UNITS[unit]; return s.replaceAll('TUNIT',u.temp).replaceAll('SUNIT',u.speed).replaceAll('RUNIT',u.rain).replaceAll('LUNIT',u.len); }
+function sub(s){ if (typeof s!=='string') return s; const u=UNITS[unit];
+  s=s.replace(/\{(temp|dtemp|speed|rain|len):([-\d.]+):(\d)\}/g,(_,c,v,d)=>{ v=+v; return (unit==='us'&&CONV[c]) ? CONV[c](v).toFixed(c==='rain'?2:(d==='9'?0:+d))+' '+UNITS.us[c] : v.toFixed(d==='9'?1:+d)+' '+UNITS.si[c]; });
+  return s.replaceAll('TUNIT',u.temp).replaceAll('SUNIT',u.speed).replaceAll('RUNIT',u.rain).replaceAll('LUNIT',u.len); }
 function conv(a,f){return Array.isArray(a)? a.map(x=>Array.isArray(x)? conv(x,f) : (x==null? null: f(x))) : a;}
 function themed(layout){
   const ink=css('--ink2'), grid=css('--grid');
@@ -877,12 +894,16 @@ function render(){
       ax.forEach((k,i)=>{ if(i) y-=gapPx; y-=bands[i]; const top=y, bot=y-panelPx; L[k].domain=[Math.max(0,bot/plotPx), top/plotPx];
         const nm=lg(k); if(L[nm]) Object.assign(L[nm],{x:0, xanchor:'left', y:top/plotPx, yanchor:'bottom', font:{size:10.5}}); y=bot; });
       L.height=plotPx+mt+mb; el.style.height=L.height+'px'; }
+    if (id==='rose' && L.polar2 && el.clientWidth<600){   // phones: the two roses stacked
+      L.polar.domain={x:[0,1],y:[0.56,0.97]}; L.polar2.domain={x:[0,1],y:[0.06,0.47]}; L.height=820; el.style.height='820px';
+      L.annotations[0].x=0.5; L.annotations[0].y=1.0; L.annotations[1].x=0.5; L.annotations[1].y=0.5; L.annotations[1].yanchor='bottom';
+      L.margin={l:30,r:30,t:40,b:20}; L.legend=Object.assign({},L.legend,{y:-0.01}); }
     if (L.meta && L.meta.soil){ soilUnits(f, L, unit==='us'); el.style.height=L.height+'px'; }
     const cfg = L.map ? {responsive:true,displaylogo:false,modeBarButtonsToRemove:['lasso2d','select2d']} : chartFit(el, f, L);
     try { Plotly.react(el,f.data,L,cfg); } catch(e){ console.error(id,e); }
     if (id==='timeline' && !el._tlHook && el.on){ el._tlHook=true; el.on('plotly_relayout', ev=>tlZoom(el, ev)); }
   }
-  document.querySelectorAll('.cv').forEach(el=>{ const v=parseFloat(el.dataset.v), c=el.dataset.c, d=+(el.dataset.d||1); if(isNaN(v)) return;
+  document.querySelectorAll('.cv').forEach(el=>{ const v=parseFloat(el.dataset.v), c=el.dataset.c, d9=el.dataset.d==='9', d=d9?(unit==='us'?0:1):+(el.dataset.d||1); if(isNaN(v)) return;
     if (unit==='us' && CONV[c]) el.textContent = CONV[c](v).toFixed(c==='rain'? 2 : (c==='len'? 1 : d)).replace(/^-(0\.?0*)$/,'$1') + ' ' + UNITS.us[c];
     else el.textContent = v.toFixed(d).replace(/^-(0\.?0*)$/,'$1') + ' ' + (UNITS.si[c] || el.dataset.u); });
   document.querySelectorAll('[data-tt]').forEach(el=>{ el.title=el.dataset.tt.replace(/\{(\w+):([-\d.]+):(\d)\}/g,(_,c,v,d)=>{ v=+v;

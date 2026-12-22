@@ -161,7 +161,7 @@ E = {
     'wind': ('💨', 'Wind',
              'Average wind speed, the strongest gust, and the direction the wind is blowing from.',
              'Wind builds waves, pushes water against the shore, mixes oxygen into the water, and dries out soils.',
-             'Light: under 10 mph. Breezy: 10–20 mph. Strong: 25+ mph. Gale: 39+ mph.'),
+             'Light: under 10 mph (4.5 m/s). Breezy: 10–20 mph (4.5–9 m/s). Strong: 25+ mph (11 m/s). Gale: 39+ mph (17 m/s).'),
     'rain': ('🌧️', 'Rain',
              'Rain measured in a gauge, totalled for each hour and day.',
              'Rain washes fresh water, sediment, nutrients, and sometimes pollution off the land into ponds, marshes, and the bay — watch '
@@ -218,7 +218,7 @@ def cards(keys, here=None):
         out.append(f'<div class="card ex" id="ex-{k}"><div class="i-emoji">{em}</div><div><h4>{html.escape(name)}</h4>'
                    f'<p><b>What it is:</b> {html.escape(what)}</p><p><b>Why it matters:</b> {html.escape(why)}</p>'
                    f'<p class="read">📏 {html.escape(read)}</p>'
-                   + (f'<p class="here">📍 <b>Here:</b> {html.escape(h)}</p>' if h else '') + '</div></div>')
+                   + (f'<p class="here">📍 <b>Here:</b> {h if hasattr(h, "__html__") else html.escape(h)}</p>' if h else '') + '</div></div>')
     return ''.join(out)
 
 
