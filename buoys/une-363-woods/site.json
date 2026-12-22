@@ -386,5 +386,12 @@
       "lat": 43.44379,
       "lon": -70.348578
     }
-  ]
+  ],
+  "wx_full": true,
+  "open_sky": {
+    "dir": "../ram-island",
+    "field": "ram_par",
+    "name": "Ram Island",
+    "note": "Ram Island's feed carries its sunlight in the PAR field and PAR in the sunlight field; this is the sunlight."
+  }
 }

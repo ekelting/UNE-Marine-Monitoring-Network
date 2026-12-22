@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 
 import core as bc
+import wxfull
 
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'shared'))
 import explain  # noqa: E402
@@ -233,14 +234,25 @@ def build_figs(S):
         x = [d.strftime('%Y-%m-%d') for d in dy.index]
         PX = 130 / 47.5            # pixels per cm of soil, the same in both pictures
         def _hdate(): return '%{x|%b %-d, %Y}'
+        WXD = S.get('wxD')
+        sunp = wxfull.sunshine(WXD) if WXD is not None else None
         if len(st_k) > 1:
             dep = [int(k.split('_')[-1]) for k in st_k]
             edges = [0] + [(a + b) / 2 for a, b in zip(dep, dep[1:])] + [dep[-1] + (dep[-1] - dep[-2]) / 2]
             air = _clean(dy['air_temp_c_mean'].values) if 'air_temp_c_mean' in dy else None
             z = [_clean(dy[f'{k}_mean'].values) for k in st_k]
             allv = [v for row in z + ([air] if air else []) for v in row if v is not None]
-            dpx = edges[-1] * PX; airpx, gap = (22, 12) if air else (0, 0); plot = dpx + airpx + gap
+            sun = None
+            if sunp is not None and len(sunp) and sunp.notna().any():
+                sun = [None if not np.isfinite(sunp.get(pd.Timestamp(d), np.nan)) else round(float(sunp.get(pd.Timestamp(d))))
+                       for d in dy.index]
+            dpx = edges[-1] * PX; airpx, gap = (22, 12) if air else (0, 0); sunpx, gap2 = (22, 4) if sun else (0, 0)
+            plot = dpx + airpx + gap + sunpx + gap2
             tr = []
+            if sun:
+                tr.append(dict(type='heatmap', x=x, y=['sun'], z=[sun], zmin=0, zmax=100, showscale=False, yaxis='y3', meta='soilsun',
+                               colorscale=[[0, '#231F20'], [.2, '#5B4A2E'], [.55, '#E8B04B'], [1, '#FFE89A']],
+                               hovertemplate=_hdate() + ' · sunshine: %{z}% of a clear day<extra></extra>'))
             if air:
                 tr.append(dict(type='heatmap', x=x, y=['air'], z=[air], colorscale=SOIL_T, zmin=min(allv), zmax=max(allv), showscale=False,
                                yaxis='y2', meta='soilz-temp', hovertemplate=_hdate() + ' · air: %{z:.1f} TUNIT<extra></extra>'))
@@ -251,7 +263,9 @@ def build_figs(S):
                        meta=dict(soil=dict(depths=dep, edges=edges)), xaxis=dict(type='date', showgrid=False),
                        yaxis=dict(domain=[0, dpx / plot], showgrid=False, ticks='outside', zeroline=False))
             if air:
-                lay['yaxis2'] = dict(domain=[(dpx + gap) / plot, 1], showgrid=False, zeroline=False)
+                lay['yaxis2'] = dict(domain=[(dpx + gap) / plot, (dpx + gap + airpx) / plot], showgrid=False, zeroline=False)
+            if sun:
+                lay['yaxis3'] = dict(domain=[(plot - sunpx) / plot, 1], showgrid=False, zeroline=False)
             figs['soilt'] = dict(data=tr, layout=lay)
         if len(sm_k) > 1:
             bot = [int(k.split('_')[-1]) for k in sm_k]
@@ -326,6 +340,8 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     st = S['stats']
     lt = st['latest']
     df = S['df']
+    if bc.CFG.get('wx_full'):
+        S['wxD'] = wxfull.daily_table(S['df'])
     figs = build_figs(S)
     now = pd.Timestamp.now(tz=bc.LOCAL_TZ)
     age_h = (now - st['last']) / pd.Timedelta(hours=1)
@@ -489,7 +505,8 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                             '<div id="days" class="chart"></div>', wide=True)
     if has('soilt'):
         full += theme.panel('Air and soil temperature by depth', 'Like a slice through the ground: depth runs down the side, days run across, and colour is the daily average temperature. '
-                            'The strip on top is the air. Watch summer warmth sink downward and winter cold follow.', '<div id="soilt" class="chart" style="min-height:0"></div>', wide=True)
+                            + ('The strips on top are the sunshine (how much of a clear day\'s sunlight reached ' + bc.CFG['open_sky'].get('name', 'a nearby station') + ', in the open: dark is overcast, bright yellow is clear) and the air. '
+                             if has('soilt') and any(t.get('meta') == 'soilsun' for t in figs['soilt']['data']) else 'The strip on top is the air. ') + 'Watch summer warmth sink downward and winter cold follow.', '<div id="soilt" class="chart" style="min-height:0"></div>', wide=True)
     if has('soilm'):
         full += theme.panel('Rain and soil moisture by depth', 'The same slice for water: colour is how much of the soil is water each day, with daily rain on top. '
                             'Each storm shows up as a dark streak soaking down through the layers.', '<div id="soilm" class="chart" style="min-height:0"></div>', wide=True)
@@ -521,7 +538,13 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                           note=('Bar = that month\'s total, coloured on one scale for the whole record. Hover or tap a month for its days.' if tot else
                                 'Bar = lowest to highest reading that month, coloured on one scale for the whole record; dot (coloured on the same scale) and number = monthly average. '
                                 'Hover or tap a month for its days, low, and high.')))
-    full += theme.panel('Month by month', 'Pick a measurement to see each month, newest first.', theme.month_picker('mo', mmeas), wide=True)
+    if S.get('wxD') is not None:
+        full += theme.panel('Month by month', 'One row per month, newest first. Hover or tap a month for more.',
+                            wxfull.month_by_month(S['wxD'], month_ramp(bc.VBY['air_temp_c']), month_ramp(bc.VBY['rain_mm']), theme.ramp_at), wide=True)
+        full += theme.panel('Every day', 'Pick a question; every day since the station started, one row per month. Hover or tap a day for its numbers.',
+                            wxfull.every_day(S['wxD']), wide=True)
+    else:
+        full += theme.panel('Month by month', 'Pick a measurement to see each month, newest first.', theme.month_picker('mo', mmeas), wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
     dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
     DATA = (f'<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
@@ -834,6 +857,8 @@ function render(){
   document.querySelectorAll('.cv').forEach(el=>{ const v=parseFloat(el.dataset.v), c=el.dataset.c, d=+(el.dataset.d||1); if(isNaN(v)) return;
     if (unit==='us' && CONV[c]) el.textContent = CONV[c](v).toFixed(c==='rain'? 2 : (c==='len'? 1 : d)) + ' ' + UNITS.us[c];
     else el.textContent = v.toFixed(d) + ' ' + (UNITS.si[c] || el.dataset.u); });
+  document.querySelectorAll('[data-tt]').forEach(el=>{ el.title=el.dataset.tt.replace(/\{(\w+):([-\d.]+):(\d)\}/g,(_,c,v,d)=>{ v=+v;
+    return (unit==='us' && CONV[c]) ? CONV[c](v).toFixed(c==='rain'?2:+d)+' '+UNITS.us[c] : v.toFixed(+d)+' '+UNITS.si[c]; }); });
   document.querySelectorAll('[data-map]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.map===mapMode));
   try { renderMap(); } catch(e){ console.error('map', e); }
   document.getElementById('u-us').setAttribute('aria-pressed', unit==='us');
