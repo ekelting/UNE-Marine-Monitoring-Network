@@ -182,6 +182,7 @@ FAVICON = ('<link rel="icon" href="data:image/svg+xml,' + logo_mark(64, 'line', 
 NAV = [('stations', 'Stations', '#stations'), ('analyses', 'Analyses', 'analysis/'),
        ('teach', 'Teach with it', 'teach/'), ('about', 'About', 'about/')]
 LIVE_URL = 'https://data.iceandclimate.org/'
+ANALYSES_MENU = [('Connecting the Data', 'analysis/'), ('Compare the stations', 'compare/'), ('Saco Bay, Explained', 'saco-bay/')]
 
 
 def header(base='../', active=''):
@@ -189,7 +190,14 @@ def header(base='../', active=''):
         if k == 'stations':
             return '#stations' if base == './' else base + '#stations'
         return base + h
-    links = ''.join(f'<a href="{href(k, h)}"{" aria-current=page" if k == active else ""}>{t}</a>' for k, t, h in NAV)
+    def item(k, t, h):
+        a = f'<a href="{href(k, h)}"{" aria-current=page" if k == active else ""}>{t}</a>'
+        if k != 'analyses':
+            return a
+        sub = ''.join(f'<a href="{base}{u}">{n}</a>' for n, u in ANALYSES_MENU)
+        return (f'<div class="navdd"><a href="{href(k, h)}" aria-haspopup="true"{" aria-current=page" if k == active else ""}>{t}<span class="dd" aria-hidden="true">▾</span></a>'
+                f'<div class="ddm" role="menu">{sub}</div></div>')
+    links = ''.join(item(k, t, h) for k, t, h in NAV)
     links += f'<a class="live" href="{LIVE_URL}">Live readings on UNE Monitoring ↗</a>'
     return (f'<header class="site"><a class="brand" href="{base}" aria-label="{SITE_NAME}, home">{logo_mark(46)}{wordmark(cls='one')}</a>'
             f'<button class="navbtn" aria-expanded="false" aria-controls="mainnav" onclick="this.setAttribute(\'aria-expanded\',this.getAttribute(\'aria-expanded\')!==\'true\')">Menu</button>'
@@ -225,9 +233,16 @@ header.site .brand{font-size:clamp(16px,1.3vw,18px);text-decoration:none;font-we
 header.site nav{margin-left:auto;display:flex;gap:clamp(14px,1.6vw,24px);font-weight:700;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase}
 header.site nav a{text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
 header.site nav a[aria-current]{border-bottom-color:var(--ink)}
+.navdd{position:relative;display:flex;align-items:center}.navdd .dd{font-size:10px;margin-left:5px;display:inline-block;transform:translateY(-1px)}
+.navdd .ddm{display:none;position:absolute;top:100%;left:-14px;padding-top:10px;z-index:60;min-width:230px}
+.navdd .ddm::before{content:"";position:absolute;inset:10px 0 0 0;background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.14);z-index:-1}
+.navdd .ddm a{display:block;padding:10px 16px;border:0;text-transform:none;letter-spacing:0;font-size:15px;font-weight:700;white-space:nowrap}
+.navdd .ddm a:hover{background:var(--chip);opacity:1}.navdd .ddm a:first-child{margin-top:4px}.navdd .ddm a:last-child{margin-bottom:4px}
+.navdd:hover .ddm,.navdd:focus-within .ddm{display:block}
 .navbtn{display:none;margin-left:auto;font:700 14px Figtree,sans-serif;letter-spacing:.08em;text-transform:uppercase;background:none;border:2px solid var(--ink);border-radius:999px;padding:6px 14px;color:var(--ink);cursor:pointer}
 @media (max-width:900px){.navbtn{display:block}header.site nav{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;gap:0;background:var(--paper);border-bottom:2px solid var(--ink);padding:6px 16px 12px}
- header.site nav a{padding:10px 0;border-bottom:1px solid var(--line)}.navbtn[aria-expanded="true"]+nav{display:flex}}
+ header.site nav a{padding:10px 0;border-bottom:1px solid var(--line)}.navbtn[aria-expanded="true"]+nav{display:flex}
+ .navdd{display:block}.navdd .dd{display:none}.navdd .ddm{display:block;position:static;padding:0 0 0 16px;min-width:0}.navdd .ddm::before{display:none}.navdd .ddm a{font-size:15px;padding:9px 0;border-bottom:1px solid var(--line)}}
 /* footer */
 footer.site{display:grid;grid-template-columns:200px repeat(3,minmax(0,1fr));gap:20px 40px;align-items:start;padding:36px clamp(16px,3vw,40px);background:var(--ink);color:#C9C6BE;font-size:14px;line-height:1.5}
 footer.site b{color:#FFFFFF}footer.site a{color:#C9C6BE}
