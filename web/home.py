@@ -148,7 +148,7 @@ def finds_band():
             '<div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h2 id="finds-h">What the data show</h2>'
             '<span class="fsub">Questions about our coast answered with UNE instruments</span></div>'
             f'<div class="fgrid">{cc}</div>'
-            '<div class="flinks"><a href="./analysis/">All analyses →</a><a href="./saco-bay/">Saco Bay, explained →</a><a href="./trip-check/">Trip check →</a></div>'
+            '<div class="flinks"><a href="./analysis/">All analyses →</a><a href="./saco-bay/">Saco Bay, explained →</a></div>'
             '</div></section>')
 
 
