@@ -62,8 +62,78 @@ def hero_map():
     return svg
 
 
+def _flood_decades():
+    """Average days a year Portland's water reached 12 ft (MLLW), by decade, from NOAA's daily highs (as in the analyses)."""
+    import pandas as pd
+    p = os.path.join(HERE, '..', 'analysis', 'ext', 'portland_daymax.csv')
+    try:
+        d = pd.read_csv(p, parse_dates=['date']).set_index('date').max_m
+    except Exception:
+        return None
+    thr = 12 * 0.3048
+    g = d.groupby(d.index.year); n = g.count(); days = g.apply(lambda x: int((x >= thr).sum()))
+    yrs = days[n >= 330]
+    dec = yrs.groupby((yrs.index // 10) * 10).mean()
+    first = yrs[yrs.index < 1950].mean(); last = yrs[yrs.index >= yrs.index.max() - 9].mean()
+    return dict(dec=[(int(k), float(v)) for k, v in dec.items()], first=float(first), last=float(last))
+
+
+def finds_band():
+    """'What the data show': the deep-ocean band whose wave rises over the bottom of the map."""
+    T = 'font-family="Figtree,system-ui,sans-serif"'
+    W = 'fill="#FFFFFF" font-weight="700"'
+    river = (f'<svg class="mini" viewBox="0 0 220 64" {T} role="img" aria-label="Salinity drop when the river is high: Wood Island 2 PSU, Ferry Beach none">'
+             '<text x="0" y="10" font-size="10" fill="#AFC3D6">salinity drop when the river is high</text>'
+             f'<rect x="0" y="18" width="150" height="15" rx="3" fill="#F26649"/><text x="156" y="30" font-size="11" {W}>Wood Island −2</text>'
+             f'<rect x="0" y="42" width="3" height="15" fill="#0096D6"/><text x="10" y="54" font-size="11" {W}>Ferry Beach 0</text></svg>')
+    frost = (f'<svg class="mini" viewBox="0 0 220 64" {T} role="img" aria-label="Frost-free days: Ram Island 230, 363 Acre Woods 173">'
+             '<text x="0" y="10" font-size="10" fill="#AFC3D6">frost-free days</text>'
+             f'<rect x="0" y="18" width="160" height="15" rx="3" fill="#0096D6"/><text x="166" y="30" font-size="11" {W}>230</text>'
+             f'<rect x="0" y="42" width="120" height="15" rx="3" fill="#7DB7D2"/><text x="126" y="54" font-size="11" {W}>173</text>'
+             '<text x="5" y="29" font-size="10" fill="#fff" font-weight="700">Ram Island</text><text x="5" y="53" font-size="10" fill="#0B2A4A" font-weight="700">Woods</text></svg>')
+    ticks = ''.join(f'<line x1="{x}" y1="34" x2="{x}" y2="42" stroke="#AFC3D6"/><text x="{x}" y="56" font-size="9" fill="#AFC3D6" text-anchor="middle">{m}</text>'
+                    for x, m in [(10, 'Jun'), (60, 'Jul'), (110, 'Aug'), (160, 'Sep'), (210, 'Oct')])
+    layers = (f'<svg class="mini" viewBox="0 0 220 64" {T} role="img" aria-label="Timeline: summer layering ended on September 25">'
+              f'<text x="0" y="10" font-size="10" fill="#AFC3D6">Camp Ellis, 2026</text><line x1="0" y1="38" x2="220" y2="38" stroke="#AFC3D6" stroke-width="1.5"/>{ticks}'
+              f'<circle cx="200" cy="38" r="7" fill="#F79026"/><text x="200" y="24" font-size="10" {W} text-anchor="middle">Sep 25</text></svg>')
+    fl = _flood_decades()
+    if fl:
+        dec = fl['dec']; mx = max(v for _, v in dec) or 1; bw = 220 / len(dec)
+        bars = ''.join(f'<rect x="{i*bw+2:.1f}" y="{52-40*v/mx:.1f}" width="{bw-4:.1f}" height="{max(1,40*v/mx):.1f}" rx="2" fill="{"#8FD9BF" if y >= 2010 else "#4F8F86"}"/>' for i, (y, v) in enumerate(dec))
+        labs = f'<text x="0" y="63" font-size="9" fill="#AFC3D6">{dec[0][0]}s</text><text x="220" y="63" font-size="9" fill="#AFC3D6" text-anchor="end">{dec[-1][0]}s</text>'
+        sea = (f'<svg class="mini" viewBox="0 0 220 66" {T} role="img" aria-label="Days a year Portland reached 12 feet, by decade, {dec[0][0]}s to {dec[-1][0]}s">'
+               f'<text x="0" y="8" font-size="10" fill="#AFC3D6">days a year at 12 ft, by decade</text>{bars}{labs}</svg>')
+        ratio = fl['last'] / fl['first'] if fl['first'] > 0 else 0
+        sea_n, sea_u = (f'{ratio:.0f}×', 'as often') if ratio >= 2 else (f'{fl["last"]:.0f}', 'days a year')
+        sea_a = (f'Before 1950 Portland’s water reached 12 ft, where low wharves flood, on under {max(1, round(fl["first"]))} day a year. '
+                 f'The last ten years averaged about {fl["last"]:.0f}.')
+    else:
+        sea, sea_n, sea_u = '', '12', 'ft'
+        sea_a = 'Count the days each year Portland’s water reached 12 ft, the level where low wharves start to flood, back to 1912.'
+    cards = [('#F9A08A', 'RIVER AND BAY', '2', 'PSU fresher', 'Does the Saco reach the beaches?', river,
+              'When the river runs high, Wood Island freshens by 2 PSU. Ferry Beach, north of the jetty, doesn’t change.', './analysis/'),
+             ('#8FD3F5', 'COASTAL CLIMATE', '57', 'more days', 'How much milder is the island?', frost,
+              'Ram Island had 230 frost-free days; the woods 3 miles inland had 173.', './analysis/'),
+             ('#FFD866', 'BELOW THE SURFACE', 'Sep 25', '', 'When did summer’s layers end?', layers,
+              'One storm mixed Camp Ellis top to bottom, and the warm top and cold bottom never separated again.', './analysis/'),
+             ('#8FD9BF', 'SEA LEVEL', sea_n, sea_u, 'Is flooding becoming routine?', sea, sea_a, './saco-bay/')]
+    cc = ''.join(f'<a class="fcard" href="{href}"><span class="k" style="color:{col}">{k}</span><span class="n" style="color:{col}">{n}'
+                 + (f'<small>{u}</small>' if u else '') + f'</span><span class="q">{q}</span>{svg}<span class="a">{a}</span><span class="go">Read the analysis →</span></a>'
+                 for col, k, n, u, q, svg, a, href in cards)
+    wave = ('<svg class="wv" viewBox="0 0 1440 132" preserveAspectRatio="none" aria-hidden="true">'
+            '<path d="M0 66 C180 14 360 14 540 66 S900 118 1080 66 S1320 24 1440 50 V132 H0Z" fill="#0097A0"/>'
+            '<path d="M0 80 C180 28 360 28 540 80 S900 132 1080 80 S1320 38 1440 64 V132 H0Z" fill="#0B2A4A"/></svg>')
+    return (f'<section class="finds pad" aria-labelledby="finds-h">{wave}<div class="deep"></div><div class="inner" style="max-width:1440px">'
+            '<div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h2 id="finds-h">What the data show</h2>'
+            '<span class="fsub">Questions about our coast, answered with these instruments</span></div>'
+            f'<div class="fgrid">{cc}</div>'
+            '<div class="flinks"><a href="./analysis/">All analyses →</a><a href="./saco-bay/">Saco Bay, explained →</a><a href="./trip-check/">Trip check →</a></div>'
+            '</div></section>')
+
+
 def build(out):
     stations = ''.join(card(*p) for p in PLACES)
+    FINDS = finds_band()
     instr = ''
     for k, nm in INSTR:
         svg = open(os.path.join(HERE, 'img', f'instr-{k}.svg'), encoding='utf-8').read().replace(' xmlns="http://www.w3.org/2000/svg"', '', 1)
@@ -113,14 +183,24 @@ def build(out):
 .instr figure{{margin:0}}.instr .ic{{border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(11,60,79,.16)}}.instr svg{{display:block;height:auto}}
 @media (max-width:1000px){{.instr{{grid-template-columns:repeat(3,minmax(0,1fr))}}}}
 .stband .bandhead{{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}}.cmpl{{margin-left:auto;color:var(--paper);font-weight:700;font-size:15px;text-decoration:none;border:2px solid rgba(246,245,240,.6);border-radius:999px;padding:6px 14px}}.cmpl:hover{{background:rgba(246,245,240,.12);opacity:1}}
-.finds{{padding-top:48px;padding-bottom:56px;background:#FFFFFF}}.finds h2{{margin:0;font-weight:800;font-size:clamp(24px,2.1vw,32px);letter-spacing:-.02em;line-height:1}}
-.fgrid{{margin-top:22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
-.fcard{{display:flex;flex-direction:column;gap:6px;padding:20px 20px 18px;border-radius:12px;text-decoration:none;color:#231F20;min-height:250px}}
-.fcard .k{{font-weight:700;font-size:11.5px;letter-spacing:.14em}}.fcard .n{{font-weight:800;font-size:46px;line-height:1;letter-spacing:-.02em;margin-top:10px}}
-.fcard .n small{{font-size:18px;font-weight:700;margin-left:6px;letter-spacing:0}}.fcard .q{{font-weight:800;font-size:19px;line-height:1.15;margin-top:8px}}
-.fcard .a{{font-size:14px;line-height:1.45}}.fcard .go{{margin-top:auto;font-weight:700;font-size:13.5px;padding-top:10px}}
-.flinks{{margin-top:18px;display:flex;flex-wrap:wrap;gap:10px 22px;font-weight:700;font-size:15px}}.flinks a{{color:#00717A;text-decoration:none}}
-@media (max-width:1000px){{.fgrid{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}@media (max-width:560px){{.fgrid{{grid-template-columns:1fr}}.fcard{{min-height:0}}}}
+.finds{{position:relative;z-index:3;margin-top:-118px;padding-top:150px;padding-bottom:60px;background:transparent;color:#fff}}
+.finds .wv{{position:absolute;left:0;top:0;width:100%;height:132px;display:block}}
+.finds .deep{{position:absolute;left:0;right:0;top:128px;bottom:0;background:#0B2A4A;z-index:-1}}
+.finds .wv{{z-index:-1}}
+.finds h2{{margin:0;font-weight:800;font-size:clamp(24px,2.1vw,32px);letter-spacing:-.02em;line-height:1;color:#fff}}
+.finds .fsub{{font-size:16px;color:#B8C9DA}}
+.fgrid{{margin-top:26px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}}
+.fcard{{display:flex;flex-direction:column;gap:6px;padding:4px 22px;text-decoration:none;color:#fff;border-left:1px solid rgba(255,255,255,.2)}}
+.fcard:first-child{{border-left:0;padding-left:0}}
+.fcard:hover{{opacity:1}}.fcard:hover .q{{text-decoration:underline;text-underline-offset:3px}}
+.fcard .k{{font-weight:700;font-size:11.5px;letter-spacing:.14em}}.fcard .n{{font-weight:800;font-size:clamp(44px,4vw,60px);line-height:1;letter-spacing:-.02em;margin-top:6px}}
+.fcard .n small{{font-size:18px;font-weight:700;margin-left:6px;letter-spacing:0}}.fcard .q{{font-weight:800;font-size:18px;line-height:1.2;margin-top:4px}}
+.fcard svg.mini{{width:100%;height:auto;margin:6px 0 2px;overflow:visible}}.fcard .a{{font-size:13.5px;line-height:1.5;color:#C9D6E2}}.fcard .go{{margin-top:auto;font-weight:700;font-size:13.5px;padding-top:8px}}
+.flinks{{margin-top:24px;display:flex;flex-wrap:wrap;gap:10px 22px;font-weight:700;font-size:15px}}.flinks a{{color:#8FD3F5;text-decoration:none}}
+@media (max-width:1000px){{.fgrid{{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:28px}}.fcard:nth-child(3){{border-left:0;padding-left:0}}}}
+@media (max-width:760px){{.finds{{margin-top:0;padding-top:88px}}.finds .wv{{height:74px}}.finds .deep{{top:70px}}.hero .mzoom{{bottom:14px}}.fcard svg.mini{{max-width:340px}}}}
+@media (max-width:560px){{.fgrid{{grid-template-columns:1fr}}.fcard{{border-left:0;padding-left:0}}}}
+.hero .mzoom{{bottom:132px}}
 .duo{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 .duo a{{color:var(--ink);padding:22px clamp(16px,3vw,40px);text-decoration:none;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}}
 .duo a:hover{{opacity:.92}}
@@ -167,16 +247,7 @@ body.fitbands .instr figure{{display:flex;justify-content:center}}
 </div>
 </section>
 
-<section class="finds pad"><div class="inner" style="max-width:1440px">
- <div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h2>What the data show</h2><span style="font-size:16px;opacity:.85">Questions about our coast, answered with these instruments</span></div>
- <div class="fgrid">
- <a class="fcard" href="./analysis/" style="background:#8ECFD2"><span class="k">RIVER AND BAY</span><span class="n">2<small>PSU fresher</small></span><span class="q">Does the Saco reach the beaches?</span><span class="a">When the river runs high, Wood Island freshens by 2 PSU. Ferry Beach, north of the jetty, doesn’t change.</span><span class="go">Read the analysis →</span></a>
- <a class="fcard" href="./analysis/" style="background:#DCEFF8"><span class="k">COASTAL CLIMATE</span><span class="n">57<small>more days</small></span><span class="q">How much milder is the island?</span><span class="a">Ram Island had 230 frost-free days; the woods 3 miles inland had 173.</span><span class="go">Read the analysis →</span></a>
- <a class="fcard" href="./analysis/" style="background:#FDF2D4"><span class="k">BELOW THE SURFACE</span><span class="n">Sep 25</span><span class="q">When did summer’s layers end?</span><span class="a">One storm mixed Camp Ellis top to bottom, and the warm top and cold bottom never separated again.</span><span class="go">Read the analysis →</span></a>
- <a class="fcard" href="./saco-bay/" style="background:#EDE5D3"><span class="k">SEA LEVEL</span><span class="n">12<small>ft</small></span><span class="q">Is flooding becoming routine?</span><span class="a">Count the days each year Portland’s water reached 12 ft, the level where low wharves start to flood, back to 1912.</span><span class="go">Read the analysis →</span></a>
- </div>
- <div class="flinks"><a href="./analysis/">All analyses →</a><a href="./saco-bay/">Saco Bay, explained →</a><a href="./trip-check/">Trip check →</a></div>
-</div></section>
+{FINDS}
 <section class="stband pad" id="stations"><div class="inner">
  <div class="bandhead"><h2>The stations</h2><span class="sub" style="color:#B9C7CE">Nine places around Saco Bay, thirteen instruments</span><a class="cmpl" href="./compare/">Compare the stations →</a></div>
  <div class="car"><div class="cards4">{stations}</div><div class="carnav"><button class="p" aria-label="Previous station">‹</button><span class="cd"></span><button class="n" aria-label="Next station">›</button></div></div>
@@ -243,18 +314,19 @@ HOME_JS = r"""
       const bx=b.x*k+e, by=b.y*k+f, bw=b.width*k, bh=b.height*k;
       x1=Math.min(x1,bx); y1=Math.min(y1,by); x2=Math.max(x2,bx+bw); y2=Math.max(y2,by+bh); });
     const PX=16, PY=12; x1-=PX; x2+=PX; y1-=PY; y2+=PY;
+    if(over) y2+=130*1440/Math.max(600,(map.getBoundingClientRect().width||innerWidth));   // room for the band's wave, which rises over the map's bottom edge
     const W=map.getBoundingClientRect().width || innerWidth;
     const clamp=(lo,hi,v)=>Math.min(hi,Math.max(lo,v));
     let s, H, x0, y0;
     if(over){
       const q=box.getBoundingClientRect(), left=q.right-hero.getBoundingClientRect().left+20;
       // first screen = header + map: fill the window's height unless the window is tall, then the map follows the width
-      const head=document.querySelector('header.site'), Hmax=Math.max(box.offsetHeight+56, innerHeight-(head?head.offsetHeight:0));
+      const head=document.querySelector('header.site'), Hmax=Math.max(box.offsetHeight+56+130, innerHeight-(head?head.offsetHeight:0));
       const tall = innerHeight/innerWidth > .8;                // portrait or near-square window
       if(!tall){                                                // fill the first screen; stations span its height where they can
         s=Math.min((W-12-left)/(x2-x1), Hmax/(y2-y1)); H=Hmax;
       } else {                                                  // tall window: map follows the width, the stations band shows below
-        s=Math.min(W/1440, (W-12-left)/(x2-x1)); H=Math.max((y2-y1)*s, box.offsetHeight+56);
+        s=Math.min(W/1440, (W-12-left)/(x2-x1)); H=Math.max((y2-y1)*s, box.offsetHeight+56+130);
       }
       const vw=W/s, vh=H/s;
       x0=clamp(x2-(W-12)/s, x1-left/s, (x1+x2)/2-(left+W-12)/(2*s));
