@@ -20,8 +20,9 @@ EXT = os.path.join(HERE, 'ext')
 TZ = 'America/New_York'
 g = 9.81
 SONDES = {'wood-island': 'Wood Island', 'jordan-point': 'Jordan Point', 'ferry-beach': 'Ferry Beach', 'goose-rocks-beach': 'Goose Rocks Beach'}
-SHORE_NORMAL = 65           # degrees: direction a wave comes from when it hits the beach straight on. The shore from the Camp Ellis
-                            # jetty to Ferry Beach runs north-northwest, so it faces east-northeast (estimated from map coordinates).
+SHORE_NORMAL = 78           # degrees: direction a wave comes from when it hits the beach straight on. Maine Geological Survey, Saco Bay
+                            # beach morphology Table 5B: the shore from the Saco River north jetty to Long Pond (Camp Ellis, Ferry Beach)
+                            # trends 168°/348°, so it faces 78°. Same angle as the Shoreline Sandbox's Camp Ellis preset.
 DECLINATION = -14.6         # magnetic declination at Saco Bay (degrees, west negative)
 
 
@@ -399,8 +400,8 @@ def a_drift(C):
     sens = []
     for nm in range(50, 111, 5):
         qc, qk = drift(d, nm); sens.append([nm, float(-qc.sum() / years), float(-qk.sum() / years)])     # + = north
-        if nm == SHORE_NORMAL:
-            QC, QK = -qc, -qk
+    qc, qk = drift(d, SHORE_NORMAL)
+    QC, QK = -qc, -qk
     north = QK.sum() > 0
     sgn = 1 if north else -1
     DK, DC = QK * sgn, QC * sgn                       # + = the net direction
