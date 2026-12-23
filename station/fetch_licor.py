@@ -74,13 +74,22 @@ def main(max_minutes=40):
     if len(old) and any(n < 0.5 * len(old[old.index > old.index.max() - pd.Timedelta(days=30)]) for n in have.values()) and not os.path.exists(os.path.join(ROOT, 'data', '.licor_backfilled')):
         since = pd.Timestamp(LC.get('backfill_from', CFG.get('start_utc', '2025-12-01T00:00:00Z')))
         print(f'Backfilling new LI-COR channels from {since:%Y-%m-%d}')
-        open(os.path.join(ROOT, 'data', '.licor_backfilled'), 'w').write(pd.Timestamp.now(tz='UTC').isoformat())
+        backfilling = True
+    else:
+        backfilling = False
     now = pd.Timestamp.now(tz='UTC')
     parts, errors, t0 = [], [], since
     while t0 < now:
         t1 = min(t0 + WINDOW, now)
         try:
             parts += window(t0, t1, token)
+        except urllib.error.HTTPError as e:
+            if e.code == 400 and t1 < now:      # LI-COR refuses a window from before the device or sensor existed: skip ahead
+                print(f'  LI-COR has nothing for {t0:%Y-%m-%d}–{t1:%Y-%m-%d} (HTTP 400); skipping ahead')
+                t0 = t1
+                continue
+            errors.append(f'LI-COR {t0:%Y-%m-%d}: {e}')
+            break
         except Exception as e:  # noqa: BLE001
             errors.append(f'LI-COR {t0:%Y-%m-%d}: {e}')
             break
@@ -117,6 +126,8 @@ def main(max_minutes=40):
         print(f'::warning::{e}')
     if errors and not rows:
         sys.exit(1)
+    if backfilling and not errors:
+        open(os.path.join(ROOT, 'data', '.licor_backfilled'), 'w').write(pd.Timestamp.now(tz='UTC').isoformat())
 
 
 if __name__ == '__main__':

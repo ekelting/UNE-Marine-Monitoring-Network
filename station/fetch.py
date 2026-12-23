@@ -22,7 +22,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.environ.get('BUOY_DIR') or os.path.dirname(HERE))
 CFG = json.load(open(os.path.join(ROOT, 'site.json'), encoding='utf-8'))
-URL = CFG['arcgis_url'].rstrip('/') + '/query'
+URL = CFG.get('arcgis_url', '').rstrip('/') + '/query'   # stations on LI-COR Cloud have no ArcGIS layer
 FIELDS = [v['field'] for v in CFG['vars']]
 TF = CFG.get('time_field', 'timestamp')
 EXTRA = CFG.get('extra_fields', [])          # e.g. latitude/longitude, used to keep only moored readings
