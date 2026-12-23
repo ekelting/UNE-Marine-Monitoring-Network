@@ -243,6 +243,9 @@ def build_figs(S):
         if f_:
             figs['oxytemp'] = f_
     if _slug == 'jordan-point':
+        f_ = sondefull.tide_clock(S['df'])
+        if f_:
+            figs['tideclock'] = f_
         f_, S['salttide'] = sondefull.salt_tide(S)
         if f_:
             figs['salttide'] = f_
@@ -462,7 +465,10 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
                            f'<div id="tidephase" class="chart"></div><p class="t-sub" style="margin:6px 0 0">High-tide times from NOAA predictions for station {tide_txt}.</p>')
     if 'diel' in figs:
         pat += theme.panel('The daily rhythm', 'The typical value for each hour of the day, with the middle half of readings shaded. Algae make oxygen in sunlight '
-                           'and everything uses it up overnight; the water warms through the afternoon.', '<div id="diel" class="chart"></div>')
+                           'and everything uses it up overnight; the water warms through the afternoon.'
+                           + (' Chlorophyll seems to dip around midday, but the algae are not disappearing: in bright sun they protect themselves and glow less, so the sensor reads low. '
+                              'Night-time readings are the fairer measure of how much algae is in the water.' if S.get('diel') is not None and 'chl_ugl' in S['diel'] else ''),
+                           '<div id="diel" class="chart"></div>')
     if 'riverrain' in figs:
         i_ = S.get('riverrain') or {}
         lag_txt = ''
@@ -476,6 +482,11 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
         pat += theme.panel('Colder water holds more oxygen', 'Each dot is one day. The line is the most oxygen seawater can hold at each temperature. As the water cools in fall, '
                            'the oxygen climbs with it; dots close to the line mean healthy, well-mixed water. Dots above the line are days when algae were making oxygen faster than it could escape.',
                            '<div id="oxytemp" class="chart"></div>', wide=True)
+    if 'tideclock' in figs:
+        pat += theme.panel('Tide clock', 'Salinity for every hour of the last month, one row per day. Dark is salty (the tide in), pale is fresh (the river winning). '
+                           'Within each day the darker patches are high tide pushing salt water up the river; they arrive about 50 minutes later each day, because the tide follows the Moon, not the clock. '
+                           'Across the month, the whole picture pales when rain and a high river freshen the estuary.',
+                           '<div id="tideclock" class="chart"></div>', wide=True)
     if 'salttide' in figs:
         st_ = S.get('salttide') or {}
         pat += theme.panel('Salinity rides the tide', 'The last 4 days of salinity here (coral) over the tide at the Saco River entrance (blue, NOAA predictions for Camp Ellis). '

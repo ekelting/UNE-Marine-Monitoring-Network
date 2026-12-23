@@ -185,6 +185,194 @@ body{{font-size:15px}}
 </body></html>'''
 
 
+# ============================================================== Connecting the Data (Dec 23 layout)
+import re as _re
+MOVED = [('The marsh', 'The marsh’s tidal fingerprint', 'Biddeford Pool salt marsh', 'biddeford-pool-marsh'),
+         ('Tide clock', 'Tide clock', 'Jordan Point', 'jordan-point'),
+         ('Layers in the sea', 'Layers in the sea', 'Camp Ellis wave buoy', 'camp-ellis'),
+         ('How fast heat sinks into the forest soil', 'How fast heat sinks into the forest soil', '363 Acre Woods', 'une-363-woods'),
+         ('Where does the wind come from?', 'Where does the wind come from?', 'Ram Island weather station', 'ram-island'),
+         ('Chlorophyll: why it', 'Chlorophyll: why it dips at noon', 'Wood Island and Jordan Point', 'wood-island'),
+         ('Where does the bottom water go?', 'Where does the bottom water go?', 'Camp Ellis wave buoy', 'camp-ellis')]
+THEMES = [('sea', 'Sea level and flooding', ['Sea level is rising', 'Flooding is becoming routine', 'How high can the water get?', 'Same storm, higher sea', 'Storm surge this year']),
+          ('warm', 'A warming coast', ['Was the sea warmer than normal?', 'Was the air warmer than normal?']),
+          ('sand', 'Sand and waves', ['Camp Ellis through time', 'Littoral drift: which way', 'Littoral drift: when', 'When does the seabed move?']),
+          ('river', 'Where the river meets the sea', ['The Saco River', 'Rain, river, and tide', 'Are the four water-quality buoys', 'A salinity model for Jordan Point',
+                                                   'Bigger tides, bigger salinity swings', 'Estuary mixing calculator', 'Chlorophyll: how much algae']),
+          ('land', 'Weather, woods, and marsh', ['Days that matter', 'Does the radar agree with the weather station?'])]
+INST = {'wave': ('Wave buoy', '#FFC425'), 'wq': ('Water-quality buoy', '#F26649'), 'wx': ('Weather station', '#0096D6'), 'marsh': ('Marsh or pond', '#2E9B80'),
+        'radar': ('Wave radar', '#675894'), 'out': ('NOAA / USGS record', '#9AA5AA'), 'hist': ('Maps and surveys', '#C9A66B')}
+SURE = {'solid': ('Solid', '#2E9B80'), 'growing': ('Growing', '#F79026'), 'early': ('Early', '#9AA5AA')}
+
+
+def slug(t):
+    return 'a-' + _re.sub(r'[^a-z0-9]+', '-', t.lower().replace('’', '').replace("'", '')).strip('-')
+
+
+def questions(R):
+    """The question cards: (theme, question, big answer, one line, instruments, how sure, card title prefix or station URL)."""
+    U = theme.uv
+    f, m, s, d, fl, rn, rd, a, su, am = (R.get(k) or {} for k in ('flood', 'msl', 'sst', 'drift', 'flow', 'rain', 'radar', 'air', 'surge', 'amax'))
+    r = (R.get('events') or {}).get('records') or {}
+    Q = []
+    def q(*x): Q.append(x)
+    try:
+        q('sea', 'Is the sea rising?', U(m['rise'], 'len', 1, 2, f"{m['rise'] * 3.28084:.1f} ft"), f"higher at Portland than in {m.get('first', 1912)}; rising about twice as fast in the last 30 years", ['out'], 'solid', 'Sea level is rising')
+    except Exception: pass
+    try:
+        q('sea', 'Is flooding becoming routine?', f"{f['last']:.0f} days", 'a year at 12 ft lately, against under 1 before 1950', ['out'], 'solid', 'Flooding is becoming routine')
+    except Exception: pass
+    try:
+        q('sea', 'How high can the water get?', U(am['rl']['100'], 'len', 1, 2, f"{am['rl']['100'] * 3.28084:.1f} ft"), 'above the average low tide: the 1-in-100-year high water at Portland', ['out'], 'solid', 'How high can the water get?')
+    except Exception: pass
+    try:
+        gap = (r['ft2024'] - r['ft1978']) * 0.3048; slr = m['slope'] * (r['y2024'] - r['y1978'])
+        q('sea', 'Same storm, higher sea: 1978 against 2024', f"{min(100, slr / gap * 100):.0f}%", 'of the extra height of the 2024 record came from the higher sea, not a bigger storm', ['out'], 'solid', 'Same storm, higher sea')
+    except Exception: pass
+    try:
+        q('sea', 'How big was the storm surge this year?', U(su['max'], 'len', 1, 2, f"{su['max'] * 3.28084:.1f} ft"), f"on {su['tmax']}", ['out', 'marsh'], 'growing', 'Storm surge this year')
+    except Exception: pass
+    try:
+        q('warm', 'Was the sea warmer than normal?', U(s['meanan'], 'dtemp', 1, 1, f"{s['meanan'] * 1.8:.1f} °F"), 'above the 1991–2020 normal over the past year, off Portland', ['out', 'wave'], 'solid', 'Was the sea warmer than normal?')
+    except Exception: pass
+    try:
+        q('warm', 'Was the air warmer than normal?', U(a['warmv'], 'dtemp', 1, 1, f"{a['warmv'] * 1.8:.1f} °F"), f"above normal in {a['warm']}, the warmest month against normal; Ram Island tracks Portland closely", ['wx', 'out'], 'growing', 'Was the air warmer than normal?')
+    except Exception: pass
+    try:
+        q('sand', 'Which way does the sand go?', 'North', f"about {d['k_here'] / 1000:.0f} thousand m³ a year the waves could carry; the beach faces 78° (Maine Geological Survey)", ['wave', 'hist'], 'growing', 'Littoral drift: which way')
+    except Exception: pass
+    q('sand', 'Camp Ellis through time', '1867', 'the first jetty; since then Camp Ellis has eroded and Pine Point has grown', ['hist'], 'solid', 'Camp Ellis through time')
+    q('sand', 'Are the two wave buoys alike?', 'No', 'Biddeford Pool, out past the point, gets bigger waves than Camp Ellis', ['wave'], 'growing', '../biddeford-pool/#p-data-patterns')
+    try:
+        q('river', 'Is the Saco running low?', f"{fl['last60']:.0f}%", 'of normal flow over the last 60 days (USGS, since 1916)', ['out'], 'solid', 'The Saco River')
+    except Exception: pass
+    try:
+        q('river', 'What moves the estuary: rain, river, or tide?', f"r = {rn['r_q']:.2f}", 'Jordan Point salinity against river flow; the tide sets the daily swing', ['wq', 'wx', 'out'], 'growing', 'Rain, river, and tide')
+    except Exception: pass
+    q('river', 'Are the four water-quality buoys really different?', 'Yes', 'for salinity and temperature; not for oxygen', ['wq'], 'growing', 'Are the four water-quality buoys')
+    q('river', 'A salinity model for Jordan Point', 'Model', 'river flow and tide range predict salinity; refit after the spring freshet', ['wq', 'out'], 'early', 'A salinity model for Jordan Point')
+    q('river', 'Where does the algae come from?', 'Ocean', 'this fall the saltiest water carried the most chlorophyll at Jordan Point', ['wq'], 'early', 'Chlorophyll: how much algae')
+    q('land', 'Woods against island', '4 °F', 'warmer in the woods on summer afternoons; colder before dawn', ['wx'], 'growing', '../une-363-woods/#p-data-patterns')
+    try:
+        q('land', 'Does the radar agree with the weather station?', f"r = {rd['r']:.2f}", 'radar whitewater against Ram Island wind', ['radar', 'wx'], 'growing', 'Does the radar agree with the weather station?')
+    except Exception: pass
+    q('land', 'Does the marsh follow the coast’s tide?', 'Yes', 'high tide reaches the Biddeford Pool marsh with the coast; low tide never drains it fully', ['marsh', 'out'], 'growing', '../biddeford-pool-marsh/#p-data-patterns')
+    q('land', 'The past year in numbers', 'Days', 'swim days, lobster-stress hours, growing degree-days, and more, from several stations', ['wave', 'wq', 'wx', 'marsh'], 'growing', 'Days that matter')
+    return Q
+
+
+def page_connect(R, plotly_src, site):
+    cards = [c for c in CARDS.build(R) if not any(c['t'].startswith(mv[0]) for mv in MOVED)]
+    by = {}
+    for c in cards:
+        for tk, _, pre in THEMES:
+            if any(c['t'].startswith(p) for p in pre):
+                by.setdefault(tk, []).append((next(i for i, p in enumerate(pre) if c['t'].startswith(p)), c))
+    chips = lambda ks: ''.join(f'<span class="ic2"><i style="background:{INST[k][1]}"></i>{INST[k][0]}</span>' for k in ks)  # noqa: E731
+    sure = lambda k: f'<span class="sure" style="--c:{SURE[k][1]}">{SURE[k][0]}</span>'  # noqa: E731
+    Q = questions(R)
+    body, n = [], 0
+    for tk, tn, _ in THEMES:
+        def target(ref):
+            if ref.startswith('../'):
+                return ref
+            hit = next((c for _, c in by.get(tk, []) if c['t'].startswith(ref)), None) or next((c for c in cards if c['t'].startswith(ref)), None)
+            return '#' + slug(hit['t']) if hit else '#t-' + tk
+        qc = ''.join(f'<a class="qc" href="{target(ref)}"><span class="qq">{qq}</span><span class="qn">{nn}</span><span class="qa">{an}</span><span class="qf">{chips(ks)}{sure(sk)}</span>'
+                     + ('<span class="qgo">On the station page →</span>' if ref.startswith('../') else '') + '</a>'
+                     for t, qq, nn, an, ks, sk, ref in Q if t == tk)
+        arts = ''
+        for _, c in sorted(by.get(tk, []), key=lambda x: x[0]):
+            n += 1
+            arts += card_html(c, n).replace(f'<article class="opt" id="a{n}">', f'<article class="opt" id="{slug(c["t"])}" data-n="a{n}">', 1)
+        body.append(f'<section class="th" id="t-{tk}"><h2>{tn}</h2><div class="qg">{qc}</div>'
+                    + (f'<details class="full"><summary>Show the full analyses ({arts.count("<article")})</summary>{arts}</details>' if arts else '') + '</section>')
+    # featured: the four home-page findings
+    try:
+        sys.path.insert(0, os.path.join(HERE, '..', 'web'))
+        import home
+        band = home.finds_band(site).replace('./analysis/#', '#')
+        band = _re.sub(r'<div class="flinks">.*?</div>', '', band, flags=_re.S)
+        band = band.replace('What the data show', 'Featured on the home page').replace('Questions about our coast answered with UNE instruments', 'The four findings from the front page, each linked to its analysis')
+        fcss = '\n'.join(l for l in open(os.path.join(HERE, '..', 'web', 'home.py')).read().splitlines()
+                         if l.startswith(('.finds', '.fgrid', '.fcard', '.flinks', '@media (max-width:1000px){{.fgrid', '@media (max-width:560px){{.fgrid', '@media (max-width:760px){{.finds'))).replace('{{', '{').replace('}}', '}')
+    except Exception:  # noqa: BLE001
+        traceback.print_exc(); band, fcss = '', ''
+    legend = ''.join(f'<span class="ic2"><i style="background:{c}"></i>{nm}</span>' for nm, c in INST.values())
+    tabs = ''.join(f'<a href="#t-{k}">{nm}</a>' for k, nm, _ in THEMES)
+    moved = ''.join(f'<li><a href="../{sl}/#p-data-patterns">{a} → <b>{b}</b></a></li>' for _, a, b, sl in MOVED)
+    css = open(os.path.join(HERE, 'style.css')).read()
+    js = open(os.path.join(HERE, 'page.js')).read().replace('%%DATA%%', json.dumps(clean(R), separators=(',', ':'), allow_nan=False))
+    gloss = ''.join(f'<div><b>{x}</b>{y}</div>' for x, y in GLOSSARY)
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Connecting the Data · Current Analysis: Saco Bay</title>
+<meta name="description" content="Questions about Saco Bay that take more than one instrument to answer: UNE's stations side by side, and alongside NOAA and USGS records.">
+{theme.FONTS}{theme.FAVICON}{theme.FORCE_LIGHT}
+<script src="{plotly_src}"></script>
+<style>{css}
+{theme.CHROME_CSS}
+:root,:root[data-theme]{{--bg:#F6F5F0;--card:#FFFFFF;--ink:#231F20;--ink2:#4E5E66;--muted:#5B6B73;--line:#E3E2DC;--accent:#163E70;--chip:#F6F5F0;--chip2:#B8DDF4;--grid:#E4E8E9;
+ --ce:#163E70;--bp:#675894;--wi:#0097A0;--jp:#F26649;--fb:#9E3D96;--grb:#F79026;--ri:#5B6B73;--seq0:#E6F3F8;--seq1:#0096D6;--seq2:#163E70;color-scheme:light}}
+body{{font-family:Figtree,system-ui,sans-serif;font-size:15px;background:var(--bg)}}
+{fcss}
+.ctop{{max-width:1240px;margin:0 auto;padding:40px clamp(16px,3vw,40px) 0}}
+.ctop .kick{{font-weight:700;font-size:12.5px;letter-spacing:.2em;color:#00717A;text-transform:uppercase}}
+.ctop h1{{margin:6px 0 10px;font-weight:800;font-size:clamp(32px,3.2vw,48px);line-height:1;letter-spacing:-.02em}}
+.ctop .lede{{font-size:17.5px;line-height:1.5;color:var(--ink2);max-width:760px;margin:0}}
+.ctabs{{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 8px}}.ctabs a{{border:1.5px solid var(--line);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px;color:var(--ink);text-decoration:none;background:#fff}}
+.ctabs a:hover{{border-color:#00717A;color:#00717A}}
+.cleg{{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:13px;color:#525D63}}.cleg .units{{margin-left:auto}}
+.ic2{{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#525D63;white-space:nowrap}}.ic2 i{{width:10px;height:10px;border-radius:50%;display:inline-block}}
+.finds{{margin-top:6px!important;padding-top:178px!important;padding-bottom:24px!important}}
+html .finds .inner{{max-width:1240px!important;padding-inline:clamp(16px,3vw,40px);box-sizing:border-box}}
+.finds .fcard .n{{font-size:clamp(40px,3.3vw,54px)!important}}.finds .fcard .n small{{white-space:nowrap;font-size:16px!important}}
+.navy{{background:#0B2A4A;color:#fff;padding:10px 0 72px}}.navy .wrap{{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,3vw,40px)}}
+.th{{padding-top:40px}}.th h2{{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:0 0 14px;padding-bottom:8px;border-bottom:2px solid rgba(255,255,255,.35);color:#fff}}
+.qg{{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+.qc{{display:flex;flex-direction:column;gap:6px;background:#fff;border-radius:14px;padding:16px 18px;text-decoration:none;color:var(--ink);transition:box-shadow .15s,transform .15s}}
+.qc:hover{{box-shadow:0 8px 26px rgba(0,0,0,.35);transform:translateY(-1px);opacity:1}}.qq{{font-weight:800;font-size:16.5px;line-height:1.25}}
+.qn{{font-weight:800;font-size:32px;line-height:1.05;color:#00717A;letter-spacing:-.02em}}.qa{{font-size:14px;line-height:1.45;color:#3D4549}}
+.qf{{margin-top:auto;padding-top:8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}}.qgo{{font-size:12.5px;font-weight:700;color:#00717A}}
+.sure{{margin-left:auto;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c);border:1.5px solid var(--c);border-radius:999px;padding:2px 9px}}
+details.full{{margin-top:18px}}details.full>summary{{cursor:pointer;font-weight:700;color:#8FD3F5;font-size:15px;margin-bottom:12px}}
+.navy .opt{{background:#fff;color:var(--ink);scroll-margin-top:80px}}.navy .opt a{{color:var(--ink)}}
+.mv{{margin-top:46px;background:rgba(255,255,255,.07);border-radius:14px;padding:18px 22px}}.mv h3{{margin:0 0 4px;font-size:18px}}.mv p{{color:#B8C9DA;margin:0;font-size:14px}}
+.mv ul{{margin:8px 0 0;padding-left:18px;columns:2;font-size:14.5px;line-height:1.8}}.mv a{{color:#fff;text-decoration:none}}.mv a:hover b{{text-decoration:underline}}.mv b{{color:#8FD3F5}}
+.navy h2.group{{color:#fff}}.navy .gloss{{background:#fff;color:var(--ink);border-radius:14px;padding:14px 18px}}.navy footer.note{{color:#B8C9DA;font-size:13px;margin-top:18px}}
+@media (min-width:1600px){{html .ctop,html .navy .wrap,html .finds .inner{{max-width:1440px!important}}}}
+@media (min-width:2100px){{html .ctop,html .navy .wrap,html .finds .inner{{max-width:1720px!important}}}}
+@media (max-width:980px){{.qg{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}
+@media (max-width:620px){{.qg{{grid-template-columns:1fr}}.mv ul{{columns:1}}.cleg .units{{margin-left:0}}}}
+</style></head><body>
+{theme.header('../', 'analyses')}
+<main>
+<div class="ctop"><div class="kick">Analyses</div><h1>Connecting the Data</h1>
+<p class="lede">Questions that take more than one instrument to answer: our stations side by side, and alongside more than a century of NOAA and USGS records. Each card opens the full analysis. Analyses that use a single instrument live on that station’s page.</p>
+<nav class="ctabs" aria-label="Themes">{tabs}</nav>
+<div class="cleg"><b style="color:var(--ink)">Instruments:</b>{legend}<span class="units">{theme.units_ctl("u-si", "u-us")}</span></div></div>
+{band}
+<div class="navy"><div class="wrap">
+{"".join(body)}
+<div class="mv"><h3>Single-instrument analyses, on their station pages</h3><p>These use one instrument, so they sit with that station.</p><ul>{moved}</ul></div>
+<h2 class="group" style="margin-top:40px">Words used on this page</h2><div class="gloss">{gloss}</div>
+<footer class="note">Updated {R.get("_built", "")} (US Eastern). Sources: UNE stations (this website); NOAA CO-OPS tide gauge 8418150 (Portland); NOAA NDBC buoy 44007; NOAA GHCN-Daily, Portland Jetport; USGS 01066000 (Saco River at Cornish); Maine Geological Survey. Recent NOAA and USGS values are provisional. Not for navigation.</footer>
+</div></div>
+</main>
+{theme.footer()}
+<script>{js}</script>
+<script>
+(function(){{
+  function openTo(id){{ const el=id&&document.getElementById(id); if(!el) return; const d=el.closest('details'); if(d&&!d.open) d.open=true;
+    setTimeout(()=>{{ window.dispatchEvent(new Event('resize')); el.scrollIntoView({{block:'start'}}); }}, 60); }}
+  document.querySelectorAll('details.full').forEach(d=>d.addEventListener('toggle',()=>{{ if(d.open) setTimeout(()=>window.dispatchEvent(new Event('resize')),30); }}));
+  addEventListener('hashchange',()=>openTo(location.hash.slice(1)));
+  if(location.hash) openTo(location.hash.slice(1));
+}})();
+</script>
+</body></html>"""
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--site', default=os.path.join(compute.ROOT, 'site'))
@@ -198,7 +386,7 @@ def main():
         src = 'https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js'
     out = os.path.join(a.site, 'analysis')
     os.makedirs(out, exist_ok=True)
-    open(os.path.join(out, 'index.html'), 'w').write(theme.emoji_to_icons(page(R, src)))
+    open(os.path.join(out, 'index.html'), 'w').write(theme.emoji_to_icons(page_connect(R, src, a.site)))
     print(f'✅ Analysis page built ({len(R) - 3} analyses, {len(R.get("_errors") or {})} skipped)')
     # Saco Bay, explained: the public-friendly companion, built from the same results
     try:

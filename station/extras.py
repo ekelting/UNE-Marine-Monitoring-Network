@@ -347,3 +347,41 @@ def oob_rise_table(df):
                layout=dict(height=300, margin=dict(l=120, r=10, t=10, b=50), xaxis=dict(type='category', tickfont=dict(size=10)),
                            yaxis=dict(autorange='reversed')))
     return fig
+
+
+TIDE_BEATS = [('M2', 12.4206012, 'M2 · main lunar (twice a day)'), ('S2', 12.0, 'S2 · main solar'), ('N2', 12.65834751, 'N2 · Moon’s distance'),
+              ('K1', 23.93447213, 'K1 · daily'), ('O1', 25.81933871, 'O1 · daily lunar'), ('M4', 6.210300601, 'M4 · shallow water'), ('M6', 4.140200401, 'M6 · shallow water')]
+
+
+def tide_fingerprint(df, col='water_level_m'):
+    """Harmonic fit of the last 30 days of water level: the measured water against a tide-only prediction, and the strength of each tidal beat."""
+    d = bc.naive(df)
+    if col not in d:
+        return None, None, {}
+    y = pd.to_numeric(d[col], errors='coerce').dropna()
+    y = y[~y.index.duplicated()].resample('15min').mean().dropna()
+    y = y[y.index > y.index.max() - pd.Timedelta(days=30)]
+    if len(y) < 4 * 24 * 10:
+        return None, None, {}
+    t = (y.index - pd.Timestamp('2026-01-01')).total_seconds() / 3600
+    X = [np.ones(len(t))]
+    for _, P, _ in TIDE_BEATS:
+        X += [np.cos(2 * np.pi / P * t), np.sin(2 * np.pi / P * t)]
+    X = np.array(X).T
+    b, *_ = np.linalg.lstsq(X, y.values, rcond=None)
+    fit = pd.Series(X @ b, index=y.index)
+    amp = [float(np.hypot(b[1 + 2 * i], b[2 + 2 * i])) for i in range(len(TIDE_BEATS))]
+    r2 = float(1 - ((y - fit) ** 2).sum() / ((y - y.mean()) ** 2).sum())
+    seg = y[y.index > y.index.max() - pd.Timedelta(days=8)]
+    x = [i.strftime('%Y-%m-%d %H:%M') for i in seg.index]
+    f1 = dict(data=[dict(type='scatter', mode='lines', x=x, y=cl(seg.values), meta='len', name='Measured', line=dict(color='#163E70', width=2),
+                         hovertemplate='%{y:.2f} LUNIT<extra>measured</extra>'),
+                    dict(type='scatter', mode='lines', x=x, y=cl(fit.reindex(seg.index).values), meta='len', name='Tide-only prediction',
+                         line=dict(color='#F26649', width=2, dash='dot'), hovertemplate='%{y:.2f} LUNIT<extra>tide only</extra>')],
+              layout=dict(height=320, margin=dict(l=60, r=10, t=40, b=40), legend=dict(orientation='h', y=1.14, x=0), xaxis=dict(type='date'),
+                          yaxis=dict(title='Water level (LUNIT)')))
+    f2 = dict(data=[dict(type='bar', orientation='h', y=[n for _, _, n in TIDE_BEATS], x=[round(a, 4) for a in amp], xmeta='len', marker=dict(color='#2E9B80'),
+                         hovertemplate='%{x:.2f} LUNIT<extra></extra>')],
+              layout=dict(height=280, margin=dict(l=200, r=10, t=10, b=44), showlegend=False, yaxis=dict(autorange='reversed'),
+                          xaxis=dict(title='Strength of each beat (LUNIT)', rangemode='tozero')))
+    return f1, f2, dict(r2=r2, m4=amp[5] / amp[0] if amp[0] else 0)

@@ -213,12 +213,12 @@ def finds_band(out):
         sea, sea_n, sea_u = '', '12', 'ft'
         sea_a = 'Count the days each year Portland’s water reached 12 ft, the level where low wharves start to flood, back to 1912.'
     cards = [('#F9A08A', 'RIVER AND BAY', '2', 'PSU fresher', 'Does the Saco reach the beaches?', river,
-              'When the river runs high, Wood Island freshens by 2 PSU. Ferry Beach, north of the jetty, doesn’t change.', './analysis/'),
+              'When the river runs high, Wood Island freshens by 2 PSU. Ferry Beach, north of the jetty, doesn’t change.', './analysis/#t-river'),
              ('#FFD866', 'WARMING SEA', warm_n, 'warmer', 'Was the sea warmer than normal?', warm,
-              'Over the past year the sea off Portland ran warmer than its 1991–2020 normal, most of all this fall.', './analysis/'),
+              'Over the past year the sea off Portland ran warmer than its 1991–2020 normal, most of all this fall.', './analysis/#a-was-the-sea-warmer-than-normal'),
              ('#8FD3F5', 'SAND AND SEABED', f'{win:.0f}%', 'of winter hours', 'When does the seabed move?', seabed,
-              f'Winter waves stir the sand on the bottom at the Camp Ellis buoy about {win:.0f}% of the time; in summer, {summ:.0f}%.', './analysis/'),
-             ('#8FD9BF', 'SEA LEVEL', sea_n, sea_u, 'Is flooding becoming routine?', sea, sea_a, './saco-bay/')]
+              f'Winter waves stir the sand on the bottom at the Camp Ellis buoy about {win:.0f}% of the time; in summer, {summ:.0f}%.', './analysis/#a-when-does-the-seabed-move'),
+             ('#8FD9BF', 'SEA LEVEL', sea_n, sea_u, 'Is flooding becoming routine?', sea, sea_a, './analysis/#a-flooding-is-becoming-routine')]
     cc = ''.join(f'<a class="fcard" href="{href}"><span class="k" style="color:{col}">{k}</span><span class="n" style="color:{col}">{n}'
                  + (f'<small>{u}</small>' if u else '') + f'</span><span class="q">{q}</span>{svg}<span class="a">{a}</span><span class="go">Read the analysis →</span></a>'
                  for col, k, n, u, q, svg, a, href in cards)
@@ -229,7 +229,7 @@ def finds_band(out):
             '<div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h2 id="finds-h">What the data show</h2>'
             '<span class="fsub">Questions about our coast answered with UNE instruments</span></div>'
             f'<div class="fgrid">{cc}</div>'
-            '<div class="flinks"><a href="./analysis/">All analyses →</a><a href="./saco-bay/">Saco Bay, explained →</a></div>'
+            '<div class="flinks"><a href="./analysis/">Connecting the Data →</a><a href="./saco-bay/">Saco Bay, explained →</a></div>'
             '</div></section>')
 
 
