@@ -144,6 +144,8 @@ def page(R, plotly_src):
  --ce:#163E70;--bp:#675894;--wi:#2E9B80;--seq0:#E3F1FB;--seq1:#0096D6;--seq2:#163E70;color-scheme:light}}
 body{{font-family:Figtree,system-ui,sans-serif;font-size:16px}}
 .wrap{{max-width:1180px;padding-inline:clamp(16px,3vw,40px)}}
+@media (min-width:1600px){{html .wrap{{max-width:1440px}}}}
+@media (min-width:2100px){{html .wrap{{max-width:1720px}}}}
 .opt{{border:0;border-radius:16px}}.opt h3{{font-size:21px;font-weight:800}}
 h2.group{{font-size:14px;letter-spacing:.12em;color:#A07612;font-weight:700}}
 .overview h2{{font-weight:800}}

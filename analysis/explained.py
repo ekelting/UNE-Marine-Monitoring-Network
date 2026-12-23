@@ -293,6 +293,8 @@ page = f'''<!doctype html>
  --accent:#F26649;--sea:#163E70;--ce:#163E70;--bp:#675894;--wi:#2E9B80;color-scheme:light}}
 h1,h2,h3{{font-weight:800}}
 .wrap{{max-width:1180px;padding-inline:clamp(16px,3vw,40px)}}
+@media (min-width:1600px){{html .wrap{{max-width:1440px}}}}
+@media (min-width:2100px){{html .wrap{{max-width:1720px}}}}
 :root,:root[data-theme]{{--ce:#163E70;--bp:#675894;--wi:#0097A0;--jp:#F26649;--fb:#9E3D96;--grb:#F79026;--ri:#5B6B73;--seq0:#E6F3F8;--seq1:#0096D6;--seq2:#163E70}}
 footer.site{{margin-top:30px}}
 .qgrid{{margin-top:8px}}

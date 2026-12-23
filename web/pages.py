@@ -67,9 +67,9 @@ def about():
 </div>
 <h2>People</h2>
 <div class="cards3">
-<div class="box"><div class="k">Monitoring network</div><h3>Dr. Will Kochtitzky</h3><p>The stations, sensors, and data archive.</p><div class="dl"><a href="mailto:wkochtitzky@une.edu">wkochtitzky@une.edu</a></div></div>
-<div class="box"><div class="k">The Fathom buoy</div><h3>Dr. Tricia Thibodeau</h3><p>The plankton and acoustic receiver buoy off Camp Ellis.</p><div class="dl"><a href="mailto:pthibodeau1@une.edu">pthibodeau1@une.edu</a></div></div>
-<div class="box"><div class="k">Analysis and website</div><h3>Dr. Emily Kelting</h3><p>School of Mathematics and Data Science.</p><div class="dl"><a href="mailto:ekelting@une.edu">ekelting@une.edu</a></div></div>
+<div class="box"><div class="k">Monitoring network</div><h3>Dr. Will Kochtitzky</h3><p>School of Marine and Environmental Programs, University of New England. The stations, sensors, and data archive.</p><div class="dl"><a href="mailto:wkochtitzky@une.edu">wkochtitzky@une.edu</a></div></div>
+<div class="box"><div class="k">The Fathom buoy</div><h3>Dr. Tricia Thibodeau</h3><p>School of Marine and Environmental Programs, University of New England. The plankton and acoustic receiver buoy off Camp Ellis.</p><div class="dl"><a href="mailto:pthibodeau1@une.edu">pthibodeau1@une.edu</a></div></div>
+<div class="box"><div class="k">Analysis and website</div><h3>Dr. Emily Kelting</h3><p>School of Mathematics and Data Science, University of New England.</p><div class="dl"><a href="mailto:ekelting@une.edu">ekelting@une.edu</a></div></div>
 </div>
 <h2>Where the data come from</h2>
 <p>UNE instruments report through Sofar (wave buoys), CUMULUS (water-quality buoys and the wave radar), and LI-COR Cloud (weather, marsh, and pond stations). Outside records come from NOAA (Portland tide gauge, buoy 44007, tide predictions), USGS (river flow and the Camp Ellis tide gauge), and the National Weather Service. Pages update every hour. The complete daily archive, with notes on every sensor, is in the network’s <a href="https://une.app.box.com/s/6gm2pq078kwrdsxzy94zenltzu4gppmy">Box folder</a>.</p>
@@ -125,22 +125,24 @@ def teach():
 MEASURES = {
     'wt': ('Water temperature', 'temp', [('wood-island', 'Wood Island', 'temp_c_mean'), ('ferry-beach', 'Ferry Beach', 'temp_c_mean'),
                                        ('jordan-point', 'Jordan Point', 'temp_c_mean'), ('goose-rocks-beach', 'Goose Rocks Beach', 'temp_c_mean'),
-                                       ('biddeford-pool-marsh', 'Biddeford Pool marsh', 'water_temp_c_mean'), ('great-pond', 'Great Pond', 'water_temp_c_mean')]),
+                                       ('biddeford-pool-marsh', 'Biddeford Pool marsh', 'water_temp_c_mean'), ('old-orchard-beach-marsh', 'Old Orchard Beach marsh (tide gate)', 'wt1_c_mean'),
+                                       ('great-pond', 'Great Pond', 'water_temp_c_mean')]),
     'sal': ('Salinity', 'psu', [('wood-island', 'Wood Island', 'sal_psu_mean'), ('ferry-beach', 'Ferry Beach', 'sal_psu_mean'),
                                ('jordan-point', 'Jordan Point', 'sal_psu_mean'), ('goose-rocks-beach', 'Goose Rocks Beach', 'sal_psu_mean'),
-                               ('great-pond', 'Great Pond', 'sal_psu_mean')]),
+                               ('old-orchard-beach-marsh', 'Old Orchard Beach marsh (tide gate)', 'sala_psu_mean'),
+                               ('old-orchard-beach-marsh#b', 'Old Orchard Beach marsh (Tunis Ave)', 'salb_psu_mean'), ('great-pond', 'Great Pond', 'sal_psu_mean')]),
     'air': ('Air temperature', 'temp', [('ram-island', 'Ram Island', 'air_temp_c_mean'), ('une-363-woods', '363 Acre Woods', 'air_temp_c_mean'),
                                        ('biddeford-pool-marsh', 'Biddeford Pool marsh', 'air_temp_c_mean')]),
     'do': ('Oxygen', 'mgl', [('wood-island', 'Wood Island', 'do_mgl_mean'), ('ferry-beach', 'Ferry Beach', 'do_mgl_mean'),
                             ('jordan-point', 'Jordan Point', 'do_mgl_mean'), ('goose-rocks-beach', 'Goose Rocks Beach', 'do_mgl_mean'),
                             ('great-pond', 'Great Pond', 'do_mgl_mean')]),
     'rain': ('Rain', 'rain', [('ram-island', 'Ram Island', 'rain_mm_total'), ('une-363-woods', '363 Acre Woods', 'rain_mm_total'),
-                             ('great-pond', 'Great Pond', 'rain_mm_total')]),
+                             ('great-pond', 'Great Pond', 'rain_mm_total'), ('old-orchard-beach-marsh', 'Old Orchard Beach marsh', 'rain_mm_total')]),
     'wave': ('Wave height', 'len', [('camp-ellis', 'Camp Ellis', 'hs_mean'), ('biddeford-pool', 'Biddeford Pool', 'hs_mean')]),
 }
 COLORS = {'wood-island': '#F26649', 'ferry-beach': '#0096D6', 'jordan-point': '#163E70', 'goose-rocks-beach': '#F79026',
           'biddeford-pool-marsh': '#2E9B80', 'great-pond': '#675894', 'ram-island': '#0097A0', 'une-363-woods': '#6A9F2A',
-          'camp-ellis': '#FFC425', 'biddeford-pool': '#B04530'}
+          'camp-ellis': '#FFC425', 'biddeford-pool': '#B04530', 'old-orchard-beach-marsh': '#1F6E5B', 'old-orchard-beach-marsh#b': '#8CC9B6'}
 
 
 def compare():
@@ -173,7 +175,7 @@ function pills(){ const box=document.getElementById('sts'); box.innerHTML='';
   M[m][2].forEach(([s,n])=>{ if(!(s in on)) on[s]=true; const b=document.createElement('button'); b.className='st'; b.style.setProperty('--c',C[s]);
     b.textContent=n; b.setAttribute('aria-pressed',on[s]); b.onclick=()=>{on[s]=!on[s]; b.setAttribute('aria-pressed',on[s]); draw()}; box.appendChild(b) }) }
 async function draw(){ const [f,unit]=U(M[m][1]); const traces=[], stats=[]; const cut=period?new Date(Date.now()-period*864e5):null;
-  for(const [s,n,col] of M[m][2]){ if(!on[s]) continue; const d=await load(s); const i=d.h.indexOf(col); if(i<0) continue;
+  for(const [s,n,col] of M[m][2]){ if(!on[s]) continue; const d=await load(s.split('#')[0]); const i=d.h.indexOf(col); if(i<0) continue;
     const x=[],y=[]; d.rows.forEach(r=>{const v=parseFloat(r[i]); const dt=new Date(r[0]+'T12:00'); if(cut&&dt<cut) return; x.push(r[0]); y.push(isFinite(v)?f(v):null)});
     traces.push({x,y,name:n,mode:'lines',line:{color:C[s],width:2},connectgaps:false,hovertemplate:'%%{y:.1f} '+unit+'<extra>'+n+'</extra>'});
     const ok=y.filter(v=>v!=null); if(ok.length){const mean=ok.reduce((a,b)=>a+b,0)/ok.length; const sd=Math.sqrt(ok.reduce((a,b)=>a+(b-mean)**2,0)/ok.length);

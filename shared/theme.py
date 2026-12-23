@@ -199,8 +199,8 @@ def header(base='../', active=''):
 def footer(extra=''):
     return ('<footer class="site"><div class="fbrand">' + logo_mark(60, 'matte') + wordmark('#FFFFFF', '#8ECFD2', '#8ECFD2', 'st') + '</div>'
             '<div><b>Data</b><br>Monitoring network: <a href="mailto:wkochtitzky@une.edu">Dr. Will Kochtitzky</a>. '
-            'Fathom buoy: <a href="mailto:pthibodeau1@une.edu">Dr. Tricia Thibodeau</a>. Plus NOAA, USGS, and NWS.</div>'
-            '<div><b>Analysis and website</b><br><a href="mailto:ekelting@une.edu">Dr. Emily Kelting</a>, School of Mathematics and Data Science</div>'
+            'Fathom buoy: <a href="mailto:pthibodeau1@une.edu">Dr. Tricia Thibodeau</a>. Both School of Marine and Environmental Programs, University of New England. Plus NOAA, USGS, and NWS.</div>'
+            '<div><b>Analysis and website</b><br><a href="mailto:ekelting@une.edu">Dr. Emily Kelting</a>, School of Mathematics and Data Science, University of New England</div>'
             '<div><b>Using these data</b><br>Please credit the University of New England Marine and Environmental Monitoring program.'
             f'{("<br>" + extra) if extra else ""}</div></footer>')
 
@@ -409,11 +409,14 @@ tr.hidden{display:none}
 .dlmenu .dlist a:hover{background:var(--chip)!important;opacity:1}
 /* full-window sections: each band is at least one window tall, so bands line up with the screen (no snapping) */
 @media (min-width:761px) and (min-height:560px){
- .screen,.databand,.about,.nearband{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:center}
- .screen1{min-height:calc(100vh - var(--hh,58px));min-height:calc(100svh - var(--hh,58px));display:flex;flex-direction:column;justify-content:center}
+ .screen,.databand,.about,.nearband{display:flex;flex-direction:column;justify-content:center}
+ .screen1{min-height:min(calc(100vh - var(--hh,58px)),860px);min-height:min(calc(100svh - var(--hh,58px)),860px);display:flex;flex-direction:column;justify-content:center}
  .screen>.inner,.screen1>.inner,.databand>.inner,.about>.inner,.nearband>.inner{width:100%}
  .databand{justify-content:flex-start}
 }
+/* big monitors: use more of the width instead of a narrow column in a sea of white */
+@media (min-width:1600px){html .inner,html .wrap{max-width:1440px}html .pg{max-width:1320px}}
+@media (min-width:2100px){html .inner,html .wrap{max-width:1720px}html .pg{max-width:1560px}}
 /* carousels on phones */
 .car{position:relative}
 .carnav{display:none;align-items:center;justify-content:center;gap:16px;margin-top:14px}

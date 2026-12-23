@@ -303,6 +303,7 @@ def build(out):
 @media (max-width:760px){{.finds{{margin-top:0;padding-top:88px}}.finds .wv{{height:74px}}.finds .deep{{top:70px}}.hero .mzoom{{bottom:14px}}.fcard svg.mini{{max-width:340px}}}}
 @media (max-width:560px){{.fgrid{{grid-template-columns:1fr}}.fcard{{border-left:0;padding-left:0}}}}
 .hero .mzoom{{bottom:132px}}
+@media (min-width:2100px){{html .finds .inner{{max-width:1720px!important}}}}
 .duo{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 .duo a{{color:var(--ink);padding:22px clamp(16px,3vw,40px);text-decoration:none;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}}
 .duo a:hover{{opacity:.92}}
@@ -572,7 +573,7 @@ HOME_JS = r"""
   }
   // stations band and "Meet the instruments" take the map's height on wide windows
   function bands(){
-    const H=hero.offsetHeight, ok=innerWidth>900 && H>=520;
+    const H=hero.offsetHeight, ok=innerWidth>900 && H>=520 && H<=1000;   // very tall windows: let the bands take their natural height
     document.body.classList.toggle('fitbands', ok);
     document.documentElement.style.setProperty('--mapH', H+'px');
     const meet=document.querySelector('.meet'), ics=[...document.querySelectorAll('.instr .ic')];
