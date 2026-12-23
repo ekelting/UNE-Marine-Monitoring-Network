@@ -78,24 +78,45 @@ def _flood_decades():
     return dict(dec=[(int(k), float(v)) for k, v in dec.items()], first=float(first), last=float(last))
 
 
+def _sea_anomaly():
+    """Past year's sea temperature at NOAA buoy 44007 against the 1991–2020 normal (as in the analyses)."""
+    import numpy as np, pandas as pd
+    try:
+        sys.path.insert(0, os.path.join(HERE, '..', 'analysis'))
+        from compute import doy_window_stats
+        d = pd.read_csv(os.path.join(HERE, '..', 'analysis', 'ext', 'ndbc44007_daily.csv')); d.index = pd.to_datetime(d.date); w = d.wtmp_c
+        cl = doy_window_stats(w, (1991, 2020), 5, 31, {'clim': np.mean})
+        end = w.dropna().index.max(); cur = w[w.index > end - pd.Timedelta(days=365)]
+        an = pd.Series(cur.values - cl['clim'].loc[cur.index.dayofyear].values, index=cur.index)
+        ma = an.resample('ME').mean().dropna()
+        return dict(mean=float(np.nanmean(an)), months=[(k.strftime('%b'), float(v)) for k, v in ma.items()][-12:])
+    except Exception:
+        return None
+
+
 def finds_band():
     """'What the data show': the deep-ocean band whose wave rises over the bottom of the map."""
     T = 'font-family="Figtree,system-ui,sans-serif"'
     W = 'fill="#FFFFFF" font-weight="700"'
     river = (f'<svg class="mini" viewBox="0 0 220 64" {T} role="img" aria-label="Salinity drop when the river is high: Wood Island 2 PSU, Ferry Beach none">'
              '<text x="0" y="10" font-size="10" fill="#AFC3D6">salinity drop when the river is high</text>'
-             f'<rect x="0" y="18" width="150" height="15" rx="3" fill="#F26649"/><text x="156" y="30" font-size="11" {W}>Wood Island −2</text>'
+             f'<rect x="0" y="18" width="128" height="15" rx="3" fill="#F26649"/><text x="134" y="30" font-size="11" {W}>Wood Island −2</text>'
              f'<rect x="0" y="42" width="3" height="15" fill="#0096D6"/><text x="10" y="54" font-size="11" {W}>Ferry Beach 0</text></svg>')
-    frost = (f'<svg class="mini" viewBox="0 0 220 64" {T} role="img" aria-label="Frost-free days: Ram Island 230, 363 Acre Woods 173">'
-             '<text x="0" y="10" font-size="10" fill="#AFC3D6">frost-free days</text>'
-             f'<rect x="0" y="18" width="160" height="15" rx="3" fill="#0096D6"/><text x="166" y="30" font-size="11" {W}>230</text>'
-             f'<rect x="0" y="42" width="120" height="15" rx="3" fill="#7DB7D2"/><text x="126" y="54" font-size="11" {W}>173</text>'
-             '<text x="5" y="29" font-size="10" fill="#fff" font-weight="700">Ram Island</text><text x="5" y="53" font-size="10" fill="#0B2A4A" font-weight="700">Woods</text></svg>')
-    ticks = ''.join(f'<line x1="{x}" y1="34" x2="{x}" y2="42" stroke="#AFC3D6"/><text x="{x}" y="56" font-size="9" fill="#AFC3D6" text-anchor="middle">{m}</text>'
-                    for x, m in [(10, 'Jun'), (60, 'Jul'), (110, 'Aug'), (160, 'Sep'), (210, 'Oct')])
-    layers = (f'<svg class="mini" viewBox="0 0 220 64" {T} role="img" aria-label="Timeline: summer layering ended on September 25">'
-              f'<text x="0" y="10" font-size="10" fill="#AFC3D6">Camp Ellis, 2026</text><line x1="0" y1="38" x2="220" y2="38" stroke="#AFC3D6" stroke-width="1.5"/>{ticks}'
-              f'<circle cx="200" cy="38" r="7" fill="#F79026"/><text x="200" y="24" font-size="10" {W} text-anchor="middle">Sep 25</text></svg>')
+    sa = _sea_anomaly()
+    if sa:
+        ms = sa['months']; mx = max(abs(v) for _, v in ms) or 1; bw = 220 / len(ms)
+        bars = ''.join(f'<rect x="{i*bw+2:.1f}" y="{(36-24*v/mx) if v > 0 else 36:.1f}" width="{bw-4:.1f}" height="{max(1,24*abs(v)/mx):.1f}" rx="1.5" fill="{"#F79026" if v > 0 else "#7DB7D2"}"/>' for i, (m, v) in enumerate(ms))
+        labs = f'<text x="0" y="63" font-size="9" fill="#AFC3D6">{ms[0][0]}</text><text x="220" y="63" font-size="9" fill="#AFC3D6" text-anchor="end">{ms[-1][0]}</text>'
+        warm = (f'<svg class="mini" viewBox="0 0 220 66" {T} role="img" aria-label="Sea temperature against normal, month by month, past year">'
+                f'<text x="0" y="8" font-size="10" fill="#AFC3D6">each month vs normal</text><line x1="0" y1="36" x2="220" y2="36" stroke="#AFC3D6" stroke-width=".8"/>{bars}{labs}</svg>')
+        warm_n = theme.uv(sa['mean'], 'dtemp', 1, 1, f'{sa["mean"]*9/5:.1f} °F')
+    else:
+        warm, warm_n = '', 'Warmer'
+    seabed = (f'<svg class="mini" viewBox="0 0 220 64" {T} role="img" aria-label="Share of hours waves move the sand at Camp Ellis: winter 22 percent, summer 4 percent">'
+              '<text x="0" y="10" font-size="10" fill="#AFC3D6">hours the sand moves at Camp Ellis</text>'
+              f'<rect x="0" y="18" width="165" height="15" rx="3" fill="#0096D6"/><text x="171" y="30" font-size="11" {W}>22%</text>'
+              f'<rect x="0" y="42" width="30" height="15" rx="3" fill="#7DB7D2"/><text x="36" y="54" font-size="11" {W}>4%</text>'
+              '<text x="5" y="29" font-size="10" fill="#fff" font-weight="700">Winter</text><text x="72" y="54" font-size="10" fill="#AFC3D6">summer</text></svg>')
     fl = _flood_decades()
     if fl:
         dec = fl['dec']; mx = max(v for _, v in dec) or 1; bw = 220 / len(dec)
@@ -112,10 +133,10 @@ def finds_band():
         sea_a = 'Count the days each year Portland’s water reached 12 ft, the level where low wharves start to flood, back to 1912.'
     cards = [('#F9A08A', 'RIVER AND BAY', '2', 'PSU fresher', 'Does the Saco reach the beaches?', river,
               'When the river runs high, Wood Island freshens by 2 PSU. Ferry Beach, north of the jetty, doesn’t change.', './analysis/'),
-             ('#8FD3F5', 'COASTAL CLIMATE', '57', 'more days', 'How much milder is the island?', frost,
-              'Ram Island had 230 frost-free days; the woods 3 miles inland had 173.', './analysis/'),
-             ('#FFD866', 'BELOW THE SURFACE', 'Sep 25', '', 'When did summer’s layers end?', layers,
-              'One storm mixed Camp Ellis top to bottom, and the warm top and cold bottom never separated again.', './analysis/'),
+             ('#FFD866', 'WARMING SEA', warm_n, 'warmer', 'Was the sea warmer than normal?', warm,
+              'Over the past year the sea off Portland ran warmer than its 1991–2020 normal, most of all this fall.', './analysis/'),
+             ('#8FD3F5', 'SAND AND SEABED', '22%', 'of winter hours', 'When does the seabed move?', seabed,
+              'Winter waves stir the sand on the bottom at the Camp Ellis buoy about 22% of the time; in summer, 4%.', './analysis/'),
              ('#8FD9BF', 'SEA LEVEL', sea_n, sea_u, 'Is flooding becoming routine?', sea, sea_a, './saco-bay/')]
     cc = ''.join(f'<a class="fcard" href="{href}"><span class="k" style="color:{col}">{k}</span><span class="n" style="color:{col}">{n}'
                  + (f'<small>{u}</small>' if u else '') + f'</span><span class="q">{q}</span>{svg}<span class="a">{a}</span><span class="go">Read the analysis →</span></a>'
