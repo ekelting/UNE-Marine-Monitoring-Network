@@ -182,6 +182,13 @@ FAVICON = ('<link rel="icon" href="data:image/svg+xml,' + logo_mark(64, 'line', 
 NAV = [('stations', 'Stations', '#stations'), ('analyses', 'Analyses', 'analysis/'),
        ('teach', 'Teach with it', 'teach/'), ('about', 'About', 'about/')]
 LIVE_URL = 'https://data.iceandclimate.org/'
+STATIONS_MENU = [('363 Acre Woods', 'Weather station', 'une-363-woods', '#0096D6'), ('Biddeford Pool', 'Wave buoy', 'biddeford-pool', '#FFC425'),
+                 ('Biddeford Pool', 'Salt marsh', 'biddeford-pool-marsh', '#2E9B80'), ('Biddeford Pool', 'Great Pond', 'great-pond', '#2E9B80'),
+                 ('Camp Ellis', 'Wave buoy', 'camp-ellis', '#FFC425'), ('Camp Ellis', 'Fathom buoy', 'fathom-buoy', '#F26649'),
+                 ('Ferry Beach', 'Water quality', 'ferry-beach', '#F26649'), ('Goose Rocks Beach', 'Water quality', 'goose-rocks-beach', '#F26649'),
+                 ('Jordan Point', 'Water quality', 'jordan-point', '#F26649'), ('Old Orchard Beach', 'Salt marsh', 'old-orchard-beach-marsh', '#2E9B80'),
+                 ('Ram Island', 'Weather station', 'ram-island', '#0096D6'), ('Ram Island', 'Wave radar', 'ram-island-radar', '#675894'),
+                 ('Wood Island', 'Water quality', 'wood-island', '#F26649')]
 ANALYSES_MENU = [('Connecting the Data', 'analysis/'), ('Compare the stations', 'compare/'), ('Saco Bay, Explained', 'saco-bay/')]
 
 
@@ -192,11 +199,16 @@ def header(base='../', active=''):
         return base + h
     def item(k, t, h):
         a = f'<a href="{href(k, h)}"{" aria-current=page" if k == active else ""}>{t}</a>'
-        if k != 'analyses':
+        if k == 'analyses':
+            sub, cls = ''.join(f'<a href="{base}{u}">{n}</a>' for n, u in ANALYSES_MENU), 'ddm'
+        elif k == 'stations':
+            sub = (f'<a class="all" href="{href(k, h)}">All stations on the map</a>'
+                   + ''.join(f'<a href="{base}{sl}/"><i style="background:{c}"></i><span>{n}<small>{ins}</small></span></a>' for n, ins, sl, c in STATIONS_MENU))
+            cls = 'ddm st'
+        else:
             return a
-        sub = ''.join(f'<a href="{base}{u}">{n}</a>' for n, u in ANALYSES_MENU)
         return (f'<div class="navdd"><a href="{href(k, h)}" aria-haspopup="true"{" aria-current=page" if k == active else ""}>{t}<span class="dd" aria-hidden="true">▾</span></a>'
-                f'<div class="ddm" role="menu">{sub}</div></div>')
+                f'<div class="{cls}" role="menu"><div class="ddb">{sub}</div></div></div>')
     links = ''.join(item(k, t, h) for k, t, h in NAV)
     links += f'<a class="live" href="{LIVE_URL}">Live readings on UNE Monitoring ↗</a>'
     return (f'<header class="site"><a class="brand" href="{base}" aria-label="{SITE_NAME}, home">{logo_mark(46)}{wordmark(cls='one')}</a>'
@@ -234,15 +246,20 @@ header.site nav{margin-left:auto;display:flex;gap:clamp(14px,1.6vw,24px);font-we
 header.site nav a{text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
 header.site nav a[aria-current]{border-bottom-color:var(--ink)}
 .navdd{position:relative;display:flex;align-items:center}.navdd .dd{font-size:10px;margin-left:5px;display:inline-block;transform:translateY(-1px)}
-.navdd .ddm{display:none;position:absolute;top:100%;left:-14px;padding-top:10px;z-index:60;min-width:230px}
-.navdd .ddm::before{content:"";position:absolute;inset:10px 0 0 0;background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.14);z-index:-1}
-.navdd .ddm a{display:block;padding:10px 16px;border:0;text-transform:none;letter-spacing:0;font-size:15px;font-weight:700;white-space:nowrap}
-.navdd .ddm a:hover{background:var(--chip);opacity:1}.navdd .ddm a:first-child{margin-top:4px}.navdd .ddm a:last-child{margin-bottom:4px}
+.navdd .ddm{display:none;position:absolute;top:100%;left:-14px;padding-top:10px;z-index:60}
+.navdd .ddb{background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.14);padding:6px;display:flex;flex-direction:column;gap:2px;min-width:230px}
+.navdd .ddm a{display:flex;align-items:center;gap:10px;padding:9px 12px;border:0;border-radius:8px;text-transform:none;letter-spacing:0;font-size:15px;font-weight:700;white-space:nowrap;color:var(--ink)}
+.navdd .ddm a:hover,.navdd .ddm a:focus-visible{background:#DDF0F1;color:#00626A;opacity:1;outline:0}
+.navdd .ddm.st .ddb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:520px}
+.navdd .ddm.st a.all{grid-column:1/-1;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;margin-bottom:2px}
+.navdd .ddm.st a i{width:10px;height:10px;border-radius:50%;flex:none}
+.navdd .ddm.st a span{display:flex;flex-direction:column;line-height:1.15}.navdd .ddm.st a small{font-weight:600;font-size:12px;color:#5B6B73}
+.navdd .ddm.st a:hover small{color:#00626A}
 .navdd:hover .ddm,.navdd:focus-within .ddm{display:block}
 .navbtn{display:none;margin-left:auto;font:700 14px Figtree,sans-serif;letter-spacing:.08em;text-transform:uppercase;background:none;border:2px solid var(--ink);border-radius:999px;padding:6px 14px;color:var(--ink);cursor:pointer}
 @media (max-width:900px){.navbtn{display:block}header.site nav{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;gap:0;background:var(--paper);border-bottom:2px solid var(--ink);padding:6px 16px 12px}
  header.site nav a{padding:10px 0;border-bottom:1px solid var(--line)}.navbtn[aria-expanded="true"]+nav{display:flex}
- .navdd{display:block}.navdd .dd{display:none}.navdd .ddm{display:block;position:static;padding:0 0 0 16px;min-width:0}.navdd .ddm::before{display:none}.navdd .ddm a{font-size:15px;padding:9px 0;border-bottom:1px solid var(--line)}}
+ .navdd{display:block}.navdd .dd{display:none}.navdd .ddm{display:block;position:static;padding:0 0 0 16px}.navdd .ddm.st{display:none}.navdd .ddb{border:0;box-shadow:none;padding:0;background:none;min-width:0}.navdd .ddm a{font-size:15px;padding:9px 0;border-bottom:1px solid var(--line);border-radius:0}}
 /* footer */
 footer.site{display:grid;grid-template-columns:200px repeat(3,minmax(0,1fr));gap:20px 40px;align-items:start;padding:36px clamp(16px,3vw,40px);background:var(--ink);color:#C9C6BE;font-size:14px;line-height:1.5}
 footer.site b{color:#FFFFFF}footer.site a{color:#C9C6BE}
