@@ -190,7 +190,7 @@ def month_by_month(D):
                     for p, v in tot)
         out += ('<p class="wxsub">Rain</p><p class="wxq">Monthly total.</p>'
                 f'<div class="wxkey"><span>0</span><span class="gr" style="background:{grad}"></span><span>{tokens(val(rmax, "rain_mm", 0, 2))}</span></div>' + r)
-    return '<div class="wxm">' + out + '</div>'
+    return '<div class="wxm">' + theme.pillify('mm', out) + '</div>'
 
 
 def typical(df, D, kind, days=30):

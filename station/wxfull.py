@@ -15,6 +15,10 @@ import numpy as np
 import pandas as pd
 
 import core as bc
+sys_path_shared = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "shared")
+import sys as _sys
+if sys_path_shared not in _sys.path: _sys.path.insert(0, sys_path_shared)
+import theme  # noqa: E402
 
 WORDS = ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast',
          'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest']
@@ -239,7 +243,7 @@ def month_by_month(D, ramp_t, ramp_r, ramp_at):
         out += ('<p class="wxsub">Rain</p><p class="wxq">Monthly total.</p>'
                 f'<div class="wxkey"><span>0</span><span class="gr" style="background:{grad}"></span><span>{_cv(rmax, "rain", 1, "mm")}</span></div>'
                 + rows)
-    return '<div class="wxm">' + out + '</div>'
+    return '<div class="wxm">' + theme.pillify('mm', out) + '</div>'
 
 
 def every_day(D, ramp_t=None, ramp_at=None):

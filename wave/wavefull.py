@@ -284,7 +284,7 @@ def month_by_month(D, hourly):
         cc = [(p, s) for p, s in cc if len(s)]
         if cc:
             out += rows_range('Current', 'Slowest to fastest daily average current, with the monthly average.', cc, 'cur', SEQ[1:], 1, 2)
-    return '<div class="wxm">' + out + '</div>'
+    return '<div class="wxm">' + theme.pillify('mm', out) + '</div>'
 
 
 def typical(bd, SS, D, days=30):

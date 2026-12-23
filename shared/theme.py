@@ -969,6 +969,20 @@ def month_picker(group, measures):
     return f'<div class="mpick" id="mp-{group}"><div class="mpills-b">{pills}</div>{blocks}</div>'
 
 
+def pillify(group, body):
+    """Turn a stack of month-by-month sections (each opening with <p class="wxsub">Name</p>) into one panel with a pill per
+    measurement, like the day-by-day calendar. Anything before the first section (styles) is kept as is."""
+    import re as _re
+    parts = _re.split(r'(<p class="wxsub">.*?</p>)', body)
+    head, secs = parts[0], [(parts[i], parts[i + 1]) for i in range(1, len(parts) - 1, 2)]
+    if len(secs) < 2:
+        return body
+    names = [_re.sub(r'<[^>]+>', '', s) for s, _ in secs]
+    pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(n)}</button>' for i, n in enumerate(names))
+    blocks = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}">{b}</div>' for i, (_, b) in enumerate(secs))
+    return f'{head}<div class="mpick" id="mp-{group}"><div class="mpills-b">{pills}</div>{blocks}</div>'
+
+
 TAB_HELP = ('<p class="t-sub tabhelp" style="color:inherit;opacity:.8;margin:-8px 0 16px">'
             '<b>recent</b>: the last few weeks · <b>patterns</b>: what usually happens · <b>big events</b>: the days that stood out · '
             '<b>full record</b>: everything since day one</p>')
