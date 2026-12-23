@@ -447,6 +447,25 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         pf_ = wxfull.pools_fig(df)
         if pf_:
             figs['pools'] = pf_
+    import extras
+    _slug = _os.path.basename(_os.path.normpath(_os.environ.get('BUOY_DIR', ''))) or 'ram-island'
+    if _slug == 'ram-island':
+        f_, S['breeze'] = extras.sea_breeze(df)
+        if f_:
+            figs['breeze'] = f_
+    if _slug == 'biddeford-pool-marsh':
+        f_, S['coast'] = extras.marsh_vs_coast(df)
+        if f_:
+            figs['coast'] = f_
+    OOB = _slug == 'old-orchard-beach-marsh'
+    if OOB:
+        figs.pop('days', None)
+        f_ = extras.oob_tide(df)
+        if f_:
+            figs['oobtide'] = f_
+        f_ = extras.oob_distance()
+        if f_:
+            figs['oobdist'] = f_
     now = pd.Timestamp.now(tz=bc.LOCAL_TZ)
     age_h = (now - st['last']) / pd.Timedelta(hours=1)
 
@@ -564,6 +583,11 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         e_, s_ = S['df'].index.max(), S['df'].index.max() - pd.Timedelta(days=30)
         ov = theme.panel('A typical day lately' if not bc.CFG.get('offline') else 'A typical day, last month on the water',
                          f'{s_:%b %-d} – {e_:%b %-d, %Y}.' if bc.CFG.get('offline') else 'The last 30 days.', theme.insight_list(theme.H(wqfull.typical(S['df'])), 6))
+    elif OOB and 'oobtide' in figs:
+        ov = (theme.panel('The tide moving up the marsh', 'The last 3 days at each spot, from the ocean side of the New Salt Road tide gate (darkest) up the marsh to Casco Avenue (lightest). '
+                          'Gaps are low tide, when the water drops below a sensor.', '<div id="oobtide" class="chart"></div>', wide=True)
+              + (theme.panel('Where the spots are', 'Each numbered spot, measured along the marsh from the tide gate.', '<div id="oobdist" class="chart" style="min-height:0"></div>', wide=True)
+                 if 'oobdist' in figs else ''))
     else:
         ov = theme.panel('What the data says', '', theme.insight_list(cards, 5))
     ov = (ov
@@ -608,6 +632,18 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     if has('sallevel'):
         pat += theme.panel('Salinity and water level, by season', 'Each dot is a day. Over the year the pond got higher and fresher; within a season the link is weaker, '
                            'and in summer higher water was slightly saltier.', '<div id="sallevel" class="chart"></div>', wide=True)
+    if has('breeze'):
+        b_ = S.get('breeze') or {}
+        pat += theme.panel('The afternoon sea breeze', 'Average wind at each hour of the day, summer against winter. On summer afternoons the land heats up faster than the sea, '
+                           'the warm air rises, and cooler sea air flows in to replace it' + (f": the wind peaks around {b_['peak'] % 12 or 12} {'pm' if b_['peak'] >= 12 else 'am'}, about {b_['ratio']:.0f}× the early-morning calm." if b_ else '.')
+                           + ' In winter the wind comes from big weather systems instead, so it barely changes through the day.', '<div id="breeze" class="chart"></div>', wide=True)
+    if has('coast'):
+        c_ = S.get('coast') or {}
+        lag = c_.get('lag', 0)
+        when = 'at about the same time as' if abs(lag) < 10 else (f'about {abs(lag)} minutes before' if lag < 0 else f'about {lag} minutes after')
+        pat += theme.panel('The tide in the marsh and on the coast', 'The last 4 days of water level in the marsh against NOAA\'s tide gauge in Portland, each shown as the distance from its own average. '
+                           f'High tide reaches the marsh {when} Portland. At low tide the marsh line flattens out: the channel drains below the sensor, so the marsh never sees the bottom of the tide.',
+                           '<div id="coast" class="chart"></div>', wide=True)
     if pat:
         tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
     # big events: the days that stood out
@@ -706,6 +742,9 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     elif ENV:
         full += theme.panel('Day by day', '', envfull.every_day(S['envD'], ekind), wide=True)
         full += theme.panel('Month by month', '', envfull.month_by_month(S['envD']), wide=True)
+    elif OOB:
+        full += theme.panel('Day by day', '', extras.oob_every_day(df), wide=True)
+        full += theme.panel('Month by month', '', extras.oob_month_by_month(mmeas), wide=True)
     else:
         full += theme.panel('Month by month', '', theme.month_picker('mo', mmeas), wide=True)
     tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))

@@ -1,0 +1,213 @@
+"""Extra figures chosen in review round 6: the Ram Island sea breeze, the Biddeford Pool marsh against the coast's tide,
+and Old Orchard Beach's own overview, distances, day-by-day calendar, and grouped month-by-month panel."""
+from __future__ import annotations
+
+import html
+import math
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+import core as bc
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'shared'))
+import theme  # noqa: E402
+
+cl = lambda s: [None if (v is None or v != v) else round(float(v), 3) for v in s]  # noqa: E731
+HOURS = dict(tickvals=[0, 6, 12, 18, 23], ticktext=['12 am', '6 am', 'noon', '6 pm', '11 pm'])
+
+
+def sea_breeze(df):
+    """Average wind by hour of day, summer against winter."""
+    d = bc.naive(df)
+    if 'wind_ms' not in d:
+        return None, None
+    w = d['wind_ms'].dropna()
+    data, stats = [], {}
+    for name, months, col in (('Summer (Jun–Aug)', (6, 7, 8), '#F79026'), ('Winter (Dec–Feb)', (12, 1, 2), '#0096D6')):
+        s = w[w.index.month.isin(months)]
+        if len(s) < 24 * 20:
+            continue
+        g = s.groupby(s.index.hour).mean()
+        stats[name] = g
+        data.append(dict(type='scatter', mode='lines+markers', name=name, x=list(g.index), y=cl(g.values), meta='speed',
+                         line=dict(color=col, width=3), marker=dict(size=6), hovertemplate='%{y:.1f} SUNIT<extra>' + name + '</extra>'))
+    if not data:
+        return None, None
+    fig = dict(data=data, layout=dict(height=320, margin=dict(l=60, r=20, t=40, b=40), legend=dict(orientation='h', y=1.14, x=0),
+                                      xaxis=dict(title='time of day', **HOURS), yaxis=dict(title='Average wind (SUNIT)', rangemode='tozero')))
+    s = stats.get('Summer (Jun–Aug)')
+    info = None if s is None else dict(peak=int(s.idxmax()), low=int(s.idxmin()), ratio=float(s.max() / max(s.min(), .1)))
+    return fig, info
+
+
+def _portland():
+    try:
+        sys.path.insert(0, os.path.join(bc.HERE if hasattr(bc, 'HERE') else os.path.dirname(os.path.abspath(__file__)), '..', 'sonde'))
+        import why as wy
+        return wy._sources().get('pwm_tide')
+    except Exception:
+        return None
+
+
+def marsh_vs_coast(df, days=4):
+    """The marsh's water level against NOAA's Portland tide gauge over the last few days (both as departures from their average)."""
+    d = bc.naive(df)
+    pt = _portland()
+    if 'water_level_m' not in d or pt is None or 'obs_m' not in pt:
+        return None, None
+    m = d['water_level_m'].dropna()
+    m = m[~m.index.duplicated()].resample('10min').mean()
+    p = pt['obs_m'].dropna()
+    p = p[~p.index.duplicated()].resample('10min').mean().interpolate(limit=6)
+    end = min(m.dropna().index.max(), p.dropna().index.max())
+    if not end == end:
+        return None, None
+    a = m[(m.index > end - pd.Timedelta(days=days)) & (m.index <= end)]
+    b = p[(p.index > end - pd.Timedelta(days=days)) & (p.index <= end)]
+    if a.notna().sum() < 100 or b.notna().sum() < 100:
+        return None, None
+    lags = list(range(-60, 61, 10))
+    cc = [a.corr(b.shift(-L // 10)) for L in lags]
+    lag = lags[int(np.nanargmax(cc))] if any(c == c for c in cc) else 0
+    x = [t.strftime('%Y-%m-%d %H:%M') for t in a.index]
+    fig = dict(data=[dict(type='scatter', mode='lines', name='NOAA Portland tide gauge (coast)', x=[t.strftime('%Y-%m-%d %H:%M') for t in b.index],
+                          y=cl(b - b.mean()), meta='len', line=dict(color='#163E70', width=2.5), hovertemplate='%{y:.1f} LUNIT<extra>Portland</extra>'),
+                     dict(type='scatter', mode='lines', name='Biddeford Pool marsh', x=x, y=cl(a - a.mean()), meta='len',
+                          line=dict(color='#2E9B80', width=2.5), hovertemplate='%{y:.1f} LUNIT<extra>marsh</extra>')],
+               layout=dict(height=320, margin=dict(l=60, r=20, t=40, b=40), hovermode='x unified', legend=dict(orientation='h', y=1.14, x=0),
+                           xaxis=dict(type='date'), yaxis=dict(title='Water from its average (LUNIT)')))
+    return fig, dict(lag=lag)
+
+
+# ---------------- Old Orchard Beach ----------------
+SPOTS = [('wl1_m', 'Tide gate, ocean side', '#0B2A4A'), ('wl2_m', 'Tide gate, marsh side', '#163E70'), ('wl3_m', 'Randall Ave', '#0096D6'),
+         ('wl4_m', 'Ancona Ave', '#2E9B80'), ('wl5_m', 'Casco Ave', '#8FD9BF')]
+
+
+def oob_tide(df, days=3):
+    """Water level at the five spots over the last few days (above NAVD88)."""
+    d = bc.naive(df)
+    end = d.index.max()
+    w = d[d.index > end - pd.Timedelta(days=days)]
+    data = []
+    for k, n, c in SPOTS:
+        if k in w and w[k].notna().any():
+            s = w[k]
+            data.append(dict(type='scatter', mode='lines', name=n, x=[t.strftime('%Y-%m-%d %H:%M') for t in s.index], y=cl(s.values), meta='len',
+                             connectgaps=False, line=dict(color=c, width=2.5), hovertemplate='%{y:.2f} LUNIT<extra>' + n + '</extra>'))
+    if not data:
+        return None
+    return dict(data=data, layout=dict(height=360, margin=dict(l=60, r=20, t=50, b=40), hovermode='x unified', legend=dict(orientation='h', y=1.18, x=0),
+                                       xaxis=dict(type='date'), yaxis=dict(title='Water level above NAVD88 (LUNIT)')))
+
+
+def _dist_m(a, b):
+    R = 6371000
+    la1, lo1, la2, lo2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    return 2 * R * math.asin(math.sqrt(math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2))
+
+
+def oob_distance():
+    """How far each spot is from the tide gate, walking up the marsh (straight lines between neighbouring spots)."""
+    P = bc.CFG.get('positions') or []
+    if len(P) < 3:
+        return None
+    pts = [(p['lat'], p['lon']) for p in P]
+    cum = [0.0]
+    for i in range(1, len(pts)):
+        cum.append(cum[-1] + _dist_m(pts[i - 1], pts[i]))
+    cols = ['#0B2A4A', '#163E70', '#0096D6', '#2E9B80', '#8FD9BF', '#F26649']
+    names = [p['label'].split('. ', 1)[-1] for p in P]
+    what = ['water level · salinity · rain', 'water level', 'water level', 'water level', 'water level', 'salinity']
+    return dict(data=[dict(type='scatter', mode='lines', x=[0, cum[-1]], y=[0, 0], line=dict(color='#C9C7BF', width=4), hoverinfo='skip', showlegend=False),
+                      dict(type='scatter', mode='markers+text', x=cum, y=[0] * len(cum), text=[str(i + 1) for i in range(len(cum))], textposition='middle center',
+                           textfont=dict(color='#fff', size=11), marker=dict(size=24, color=cols[:len(cum)], line=dict(color='#fff', width=2)), showlegend=False,
+                           hoverinfo='skip')],
+                layout=dict(height=200, margin=dict(l=10, r=10, t=10, b=10), xaxis=dict(showticklabels=False, zeroline=False, showgrid=False, range=[-cum[-1] * .1, cum[-1] * 1.1]),
+                            yaxis=dict(visible=False, range=[-1.2, 1.6]),
+                            annotations=[dict(x=k, y=(.5 if i % 2 == 0 else -.55), yanchor='bottom' if i % 2 == 0 else 'top', showarrow=False, align='center', font=dict(size=11),
+                                              text=f"<b>{n.replace('New Salt Road tide gate, ', 'Tide gate, ')}</b><br>{'at the gate' if k < 1 else '{len:%.0f:9}' % k}<br>{w}")
+                                         for i, (k, n, w) in enumerate(zip(cum, names, what))]))
+
+
+def _daily(df):
+    d = bc.naive(df)
+    g = d.resample('1D')
+    D = pd.DataFrame(index=g.size().index)
+    for k, *_ in SPOTS:
+        if k in d:
+            D[k] = g[k].max()
+    for k in ('sala_psu', 'salb_psu'):
+        if k in d:
+            D[k] = g[k].mean()
+    if 'rain_mm' in d:
+        D['rain_mm'] = g['rain_mm'].sum(min_count=1)
+    return D.dropna(how='all')
+
+
+def oob_every_day(df):
+    """Day by day: one square per day, with a pill per measurement."""
+    import envfull
+    import wxfull
+    D = _daily(df)
+    if not len(D):
+        return ''
+    get = lambda t, k: D.loc[t, k] if t in D.index and k in D and D.loc[t, k] == D.loc[t, k] else np.nan  # noqa: E731
+    SEQ, TEAL = envfull.SEQ, envfull.TEAL
+    blocks = []
+
+    def block(title, note, col, ramp, word, conv, d, du, unit):
+        if col not in D or not D[col].notna().any():
+            return
+        lo, hi = float(D[col].min()), float(D[col].max())
+        fmt = lambda v: theme.uv(v, conv, d, du, f'{v:.{d}f} {unit}') if conv else f'{v:.{d}f} {unit}'  # noqa: E731
+        uvt = lambda v: f'{{{conv}:{v:.3f}:{d}:{du}}}' if conv else f'{v:.{d}f} {unit}'  # noqa: E731
+
+        def cell(t, dd):
+            v = get(t, col)
+            if not np.isfinite(v):
+                return '<span class="c x"></span>'
+            return f'<span class="c" style="background:{theme.ramp_at(ramp, (v - lo) / ((hi - lo) or 1))}" data-uvt="{html.escape(dd + ": " + word + " " + uvt(v))}"></span>'
+        k = f'<span>{fmt(lo)}</span><span class="gr" style="background:linear-gradient(90deg,{",".join(ramp)})"></span><span>{fmt(hi)}</span>'
+        blocks.append((title, note, k, envfull._grid(D, cell)))
+    groups = []
+    for kk, n, _ in SPOTS:
+        block(n, f'Each day’s highest water at {n}, above NAVD88.', kk, SEQ[1:], 'highest water', 'len', 2, 1, 'm')
+    groups.append(('High water', blocks[:]))
+    blocks.clear()
+    block('Tide gate', 'Daily average salinity at the tide gate (ocean side).', 'sala_psu', TEAL, 'average', None, 1, 1, 'PSU')
+    block('Tunis Ave', 'Daily average salinity up the marsh at Tunis Avenue.', 'salb_psu', TEAL, 'average', None, 1, 1, 'PSU')
+    groups.append(('Salinity', blocks[:]))
+    blocks.clear()
+    block('Tide gate', 'Daily rain at the tide gate.', 'rain_mm', ['#E6F4FA', '#0096D6', '#163E70'], 'rain', 'rain', 1, 2, 'mm')
+    groups.append(('Rain', blocks[:]))
+    groups = [(g, b) for g, b in groups if b]
+    if not groups:
+        return ''
+
+    def picker(bl, gid, hide):
+        pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(t)}</button>' for i, (t, *_r) in enumerate(bl))
+        body = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}"><p class="wxq">{q}</p><div class="wxkey">{k}</div>{g}</div>' for i, (_, q, k, g) in enumerate(bl))
+        return f'<div class="mpick" id="{gid}"><div class="mpills-b"{" hidden" if hide else ""}>{pills}</div>{body}</div>'
+    outer = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(g)}</button>' for i, (g, _) in enumerate(groups))
+    inner = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}">{picker(b, f"mp-days{i}", len(b) < 2)}</div>' for i, (_, b) in enumerate(groups))
+    return wxfull.CSS + f'<div class="mpick" id="mp-days" style="margin-top:18px"><div class="mpills-b">{outer}</div>{inner}</div>'
+
+
+def oob_month_by_month(mmeas):
+    """Month by month, grouped: water level, water temperature, salinity, rain; within each, a pill per spot."""
+    groups = [('Water level', lambda n: n.startswith('Water level')), ('Water temperature', lambda n: n.startswith('Water temperature')),
+              ('Salinity', lambda n: n.startswith('Salinity')), ('Rain', lambda n: n.startswith('Rain'))]
+    blocks, names = [], []
+    for g, test in groups:
+        ms = [dict(m, name=(lambda x: x[:1].upper() + x[1:])(m['name'].split(', ', 1)[-1].replace('Rain (tide gate)', 'Tide gate'))) for m in mmeas if test(m['name']) and m['rows']]
+        if not ms:
+            continue
+        names.append(g)
+        blocks.append(theme.month_picker(f'mo{len(blocks)}', ms) if len(ms) > 1 else theme.month_picker(f'mo{len(blocks)}', ms).replace('<div class="mpills-b">', '<div class="mpills-b" hidden>', 1))
+    pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(n)}</button>' for i, n in enumerate(names))
+    body = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}">{b}</div>' for i, b in enumerate(blocks))
+    return f'<div class="mpick mgroup" id="mp-mog"><div class="mpills-b">{pills}</div>{body}</div>'
