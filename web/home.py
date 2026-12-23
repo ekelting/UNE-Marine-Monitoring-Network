@@ -265,6 +265,10 @@ def build(out):
 .ttip{{position:absolute;background:var(--ink);color:#fff;font:700 12px Figtree,sans-serif;padding:4px 9px;border-radius:999px;white-space:nowrap;pointer-events:none}}
 .tev{{cursor:pointer}}
 .tnext{{font-size:13px;color:#525D63;margin-top:2px}}.tnext b{{color:var(--ink)}}
+/* big monitors: the headline box grows with the screen so it fills the open land beside the map */
+@media (min-width:1800px){{.hbox{{zoom:1.25;left:48px;top:36px}}}}
+@media (min-width:2200px){{.hbox{{zoom:1.5}}}}
+@media (min-width:2900px){{.hbox{{zoom:1.8}}}}
 @media (min-width:761px) and (max-width:1000px){{.hbox{{width:min(400px,48%);padding:16px 18px}}.hbox h1{{font-size:clamp(30px,4.2vw,40px)}}.hcell .v{{font-size:clamp(22px,2.8vw,28px)}}}}
 .hcells{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 .hcell .nl-long{{}}@media (max-width:1080px){{.hcell .nl-long{{display:none}}}}
