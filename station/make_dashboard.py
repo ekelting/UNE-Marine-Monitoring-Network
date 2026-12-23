@@ -469,6 +469,16 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         f_, S['oobhw'] = extras.oob_highwater(df)
         if f_:
             figs['oobhw'] = f_
+        f_, S['oobgate'] = extras.oob_gate(df)
+        if f_:
+            figs['oobgate'] = f_
+        f_ = extras.oob_rise_table(df)
+        if f_:
+            figs['oobrise'] = f_
+    if _slug == 'une-363-woods':
+        f_, S['woodsisl'] = extras.woods_vs_island(df)
+        if f_:
+            figs['woodsisl'] = f_
     now = pd.Timestamp.now(tz=bc.LOCAL_TZ)
     age_h = (now - st['last']) / pd.Timedelta(hours=1)
 
@@ -635,6 +645,23 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     if has('sallevel'):
         pat += theme.panel('Salinity and water level, by season', 'Each dot is a day. Over the year the pond got higher and fresher; within a season the link is weaker, '
                            'and in summer higher water was slightly saltier.', '<div id="sallevel" class="chart"></div>', wide=True)
+    if has('woodsisl'):
+        wi_ = S.get('woodsisl') or {}
+        sm_ = wi_.get('Summer')
+        pat += theme.panel('The woods against the island, hour by hour', 'How much warmer (above the line) or colder (below) the air in the woods is than on Ram Island at each hour of the day, by season. '
+                           'The sea keeps the island steady; inland, the woods heat up by day and lose heat fast on clear nights.'
+                           + (f" On summer afternoons the woods run about {theme.uv(sm_[0], 'dtemp', 1, 0, '%.0f °F' % (sm_[0] * 1.8))} warmer; before dawn about {theme.uv(abs(sm_[1]), 'dtemp', 1, 0, '%.0f °F' % (abs(sm_[1]) * 1.8))} colder." if sm_ and sm_[1] < 0 else ''),
+                           '<div id="woodsisl" class="chart"></div>', wide=True)
+    if has('oobgate'):
+        g_ = S.get('oobgate') or {}
+        pat += theme.panel('How much the tide gate holds back', 'Each dot is one high tide: the ocean side of the New Salt Road gate across, the marsh side up. Dots on the dashed line would mean the gate holds nothing back; '
+                           'the farther below the line, the more it cut that tide.'
+                           + (f" Ordinary tides lose about {theme.uv(g_['ordinary'], 'len', 1, 1, '%.1f ft' % (g_['ordinary'] * 3.28084))} at the gate; the biggest so far ({g_['when']}) lost {theme.uv(g_['big'], 'len', 1, 1, '%.1f ft' % (g_['big'] * 3.28084))}." if g_ else ''),
+                           '<div id="oobgate" class="chart"></div>', wide=True)
+    if has('oobrise'):
+        pat += theme.panel('How far up the marsh each tide reaches', 'How much each high tide raised the water at each spot, from the gate down to Casco Avenue. Darker squares are a bigger rise. '
+                           'Every tide shrinks at the gate and fades as it works up the marsh; Casco Avenue sits in standing water and only stirs on the biggest tides.',
+                           '<div id="oobrise" class="chart"></div>', wide=True)
     if has('breeze'):
         b_ = S.get('breeze') or {}
         pat += theme.panel('The afternoon sea breeze', 'Average wind at each hour of the day, summer against winter. On summer afternoons the land heats up faster than the sea, '
@@ -1040,7 +1067,9 @@ function render(){
     const f=JSON.parse(JSON.stringify(ORIG[id]));
     for (const t of f.data){
       const fn = unit==='us' ? CONV[t.meta] : null;
-      if (fn){ if (!(Array.isArray(t.y) && typeof t.y[0]==='string')) t.y=conv(t.y,fn); if (t.customdata) t.customdata=conv(t.customdata,fn); }
+      if (fn && t.type==='heatmap'){ t.z=conv(t.z,fn); if (t.zmax!=null) t.zmax=fn(t.zmax); }
+      else if (fn){ if (!(Array.isArray(t.y) && typeof t.y[0]==='string')) t.y=conv(t.y,fn); if (t.customdata && typeof t.customdata[0]!=='string') t.customdata=conv(t.customdata,fn); }
+      if (t.xmeta){ if (unit==='us' && CONV[t.xmeta]) t.x=conv(t.x,CONV[t.xmeta]); delete t.xmeta; }
       if (t.meta==='dtempz' && unit==='us' && t.customdata) t.customdata=conv(t.customdata,CONV.dtemp);
       t.hovertemplate=sub(t.hovertemplate); if (t.name) t.name=sub(t.name);
     }

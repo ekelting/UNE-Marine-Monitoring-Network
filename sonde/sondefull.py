@@ -288,3 +288,27 @@ def salt_tide(S, days=4):
     lay = dict(height=380, margin=dict(l=60, r=60, t=40, b=40), hovermode='x unified', legend=dict(orientation='h', y=1.14, x=0), xaxis=dict(type='date'),
                yaxis=dict(title='Salinity (PSU)', rangemode='tozero'), yaxis2=dict(title='Tide (LUNIT)', overlaying='y', side='right', showgrid=False, tickmode='auto', nticks=6, tickformat='.0f'))
     return dict(data=data, layout=lay), dict(mx=float(sal.max()), mn=float(sal.min()))
+
+
+def oxygen_temp(df):
+    """Daily oxygen against daily water temperature, with the most oxygen seawater can hold at each temperature (100% saturation)."""
+    d = bc.naive(df)
+    if not {'do_mgl', 'temp_c'} <= set(d.columns):
+        return None, {}
+    x = d[['do_mgl', 'temp_c']].apply(pd.to_numeric, errors='coerce').resample('1D').mean().dropna()
+    if len(x) < 20:
+        return None, {}
+    sal = float(pd.to_numeric(d.get('sal_psu', pd.Series([30.0])), errors='coerce').median() or 30)
+    tc = np.linspace(x.temp_c.min() - .5, x.temp_c.max() + .5, 40)
+    Tk = tc + 273.15     # Benson & Krause (APHA) oxygen solubility
+    lnC = (-139.34411 + 1.575701e5 / Tk - 6.642308e7 / Tk ** 2 + 1.2438e10 / Tk ** 3 - 8.621949e11 / Tk ** 4
+           - sal * (0.017674 - 10.754 / Tk + 2140.7 / Tk ** 2))
+    months = x.index.strftime('%b %-d, %Y')
+    data = [dict(type='scatter', mode='lines', x=[round(float(v), 2) for v in tc], y=[round(float(v), 2) for v in np.exp(lnC)], xmeta='temp',
+                 line=dict(color='#163E70', width=2.5), name='The most the water can hold (100%)', hoverinfo='skip'),
+            dict(type='scatter', mode='markers', x=[round(float(v), 2) for v in x.temp_c], y=[round(float(v), 2) for v in x.do_mgl], xmeta='temp',
+                 marker=dict(size=9, color='#2E9B80', opacity=.75, line=dict(color='#fff', width=1)), name='One day', text=list(months),
+                 hovertemplate='%{text}<br>%{x:.1f} TUNIT · %{y:.1f} mg/L<extra></extra>')]
+    lay = dict(height=360, margin=dict(l=60, r=20, t=40, b=50), legend=dict(orientation='h', y=1.14, x=0),
+               xaxis=dict(title='Daily average water temperature (TUNIT)'), yaxis=dict(title='Oxygen (mg/L)'))
+    return dict(data=data, layout=lay), {}

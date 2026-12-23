@@ -246,3 +246,104 @@ def oob_highwater(df):
                yaxis=dict(title='Water level above NAVD88 (LUNIT)'), annotations=ann,
                shapes=[dict(type='line', x0=(cum[0] + cum[1]) / 2, x1=(cum[0] + cum[1]) / 2, y0=0, y1=1, yref='paper', line=dict(color='#525D63', width=4), opacity=.45)])
     return dict(data=data, layout=lay), dict(cut=tops[0][0] - tops[1][0])
+
+
+def _ram():
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sonde'))
+        import why as wy
+        return wy._sources().get('ram')
+    except Exception:
+        return None
+
+
+def woods_vs_island(df):
+    """How much warmer or colder the woods are than Ram Island at each hour of the day, by season."""
+    d = bc.naive(df)
+    ram = _ram()
+    if 'air_temp_c' not in d or ram is None or 'ram_temperature' not in ram:
+        return None, {}
+    w = d['air_temp_c'].dropna()
+    w = w[~w.index.duplicated()].resample('1h').mean()
+    r = pd.to_numeric(ram['ram_temperature'], errors='coerce')
+    r = r[~r.index.duplicated()].resample('1h').mean()
+    j = (w - r).dropna()
+    if len(j) < 24 * 30:
+        return None, {}
+    data, info = [], {}
+    for name, months, col in (('Summer', (6, 7, 8), '#F79026'), ('Fall', (9, 10, 11), '#F26649'), ('Winter', (12, 1, 2), '#0096D6'), ('Spring', (3, 4, 5), '#2E9B80')):
+        s = j[j.index.month.isin(months)]
+        if len(s) < 24 * 20:
+            continue
+        g = s.groupby(s.index.hour).mean()
+        info[name] = (float(g.max()), float(g.min()))
+        data.append(dict(type='scatter', mode='lines+markers', name=name, x=list(g.index), y=cl(g.values), meta='dtemp',
+                         line=dict(color=col, width=3), marker=dict(size=5), hovertemplate='%{y:+.1f} TUNIT<extra>' + name + '</extra>'))
+    fig = dict(data=data, layout=dict(height=340, margin=dict(l=60, r=20, t=40, b=40), legend=dict(orientation='h', y=1.14, x=0),
+                                      xaxis=dict(title='time of day', **HOURS),
+                                      yaxis=dict(title='Woods minus Ram Island (TUNIT)', zeroline=True, zerolinecolor='#525D63', zerolinewidth=1.5)))
+    return fig, info
+
+
+def _oob_highs(df):
+    """Each high tide at the ocean side of the gate, with the peak and the rise it caused at every spot."""
+    d = bc.naive(df)
+    if 'wl1_m' not in d:
+        return pd.DataFrame()
+    oc = d['wl1_m'].dropna()
+    oc = oc[~oc.index.duplicated()]
+    hi = oc[oc == oc.rolling('8h', center=True).max()]
+    hi = hi[hi > oc.quantile(.6)]
+    hi = hi[~(hi.index.to_series().diff() < pd.Timedelta(hours=6))]
+    hi = hi[hi.index < oc.index.max() - pd.Timedelta(hours=2)]    # the latest tide may not have peaked yet
+    rows = []
+    for t in hi.index:
+        r = {'t': t}
+        for k, _, _ in SPOTS:
+            s = d[k] if k in d else pd.Series(dtype=float)
+            w = s[(s.index > t - pd.Timedelta(hours=2)) & (s.index < t + pd.Timedelta(hours=3))].dropna()
+            pre = s[(s.index > t - pd.Timedelta(hours=7)) & (s.index <= t - pd.Timedelta(hours=2))].dropna()
+            r[k] = float(w.max()) if len(w) else np.nan
+            r[k + '_rise'] = float(w.max() - pre.min()) if len(w) and len(pre) else np.nan
+        rows.append(r)
+    return pd.DataFrame(rows).set_index('t') if rows else pd.DataFrame()
+
+
+def oob_gate(df):
+    """Each high tide on the ocean side of the gate (across) against the marsh side (up)."""
+    T = _oob_highs(df)
+    if len(T) < 3:
+        return None, {}
+    T = T.dropna(subset=['wl1_m', 'wl2_m'])
+    x, y = T['wl1_m'], T['wl2_m']
+    lo, hi_ = float(min(x.min(), y.min())) - .1, float(x.max()) + .1
+    b = x.idxmax()
+    gap = x - y
+    fig = dict(data=[dict(type='scatter', mode='lines', x=[lo, hi_], y=[lo, hi_], xmeta='len', meta='len', line=dict(color='#F79026', dash='dash', width=1.5),
+                          name='Same height on both sides', hoverinfo='skip'),
+                     dict(type='scatter', mode='markers', x=cl(x), y=cl(y), xmeta='len', meta='len', marker=dict(size=12, color='#163E70'), name='One high tide',
+                          customdata=[f'{t:%b %-d, %-I:%M %p}' for t in T.index], hovertemplate='%{customdata}<br>ocean side %{x:.1f} LUNIT · marsh side %{y:.1f} LUNIT<extra></extra>')],
+               layout=dict(height=360, margin=dict(l=60, r=20, t=40, b=50), legend=dict(orientation='h', y=1.14, x=0),
+                           xaxis=dict(title='High tide, ocean side (LUNIT above NAVD88)'), yaxis=dict(title='Marsh side (LUNIT)')))
+    fig['data'].append(dict(type='scatter', mode='markers', x=[round(float(x[b]), 3)], y=[round(float(y[b]), 3)], xmeta='len', meta='len',
+                            marker=dict(size=15, color='#F26649', line=dict(color='#fff', width=2)), name=f'Biggest tide so far ({b:%b %-d})', hoverinfo='skip'))
+    small = gap[x < x.quantile(.6)]
+    return fig, dict(ordinary=float(small.median()) if len(small) else float(gap.median()), big=float(gap[b]), when=f'{b:%b %-d}')
+
+
+def oob_rise_table(df):
+    """How much each high tide raised the water at each spot, as a shaded table."""
+    T = _oob_highs(df)
+    if len(T) < 3:
+        return None
+    T = T[T['wl3_m_rise'].notna()].tail(14)
+    if len(T) < 2:
+        return None
+    z = [[None if v != v else round(float(v), 2) for v in T[k + '_rise'].clip(lower=0)] for k, _, _ in SPOTS]
+    x = [f'{t:%b %-d}<br>{t:%-I %p}'.replace('AM', 'am').replace('PM', 'pm') for t in T.index]
+    fig = dict(data=[dict(type='heatmap', z=z, x=x, y=['Gate, ocean side', 'Gate, marsh side', 'Randall Ave', 'Ancona Ave', 'Casco Ave'], meta='len', colorscale=[[0, '#F4F9FB'], [.5, '#7DB7D2'], [1, '#0B2A4A']],
+                          zmin=0, texttemplate='%{z:.1f}', textfont=dict(size=11), showscale=False, xgap=2, ygap=2,
+                          hovertemplate='%{y}, high tide %{x}: rose %{z:.1f} LUNIT<extra></extra>')],
+               layout=dict(height=300, margin=dict(l=120, r=10, t=10, b=50), xaxis=dict(type='category', tickfont=dict(size=10)),
+                           yaxis=dict(autorange='reversed')))
+    return fig

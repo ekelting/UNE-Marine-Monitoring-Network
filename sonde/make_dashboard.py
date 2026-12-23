@@ -234,10 +234,14 @@ def build_figs(S):
             lay['yaxis' + ax] = dict(title=t, domain=[max(top - h, 0), top], anchor='x')
         figs['health'] = _fig(tr, lay)
     _slug = _os.path.basename(_os.path.normpath(_os.environ.get('BUOY_DIR', ''))) or 'wood-island'
-    if _slug == 'wood-island' and bc.CFG.get('show_riverrain'):   # on hold: Emily asked for a better way to show it
+    if _slug == 'wood-island':
         f_, S['riverrain'] = sondefull.river_rain(S['df'])
         if f_:
             figs['riverrain'] = f_
+    if _slug == 'ferry-beach':
+        f_, _ = sondefull.oxygen_temp(S['df'])
+        if f_:
+            figs['oxytemp'] = f_
     if _slug == 'jordan-point':
         f_, S['salttide'] = sondefull.salt_tide(S)
         if f_:
@@ -468,6 +472,10 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
         pat += theme.panel('Salinity, the river and the rain', 'Daily average salinity here (top), with the Saco River\'s flow (middle, from the USGS gauge at Cornish) and rain at the network\'s Ram Island weather station (bottom). '
                            'A big rain swells the river a day or two later, and the fresh river water spreads into the bay and pulls salinity down.' + lag_txt,
                            '<div id="riverrain" class="chart"></div>', wide=True)
+    if 'oxytemp' in figs:
+        pat += theme.panel('Colder water holds more oxygen', 'Each dot is one day. The line is the most oxygen seawater can hold at each temperature. As the water cools in fall, '
+                           'the oxygen climbs with it; dots close to the line mean healthy, well-mixed water. Dots above the line are days when algae were making oxygen faster than it could escape.',
+                           '<div id="oxytemp" class="chart"></div>', wide=True)
     if 'salttide' in figs:
         st_ = S.get('salttide') or {}
         pat += theme.panel('Salinity rides the tide', 'The last 4 days of salinity here (coral) over the tide at the Saco River entrance (blue, NOAA predictions for Camp Ellis). '
@@ -849,6 +857,7 @@ function render(){
     for (const t of f.data){
       const fn = unit==='us' ? (t.meta==='temp'? toF : t.meta==='len'? toFt : t.meta==='dtemp'? (c=>c*1.8) : t.meta==='rain'? (v=>v/25.4) : null) : (t.meta==='flow'? (v=>v*0.0283168) : null);
       if (fn){ if (t.type==='heatmap'){ t.z=conv(t.z,fn); t.zmin=fn(t.zmin); t.zmax=fn(t.zmax);} else t.y=conv(t.y,fn); }
+      if (t.xmeta){ if (unit==='us' && t.xmeta==='temp') t.x=conv(t.x,toF); delete t.xmeta; }
       t.hovertemplate=sub(t.hovertemplate); t.name=sub(t.name);
       if (t.colorbar&&t.colorbar.title) t.colorbar.title.text=sub(t.colorbar.title.text);
     }
