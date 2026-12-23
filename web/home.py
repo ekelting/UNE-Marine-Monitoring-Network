@@ -94,29 +94,110 @@ def _sea_anomaly():
         return None
 
 
-def finds_band():
+def _river_series(out):
+    """Last five months of daily salinity at Wood Island and Ferry Beach, with Saco River flow (USGS Cornish)."""
+    import pandas as pd
+    try:
+        rd = lambda s: pd.read_csv(os.path.join(out, s, 'data', 'daily.csv'), parse_dates=['date']).set_index('date').sal_psu_mean
+        q = pd.read_csv(os.path.join(HERE, '..', 'analysis', 'ext', 'saco_daily.csv'), parse_dates=['date']).set_index('date').q_cfs
+        j = pd.concat([rd('wood-island').rename('wi'), rd('ferry-beach').rename('fb'), q.rename('q')], axis=1, sort=True).dropna(subset=['wi', 'fb'])
+        j = j[j.index >= j.index.max() - pd.Timedelta(days=150)]
+        return j if len(j) > 20 else None
+    except Exception:
+        return None
+
+
+def _stripes():
+    """Yearly mean sea temperature at NOAA buoy 44007 since 1990 (years with 330+ days)."""
+    import pandas as pd
+    try:
+        d = pd.read_csv(os.path.join(HERE, '..', 'analysis', 'ext', 'ndbc44007_daily.csv')); d.index = pd.to_datetime(d.date)
+        ya = d.wtmp_c.groupby(d.index.year).agg(['mean', 'count']); ya = ya[ya['count'] > 330]['mean']
+        return ya[ya.index >= 1990]
+    except Exception:
+        return None
+
+
+def _seabed(out):
+    """Hours waves stir fine sand at the Camp Ellis buoy over the past year (same method as the analyses):
+    the share of each season's hours, and each month's share of all the hours the sand moved."""
+    import numpy as np, pandas as pd
+    try:
+        sys.path.insert(0, os.path.join(HERE, '..', 'analysis'))
+        import compute
+        C = compute.Ctx(out); d = compute.waves_ce(C); g = compute.g
+        D50, s, nu, h = 0.0002, 2.65, 1.36e-6, 11.3 + 1.4
+        Hs, T = d.hs.values, d.tp.values; k = compute.kvec(T, np.full(len(T), h))
+        ub = np.pi * Hs / (T * np.sinh(k * h)); A = ub * T / (2 * np.pi)
+        Ds = D50 * (g * (s - 1) / nu ** 2) ** (1 / 3); thcr = 0.3 / (1 + 1.2 * Ds) + 0.055 * (1 - np.exp(-0.02 * Ds))
+        fw = 1.39 * (A / (2.5 * D50 / 30)) ** -0.52
+        th = pd.Series(0.5 * fw * ub ** 2 / ((s - 1) * g * D50), index=d.index).dropna()
+        th = th[th.index > th.index.max() - pd.Timedelta(days=365)]
+        mv = th > thcr
+        season = lambda m: 'Winter' if m in (12, 1, 2) else 'Spring' if m in (3, 4, 5) else 'Summer' if m in (6, 7, 8) else 'Fall'
+        ss = pd.Series([season(m) for m in th.index.month], index=th.index)
+        within = {k: float(mv[ss == k].mean() * 100) for k in ('Winter', 'Spring', 'Summer', 'Fall')}
+        bym = th[mv].groupby(th[mv].index.month).size().reindex(range(1, 13), fill_value=0)
+        share = [(m, float(bym[m] / max(1, bym.sum()) * 100)) for m in (12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11)]
+        return dict(within=within, share=share)
+    except Exception:
+        return None
+
+
+def finds_band(out):
     """'What the data show': the deep-ocean band whose wave rises over the bottom of the map."""
     T = 'font-family="Figtree,system-ui,sans-serif"'
     W = 'fill="#FFFFFF" font-weight="700"'
-    river = (f'<svg class="mini" viewBox="0 0 220 64" {T} role="img" aria-label="Salinity drop when the river is high: Wood Island 2 PSU, Ferry Beach none">'
-             '<text x="0" y="10" font-size="10" fill="#AFC3D6">salinity drop when the river is high</text>'
-             f'<rect x="0" y="18" width="128" height="15" rx="3" fill="#F26649"/><text x="134" y="30" font-size="11" {W}>Wood Island −2</text>'
-             f'<rect x="0" y="42" width="3" height="15" fill="#0096D6"/><text x="10" y="54" font-size="11" {W}>Ferry Beach 0</text></svg>')
+    rj = _river_series(out)
+    if rj is not None:
+        n = len(rj); xs = [220 * i / (n - 1) for i in range(n)]
+        lo = min(rj.wi.min(), rj.fb.min()) - .3; hi = max(rj.wi.max(), rj.fb.max()) + .3
+        Y = lambda v: 54 - (v - lo) / (hi - lo) * 38
+        qq = rj.q.fillna(0); qmax = max(qq.max(), 1)
+        area = 'M0 58 ' + ' '.join(f'L{x:.1f} {58 - 16 * v / qmax:.1f}' for x, v in zip(xs, qq)) + ' L220 58Z'
+        line = lambda col, ser: '<path d="M' + ' L'.join(f'{x:.1f} {Y(v):.1f}' for x, v in zip(xs, ser)) + f'" fill="none" stroke="{col}" stroke-width="1.8" stroke-linejoin="round"/>'
+        river = (f'<svg class="mini" viewBox="0 0 220 70" {T} role="img" aria-label="Salinity at Wood Island and Ferry Beach over the last five months, with Saco River flow">'
+                 f'<text x="0" y="8" font-size="10" fill="#AFC3D6">salinity</text>'
+                 f'<text x="220" y="8" font-size="9.5" font-weight="700" text-anchor="end"><tspan fill="#F9A08A">Wood Island</tspan><tspan fill="#8FD3F5" dx="6">Ferry Beach</tspan></text>'
+                 f'<path d="{area}" fill="#2C6A9A" opacity=".6"/>{line("#0096D6", rj.fb)}{line("#F26649", rj.wi)}'
+                 f'<text x="2" y="68" font-size="9" fill="#AFC3D6">Saco River flow, last 5 months</text></svg>')
+    else:
+        river = ''
     sa = _sea_anomaly()
     if sa:
-        ms = sa['months']; mx = max(abs(v) for _, v in ms) or 1; bw = 220 / len(ms)
-        bars = ''.join(f'<rect x="{i*bw+2:.1f}" y="{(36-24*v/mx) if v > 0 else 36:.1f}" width="{bw-4:.1f}" height="{max(1,24*abs(v)/mx):.1f}" rx="1.5" fill="{"#F79026" if v > 0 else "#7DB7D2"}"/>' for i, (m, v) in enumerate(ms))
-        labs = f'<text x="0" y="63" font-size="9" fill="#AFC3D6">{ms[0][0]}</text><text x="220" y="63" font-size="9" fill="#AFC3D6" text-anchor="end">{ms[-1][0]}</text>'
-        warm = (f'<svg class="mini" viewBox="0 0 220 66" {T} role="img" aria-label="Sea temperature against normal, month by month, past year">'
-                f'<text x="0" y="8" font-size="10" fill="#AFC3D6">each month vs normal</text><line x1="0" y1="36" x2="220" y2="36" stroke="#AFC3D6" stroke-width=".8"/>{bars}{labs}</svg>')
+        ya = _stripes()
+        if ya is not None and len(ya) > 5:
+            c = ya - ya.mean(); mm = max(abs(c.max()), abs(c.min())) or 1; bw = 220 / len(ya)
+            def col(v):
+                t = v / mm
+                if t >= 0: return f'rgb({int(255-40*t)},{int(240-130*t)},{int(220-180*t)})'
+                t = -t; return f'rgb({int(230-150*t)},{int(240-90*t)},{int(250-30*t)})'
+            st = ''.join(f'<rect x="{i*bw:.2f}" y="16" width="{bw+.3:.2f}" height="38" fill="{col(v)}"><title>{y}</title></rect>' for i, (y, v) in enumerate(c.items()))
+            warm = (f'<svg class="mini" viewBox="0 0 220 66" {T} role="img" aria-label="Warming stripes: yearly sea temperature at NOAA buoy 44007, {ya.index[0]} to {ya.index[-1]}">'
+                    f'<text x="0" y="9" font-size="10" fill="#AFC3D6">warming stripes: one per year</text>{st}'
+                    f'<text x="0" y="65" font-size="9" fill="#AFC3D6">{ya.index[0]}</text><text x="220" y="65" font-size="9" fill="#AFC3D6" text-anchor="end">{ya.index[-1]}</text></svg>')
+        else:
+            warm = ''
         warm_n = theme.uv(sa['mean'], 'dtemp', 1, 1, f'{sa["mean"]*9/5:.1f} °F')
     else:
         warm, warm_n = '', 'Warmer'
-    seabed = (f'<svg class="mini" viewBox="0 0 220 64" {T} role="img" aria-label="Share of hours waves move the sand at Camp Ellis: winter 22 percent, summer 4 percent">'
-              '<text x="0" y="10" font-size="10" fill="#AFC3D6">hours the sand moves at Camp Ellis</text>'
-              f'<rect x="0" y="18" width="165" height="15" rx="3" fill="#0096D6"/><text x="171" y="30" font-size="11" {W}>22%</text>'
-              f'<rect x="0" y="42" width="30" height="15" rx="3" fill="#7DB7D2"/><text x="36" y="54" font-size="11" {W}>4%</text>'
-              '<text x="5" y="29" font-size="10" fill="#fff" font-weight="700">Winter</text><text x="72" y="54" font-size="10" fill="#AFC3D6">summer</text></svg>')
+    sbd = _seabed(out)
+    SH = {12: '#7FCBEF', 1: '#0096D6', 2: '#006A9C', 3: '#C7EEE0', 4: '#8FD9BF', 5: '#4FB494', 6: '#FFE9A3', 7: '#FFD866', 8: '#E6B422',
+          9: '#FCC6B6', 10: '#F9A08A', 11: '#E0735A'}
+    MN = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+    if sbd:
+        x = 0; rects = ''; spans = {}
+        for m, v in sbd['share']:
+            w = 220 * v / 100
+            if w > 0: rects += f'<rect x="{x:.2f}" y="18" width="{w:.2f}" height="22" fill="{SH[m]}"><title>{MN[m]}: {v:.0f}% of the hours the sand moved</title></rect>'
+            sname = 'Winter' if m in (12, 1, 2) else 'Spring' if m in (3, 4, 5) else 'Summer' if m in (6, 7, 8) else 'Fall'
+            a0, _ = spans.get(sname, (x, x)); spans[sname] = (a0, x + w); x += w
+        labs = ''.join(f'<text x="{(p+q)/2:.1f}" y="53" font-size="9.5" fill="#AFC3D6" text-anchor="middle">{k}</text>' for k, (p, q) in spans.items())
+        seabed = (f'<svg class="mini" viewBox="0 0 220 60" {T} role="img" aria-label="When the sand moved at Camp Ellis this year, by month and season">'
+                  f'<text x="0" y="9" font-size="10" fill="#AFC3D6">when the sand moved this year</text>{rects}{labs}</svg>')
+        win, summ = sbd['within']['Winter'], sbd['within']['Summer']
+    else:
+        seabed, win, summ = '', 22, 4
     fl = _flood_decades()
     if fl:
         dec = fl['dec']; mx = max(v for _, v in dec) or 1; bw = 220 / len(dec)
@@ -135,8 +216,8 @@ def finds_band():
               'When the river runs high, Wood Island freshens by 2 PSU. Ferry Beach, north of the jetty, doesn’t change.', './analysis/'),
              ('#FFD866', 'WARMING SEA', warm_n, 'warmer', 'Was the sea warmer than normal?', warm,
               'Over the past year the sea off Portland ran warmer than its 1991–2020 normal, most of all this fall.', './analysis/'),
-             ('#8FD3F5', 'SAND AND SEABED', '22%', 'of winter hours', 'When does the seabed move?', seabed,
-              'Winter waves stir the sand on the bottom at the Camp Ellis buoy about 22% of the time; in summer, 4%.', './analysis/'),
+             ('#8FD3F5', 'SAND AND SEABED', f'{win:.0f}%', 'of winter hours', 'When does the seabed move?', seabed,
+              f'Winter waves stir the sand on the bottom at the Camp Ellis buoy about {win:.0f}% of the time; in summer, {summ:.0f}%.', './analysis/'),
              ('#8FD9BF', 'SEA LEVEL', sea_n, sea_u, 'Is flooding becoming routine?', sea, sea_a, './saco-bay/')]
     cc = ''.join(f'<a class="fcard" href="{href}"><span class="k" style="color:{col}">{k}</span><span class="n" style="color:{col}">{n}'
                  + (f'<small>{u}</small>' if u else '') + f'</span><span class="q">{q}</span>{svg}<span class="a">{a}</span><span class="go">Read the analysis →</span></a>'
@@ -154,7 +235,7 @@ def finds_band():
 
 def build(out):
     stations = ''.join(card(*p) for p in PLACES)
-    FINDS = finds_band()
+    FINDS = finds_band(out)
     instr = ''
     for k, nm in INSTR:
         svg = open(os.path.join(HERE, 'img', f'instr-{k}.svg'), encoding='utf-8').read().replace(' xmlns="http://www.w3.org/2000/svg"', '', 1)
