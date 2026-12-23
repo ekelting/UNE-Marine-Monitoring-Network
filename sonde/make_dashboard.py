@@ -238,6 +238,10 @@ def build_figs(S):
         f_, S['riverrain'] = sondefull.river_rain(S['df'])
         if f_:
             figs['riverrain'] = f_
+    if _slug == 'jordan-point':
+        f_, S['salttide'] = sondefull.salt_tide(S)
+        if f_:
+            figs['salttide'] = f_
     if _slug == 'goose-rocks-beach':
         f_, S['offshore'] = sondefull.vs_offshore(S['df'])
         if f_:
@@ -464,6 +468,12 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
         pat += theme.panel('Salinity, the river and the rain', 'Daily average salinity here (top), with the Saco River\'s flow (middle, from the USGS gauge at Cornish) and rain at the network\'s Ram Island weather station (bottom). '
                            'A big rain swells the river a day or two later, and the fresh river water spreads into the bay and pulls salinity down.' + lag_txt,
                            '<div id="riverrain" class="chart"></div>', wide=True)
+    if 'salttide' in figs:
+        st_ = S.get('salttide') or {}
+        pat += theme.panel('Salinity rides the tide', 'The last 4 days of salinity here (coral) over the tide at the Saco River entrance (blue, NOAA predictions for Camp Ellis). '
+                           'Each high tide pushes salt water up the river; each low tide lets the river push it back out.'
+                           + (' Right now the river is running high, so the water stays nearly fresh and only the high tides bring a pulse of salt.' if st_.get('mx', 99) < 10 else ''),
+                           '<div id="salttide" class="chart"></div>', wide=True)
     if 'offshore' in figs:
         o_ = S.get('offshore') or {}
         parts = []

@@ -260,3 +260,31 @@ def vs_offshore(df):
                yaxis2=dict(title='Here minus offshore', domain=[0, 0.3], zeroline=True, zerolinecolor='#9AA5AA'))
     first, last = diff[:30], diff[-30:]
     return dict(data=data, layout=lay), dict(n=len(j), a=float(first.mean()), a_when=f'{first.index[0]:%B}', b=float(last.mean()), b_when='the last 30 days')
+
+
+def salt_tide(S, days=4):
+    """The last few days of salinity drawn over the tide at the Saco River entrance (NOAA predictions)."""
+    df = bc.naive(S['df']).sort_index()
+    if 'sal_psu' not in df or not len(S.get('tide', [])):
+        return None, {}
+    sal = pd.to_numeric(df['sal_psu'], errors='coerce').dropna()
+    if len(sal) < 50:
+        return None, {}
+    end = sal.index.max()
+    sal = sal[sal.index > end - pd.Timedelta(days=days)]
+    t = bc.naive(S['tide'].to_frame('v'))['v'].sort_index()
+    t = t[~t.index.duplicated()]
+    t = t[(t.index >= sal.index.min() - pd.Timedelta(hours=1)) & (t.index <= end + pd.Timedelta(hours=1))]
+    if len(t) < 12:
+        return None, {}
+    fine = pd.date_range(t.index.min(), t.index.max(), freq='10min')
+    tt = t.reindex(t.index.union(fine)).interpolate('pchip', limit_area='inside').reindex(fine)
+    fx = lambda ix: [x.strftime('%Y-%m-%d %H:%M') for x in ix]
+    data = [dict(type='scatter', mode='lines', x=fx(tt.index), y=[None if v != v else round(float(v), 3) for v in tt], meta='len', yaxis='y2', fill='tozeroy',
+                 fillcolor='rgba(143,207,224,.3)', line=dict(color='rgba(22,62,112,.35)', width=1), name='Tide at the Saco River entrance',
+                 hovertemplate='tide %{y:.1f} LUNIT<extra></extra>'),
+            dict(type='scatter', mode='lines', x=fx(sal.index), y=[round(float(v), 2) for v in sal], line=dict(color='#F26649', width=2.4), name='Salinity here',
+                 hovertemplate='%{y:.1f} PSU<extra>salinity</extra>')]
+    lay = dict(height=380, margin=dict(l=60, r=60, t=40, b=40), hovermode='x unified', legend=dict(orientation='h', y=1.14, x=0), xaxis=dict(type='date'),
+               yaxis=dict(title='Salinity (PSU)', rangemode='tozero'), yaxis2=dict(title='Tide (LUNIT)', overlaying='y', side='right', showgrid=False, tickmode='auto', nticks=6, tickformat='.0f'))
+    return dict(data=data, layout=lay), dict(mx=float(sal.max()), mn=float(sal.min()))
