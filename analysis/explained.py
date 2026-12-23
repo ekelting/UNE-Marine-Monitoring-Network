@@ -282,7 +282,7 @@ except Exception:  # noqa: BLE001
     _NCARDS = len(R) - 3
 page = f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Saco Bay, explained · UNE Marine Monitoring Network</title>
+<title>Saco Bay, explained · Current Analysis: Saco Bay</title>
 <meta name="description" content="Seven questions about Saco Bay, Maine, answered with UNE's buoys, radar, and weather stations and more than a century of NOAA and USGS records.">
 {theme.FONTS}{theme.FAVICON}{theme.FORCE_LIGHT}
 <script src="{PLOTLY}"></script>

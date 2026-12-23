@@ -111,7 +111,7 @@ def page(R, plotly_src):
     gloss = ''.join(f'<div><b>{a}</b>{b}</div>' for a, b in GLOSSARY)
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Analysis · UNE Marine Monitoring Network</title>
+<title>Analyses · Current Analysis: Saco Bay</title>
 <meta name="description" content="Plain-language analyses of UNE's ocean, estuary, weather and soil stations in Saco Bay, compared with long NOAA and USGS records.">
 {theme.FONTS}{theme.FAVICON}{theme.FORCE_LIGHT}
 <script src="{plotly_src}"></script>

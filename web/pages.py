@@ -59,8 +59,8 @@ def about():
     li = lambda xs: ''.join(f'<li>{html.escape(x)}</li>' for x in xs)
     body = f"""<div class="pg">
 <div class="kick">About</div>
-<h1>Current Analysis by UNE</h1>
-<p class="lede">The analysis side of the University of New England's Marine and Environmental Monitoring network: what thirteen instruments around Saco Bay are telling us, written for students, scientists, and anyone curious about the coast.</p>
+<h1>Current Analysis: Saco Bay</h1>
+<p class="lede">What thirteen instruments around Saco Bay are telling us, written for students, scientists, and anyone curious about the coast. The data come from the University of New England's Marine and Environmental Monitoring program; the analyses and this site are by Dr. Emily Kelting.</p>
 <div class="cards2">
 <div class="box"><div class="k">This site</div><h3>Patterns, events, and analyses</h3><p>Each station page shows a typical day, the patterns through the seasons, the big events and why they happened, and the full record. The analyses put the stations together with more than a century of NOAA and USGS records.</p></div>
 <div class="box"><div class="k">The network’s site</div><h3>Every live reading</h3><p>The UNE Marine and Environmental Monitoring site has the full live portal: every sensor, webcams, the close-up instrument map, and 3D models.</p><div class="dl"><a href="{theme.LIVE_URL}">data.iceandclimate.org ↗</a></div></div>
@@ -78,7 +78,7 @@ def about():
 <h2>Funders</h2><ul class="list">{li(FUNDERS)}</ul>
 <h2>Partners</h2><ul class="list">{li(PARTNERS)}</ul>
 </div>"""
-    return page('about', 'About', 'About Current Analysis by UNE: who runs it, where the data come from, and how to credit them.', 'about', body)
+    return page('about', 'About', 'About Current Analysis: Saco Bay: who runs it, where the data come from, and how to credit them.', 'about', body)
 
 
 ACTS = [

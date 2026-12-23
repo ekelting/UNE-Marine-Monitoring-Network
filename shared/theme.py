@@ -167,15 +167,15 @@ def logo_mark(size=36, style='line', small=False):
 def wordmark(ink='#231F20', wave='#0097A0', sub='#00717A', cls=''):
     e = (f'<svg class="we" viewBox="0 0 62 54" aria-hidden="true"><path d="M7 30c8-22 16-22 24 0s16 22 24 0" stroke="{wave}" '
          f'stroke-width="11" fill="none" stroke-linecap="round"/></svg>')
-    if cls == 'one':   # one line, for the header: "Curr∿nt Analysis by UNE"
+    if cls == 'one':   # one line, for the header: "Curr∿nt Analysis · Saco Bay"
         i_dot = f'<span class="idot">ı<span style="background:{wave}"></span></span>'   # the i's dot is a teal data point
-        return (f'<span class="wm one" aria-label="Current Analysis by UNE"><span class="w1" style="color:{ink}">Curr{e}nt Analys{i_dot}s</span>'
-                f'<span class="w3" style="color:{sub}">by UNE</span></span>')
+        return (f'<span class="wm one" aria-label="Current Analysis: Saco Bay"><span class="w1" style="color:{ink}">Curr{e}nt Analys{i_dot}s</span>'
+                f'<span class="w3" style="color:{sub}">Saco Bay</span></span>')
     return (f'<span class="wm {cls}"><span class="w1" style="color:{ink}">Curr{e}nt</span>'
-            f'<span class="w2" style="color:{sub}">ANALYSIS · UNE</span></span>')
+            f'<span class="w2" style="color:{sub}">ANALYSIS · SACO BAY</span></span>')
 
 
-SITE_NAME = 'Current Analysis by UNE'
+SITE_NAME = 'Current Analysis: Saco Bay'
 FAVICON = ('<link rel="icon" href="data:image/svg+xml,' + logo_mark(64, 'line', small=True).replace('class="lmark" ', 'xmlns="http://www.w3.org/2000/svg" ')
            .replace(' aria-hidden="true"', '').replace('#', '%23').replace('"', "'") + '">')
 

@@ -244,7 +244,7 @@ def build(out):
         svg = svg.replace('width="220" height="314"', 'width="100%"', 1)
         instr += f'<figure><div class="ic">{svg}</div></figure>'
     page = f"""<!doctype html>
-<html lang="en"><head>{theme.head('Current Analysis by UNE · Saco Bay',
+<html lang="en"><head>{theme.head('Current Analysis: Saco Bay',
                                    'Live waves, weather and water quality from University of New England instruments in Saco Bay and southern Maine.')}
 <link rel="stylesheet" href="./theme.css">
 <script src="./tripcheck.js"></script>
