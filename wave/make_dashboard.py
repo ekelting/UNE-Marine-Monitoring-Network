@@ -469,7 +469,7 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
         if tfig:
             figs['tidecur'] = tfig
         for k_, f_ in (('wcol', wavefull.water_column(bd, SS)), ('wcola', wavefull.water_column(bd, SS, anomaly=True)), ('weekly', wavefull.swell_weekly(bd)), ('hp', wavefull.height_period(bd)),
-                       ('power', wavefull.wave_power(bd)),
+                       ('power', wavefull.wave_power(bd) if bc.CFG.get('show_power') else None),   # on hold: Emily wants it tied to sand movement
                        ('plume', wavefull.plume() if bc.CFG.get('plume') else None), ('drift', wavefull.drifter(SS) if bc.CFG.get('drifter') else None)):
             if f_:
                 figs[k_] = f_

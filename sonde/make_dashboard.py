@@ -234,7 +234,7 @@ def build_figs(S):
             lay['yaxis' + ax] = dict(title=t, domain=[max(top - h, 0), top], anchor='x')
         figs['health'] = _fig(tr, lay)
     _slug = _os.path.basename(_os.path.normpath(_os.environ.get('BUOY_DIR', ''))) or 'wood-island'
-    if _slug == 'wood-island':
+    if _slug == 'wood-island' and bc.CFG.get('show_riverrain'):   # on hold: Emily asked for a better way to show it
         f_, S['riverrain'] = sondefull.river_rain(S['df'])
         if f_:
             figs['riverrain'] = f_

@@ -211,3 +211,38 @@ def oob_month_by_month(mmeas):
     pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(n)}</button>' for i, n in enumerate(names))
     body = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}">{b}</div>' for i, b in enumerate(blocks))
     return f'<div class="mpick mgroup" id="mp-mog"><div class="mpills-b">{pills}</div>{body}</div>'
+
+
+def oob_highwater(df):
+    """Each spot's highest water so far, placed along the marsh by distance from the tide gate, with a typical high tide."""
+    P = bc.CFG.get('positions') or []
+    d = bc.naive(df)
+    ks = [k for k, _, _ in SPOTS if k in d and d[k].notna().any()]
+    if len(P) < 5 or len(ks) < 3:
+        return None, {}
+    pts = [(p['lat'], p['lon']) for p in P[:5]]
+    cum = [0.0]
+    for i in range(1, 5):
+        cum.append(cum[-1] + _dist_m(pts[i - 1], pts[i]))
+    xp = [cum[0] - 12, cum[1] + 12] + cum[2:]
+    dm = d[[k for k, _, _ in SPOTS]].resample('1D').max()
+    full = dm.dropna()
+    typ = [float(full[k].median()) if len(full) else float(dm[k].median()) for k, _, _ in SPOTS]
+    tops = [(float(d[k].max()), d[k].idxmax()) for k, _, _ in SPOTS]
+    data = [dict(type='scatter', mode='lines', x=xp, y=cl(typ), meta='len', line=dict(color='#9AA5AA', dash='dash', width=1.6), name='A typical day’s high tide',
+                 hovertemplate='typical %{y:.1f} LUNIT<extra></extra>'),
+            dict(type='scatter', mode='lines+markers+text', x=xp, y=cl([v for v, _ in tops]), meta='len', name='Highest so far',
+                 line=dict(color='#7DB7D2', width=3), marker=dict(size=16, color=[c for _, _, c in SPOTS], line=dict(color='#fff', width=2)),
+                 text=[f'{t:%b %-d}' for _, t in tops], textposition='top center', textfont=dict(size=11, color='#525D63'),
+                 customdata=[f'{n}, {t:%b %-d %-I:%M %p}' for (_, n, _), (_, t) in zip(SPOTS, tops)],
+                 hovertemplate='%{customdata}<br><b>%{y:.1f} LUNIT</b><extra></extra>', cliponaxis=False)]
+    lo = min(typ) - (max(v for v, _ in tops) - min(typ)) * .35
+    names = ['Ocean', 'Marsh', 'Randall', 'Ancona', 'Casco']
+    ann = [dict(x=x, y=0, yref='paper', yanchor='bottom', showarrow=False, text=n, font=dict(size=11, color='#525D63'),
+                xanchor='right' if i == 0 else ('left' if i == 1 else 'center')) for i, (x, n) in enumerate(zip(xp, names))]
+    ann.append(dict(x=(cum[0] + cum[1]) / 2, y=.5, yref='paper', xanchor='left', xshift=6, showarrow=False, text='tide<br>gate', align='left', font=dict(size=10, color='#525D63')))
+    lay = dict(height=380, margin=dict(l=60, r=30, t=70, b=30), legend=dict(orientation='h', y=1.25, x=0), hovermode='closest',
+               xaxis=dict(showticklabels=False, showgrid=False, zeroline=False, range=[xp[0] - cum[-1] * .06, cum[-1] * 1.06]),
+               yaxis=dict(title='Water level above NAVD88 (LUNIT)'), annotations=ann,
+               shapes=[dict(type='line', x0=(cum[0] + cum[1]) / 2, x1=(cum[0] + cum[1]) / 2, y0=0, y1=1, yref='paper', line=dict(color='#525D63', width=4), opacity=.45)])
+    return dict(data=data, layout=lay), dict(cut=tops[0][0] - tops[1][0])

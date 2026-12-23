@@ -466,6 +466,9 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         f_ = extras.oob_distance()
         if f_:
             figs['oobdist'] = f_
+        f_, S['oobhw'] = extras.oob_highwater(df)
+        if f_:
+            figs['oobhw'] = f_
     now = pd.Timestamp.now(tz=bc.LOCAL_TZ)
     age_h = (now - st['last']) / pd.Timedelta(hours=1)
 
@@ -691,6 +694,11 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                 print(f'::warning::why tide range: {e}')
     big = theme.record_cards('Days that stood out', 'The most extreme day for each measurement since the station started, with the next two underneath (daily highs, lows, and totals).'
                              + (' Tap a card to see why.' if backs else ''), groups, backs)
+    if OOB and 'oobhw' in figs:
+        cut_ = (S.get('oobhw') or {}).get('cut')
+        big = theme.panel('Highest water so far, all the way up the marsh', 'Each dot is a spot\'s highest water since the station started, placed at its distance from the tide gate, with a typical day\'s high tide dashed underneath. '
+                          + (f'The gate took {theme.uv(cut_, "len", 2, 1, "%.1f ft" % (cut_ * 3.28084))} off the biggest tide; ' if cut_ else '')
+                          + 'past the gate the high water is nearly level all the way up the marsh.', '<div id="oobhw" class="chart"></div>', wide=True) + big
     if big:
         tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
     full = ''
