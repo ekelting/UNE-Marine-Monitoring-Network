@@ -625,7 +625,7 @@ def glossary(keys, here=None):
     return ''.join(out)
 
 
-DRAWING_FOR = {'great-pond': 'pond', 'fathom-buoy': 'fathom'}   # stations whose card lists different measurements
+DRAWING_FOR = {'great-pond': 'pond', 'fathom-buoy': 'fathom', 'old-orchard-beach-marsh': 'oob'}   # stations whose card lists different measurements
 
 
 def about(kind, how_html, gloss_html, data_html, title='About this buoy', slug=''):
