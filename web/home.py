@@ -125,7 +125,7 @@ def finds_band():
             '<path d="M0 80 C180 28 360 28 540 80 S900 132 1080 80 S1320 38 1440 64 V132 H0Z" fill="#0B2A4A"/></svg>')
     return (f'<section class="finds pad" aria-labelledby="finds-h">{wave}<div class="deep"></div><div class="inner" style="max-width:1440px">'
             '<div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h2 id="finds-h">What the data show</h2>'
-            '<span class="fsub">Questions about the coast answered with UNE instruments</span></div>'
+            '<span class="fsub">Questions about our coast answered with UNE instruments</span></div>'
             f'<div class="fgrid">{cc}</div>'
             '<div class="flinks"><a href="./analysis/">All analyses →</a><a href="./saco-bay/">Saco Bay, explained →</a><a href="./trip-check/">Trip check →</a></div>'
             '</div></section>')
