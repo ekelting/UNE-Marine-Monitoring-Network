@@ -776,3 +776,49 @@ def vs_camp_ellis(bd):
                layout=dict(height=400, margin=dict(l=60, r=10, t=30, b=50), legend=dict(orientation='h', y=1.1, x=0),
                            xaxis=dict(title='Camp Ellis wave height (UNIT)', rangemode='tozero'), yaxis=dict(title='Biddeford Pool wave height (UNIT)', rangemode='tozero')))
     return fig, dict(pct=k * 100, n=len(j))
+
+
+TRUCK_M3 = 10.0    # one dump-truck load, about 13 cubic yards
+
+
+def sand_drift(bd, normal):
+    """Sand the waves can carry along the beach (littoral drift), month by month and as a running total, in dump-truck loads.
+    Waves are refracted and shoaled from the buoy to breaking, then the Kamphuis (1991) formula, as on the Analysis page."""
+    import os
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'analysis'))
+    import compute
+    h = bc.hourly(bd)[['hs', 'tp', 'dm']].dropna()
+    h = h[h.tp > 2]
+    h = h[h.index > h.index.max() - pd.Timedelta(days=365)]
+    if len(h) < 24 * 30:
+        return None, None, {}
+    _, qk = compute.drift(h, normal)
+    q = pd.Series(-np.asarray(qk), index=h.index) / TRUCK_M3          # truckloads per hour, + = north
+    q.index = pd.DatetimeIndex(q.index).tz_convert('America/New_York').tz_localize(None) if q.index.tz is not None else q.index
+    mo = pd.DataFrame({'n': q.clip(lower=0).resample('MS').sum(), 's': -q.clip(upper=0).resample('MS').sum()})
+    mo['net'] = mo.n - mo.s
+    x = [t.strftime('%b %Y') for t in mo.index]
+    f1 = dict(data=[dict(type='bar', x=x, y=[round(float(v)) for v in mo.n], name='Carried north, toward Old Orchard Beach', marker=dict(color='#C9A66B'),
+                         hovertemplate='%{x}: %{y:,.0f} truckloads north<extra></extra>'),
+                    dict(type='bar', x=x, y=[-round(float(v)) for v in mo.s], name='Carried south, toward the jetty', marker=dict(color='#6E5226'),
+                         customdata=[round(float(v)) for v in mo.s], hovertemplate='%{x}: %{customdata:,.0f} truckloads south<extra></extra>'),
+                    dict(type='scatter', mode='lines+markers', x=x, y=[round(float(v)) for v in mo.net], name='Net', line=dict(color='#163E70', width=2.5),
+                         hovertemplate='%{x}: net %{y:,.0f} truckloads<extra></extra>')],
+              layout=dict(height=360, barmode='relative', margin=dict(l=70, r=10, t=40, b=40), legend=dict(orientation='h', y=1.14, x=0),
+                          xaxis=dict(type='category'), yaxis=dict(title='Dump-truck loads of sand', zeroline=True, zerolinecolor='#525D63')))
+    cum = q.cumsum()
+    day = q.resample('D').sum()
+    top = day.abs().nlargest(3)
+    ann = []
+    for t in top.index:
+        v = cum[:t + pd.Timedelta(hours=23)].iloc[-1]
+        ann.append(dict(x=f'{t:%Y-%m-%d} 23:00', y=round(float(v)), text=f'{t:%b %-d}', showarrow=True, arrowhead=0, ax=-30, ay=-25, font=dict(size=11)))
+    c2 = cum.resample('6h').last().dropna()
+    f2 = dict(data=[dict(type='scatter', mode='lines', x=[t.strftime('%Y-%m-%d %H:%M') for t in c2.index], y=[round(float(v)) for v in c2], fill='tozeroy',
+                         fillcolor='rgba(201,166,107,.45)', line=dict(color='#231F20', width=1.6), name='Running total', showlegend=False,
+                         hovertemplate='%{x|%b %-d}: %{y:,.0f} truckloads net north<extra></extra>')],
+              layout=dict(height=320, margin=dict(l=70, r=10, t=20, b=40), xaxis=dict(type='date'),
+                          yaxis=dict(title='Net truckloads (+ north)', zeroline=True, zerolinecolor='#525D63'), annotations=ann))
+    share = float(day.abs().nlargest(10).sum() / day.abs().sum() * 100)
+    return f1, f2, dict(n=float(mo.n.sum()), s=float(mo.s.sum()), share=share, start=f'{q.index.min():%B %Y}')

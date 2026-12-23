@@ -113,9 +113,11 @@
     {
       "from": "2026-11-16T19:30:00Z",
       "to": "2026-11-18T16:30:00Z",
-      "note": "Nov 16–18: the mooring sensors read near or below freezing while the buoy was out of the water for servicing, so those readings are cut."
+      "note": "Nov 16\u201318: the mooring sensors read near or below freezing while the buoy was out of the water for servicing, so those readings are cut."
     }
   ],
   "plume": true,
-  "drifter": true
+  "drifter": true,
+  "shore_normal": 78,
+  "shore_normal_source": "Maine Geological Survey, Saco Bay beach morphology, Table 5B: Saco River north jetty to Long Pond trends 168/348 degrees"
 }

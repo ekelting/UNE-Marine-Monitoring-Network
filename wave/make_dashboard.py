@@ -459,6 +459,10 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     WF = bool(bc.CFG.get('wave_full'))
     WD = wavefull.daily_table(bd, SS) if WF else None
     tide_note = ''
+    if bc.CFG.get('shore_normal'):
+        f1_, f2_, S['drift'] = wavefull.sand_drift(bd, bc.CFG['shore_normal'])
+        if f1_:
+            figs['driftmo'], figs['driftcum'] = f1_, f2_
     if _os.path.basename(_os.path.normpath(_os.environ.get('BUOY_DIR', ''))) == 'biddeford-pool':
         f_, S['vsce'] = wavefull.vs_camp_ellis(bd)
         if f_:
@@ -676,6 +680,19 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     if 'spectrum' in figs:
         pat += theme.panel("The ocean's playlist", 'Which wave rhythms carry the most energy each season. Peaks on the right = long, powerful swell from far away.',
                            '<div id="spectrum" class="chart"></div>')
+    if 'driftmo' in figs:
+        d_ = S.get('drift') or {}
+        pat += theme.panel('Sand carried along the beach', 'When waves reach the beach at an angle they push sand along the shore like a conveyor belt (littoral drift). '
+                           'This estimates how much sand the waves measured here can carry along the beach from the jetty to Ferry Beach each month, counted in dump-truck loads '
+                           '(10 cubic metres, about 13 cubic yards). The beach faces a little north of east (78°, from the Maine Geological Survey\'s shoreline survey), and most waves arrive from just south of straight on, so the belt runs north.'
+                           + (f" Over the past year the waves could carry about {d_['n']:,.0f} truckloads north and {d_['s']:,.0f} south." if d_ else ''),
+                           '<div id="driftmo" class="chart"></div>', wide=True)
+        pat += theme.panel('The running total', 'The same estimate added up hour by hour: the line climbs when sand drifts north and dips when it drifts south. The steep steps are storms'
+                           + (f"; the 10 biggest days did {d_['share']:.0f}% of the year\'s work." if d_ else '.')
+                           + ' This matches the geological record: the Saco River\'s jetties cut off the river sand that used to feed this beach while the waves keep carrying sand north, '
+                           'so Camp Ellis erodes and Pine Point, at the north end of the bay, has grown (Kelley and Brothers, 2009; US Army Corps of Engineers sediment budget, Morang, 2016). '
+                           'These are estimates of what the waves can carry; the real amount is smaller where there is little sand to move.',
+                           '<div id="driftcum" class="chart"></div>', wide=True)
     if 'power' in figs:
         pw = figs['power'].pop('_s', {})
         pw_txt = ''
