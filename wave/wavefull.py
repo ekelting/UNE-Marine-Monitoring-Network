@@ -595,8 +595,8 @@ def height_period(bd):
                 layout=dict(height=360, margin=dict(l=90, r=20, t=30, b=50), xaxis=dict(title='Wave period (seconds between crests)', fixedrange=True),
                             yaxis=dict(fixedrange=True),
                             shapes=[dict(type='line', x0=2.5, x1=2.5, y0=-0.5, y1=7.5, line=dict(color='#F26649', width=2, dash='dot'))],
-                            annotations=[dict(x=0, xref='paper', xanchor='left', y=1.08, yref='paper', text='← wind chop', showarrow=False, font=dict(color='#F26649')),
-                                         dict(x=1, xref='paper', xanchor='right', y=1.08, yref='paper', text='swell →', showarrow=False, font=dict(color='#F26649'))]))
+                            annotations=[dict(x=2.5, xref='x', xanchor='right', xshift=-6, y=1.08, yref='paper', text='← wind chop', showarrow=False, font=dict(color='#F26649')),
+                                         dict(x=2.5, xref='x', xanchor='left', xshift=6, y=1.08, yref='paper', text='swell →', showarrow=False, font=dict(color='#F26649'))]))
 
 
 
