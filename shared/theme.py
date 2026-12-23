@@ -1082,7 +1082,7 @@ UV_JS = r"""
 (function(){
   const C={temp:[c=>c*9/5+32,'°F','°C'],dtemp:[c=>c*9/5,'°F','°C'],speed:[v=>v*2.23694,'mph','m/s'],rain:[v=>v/25.4,'in','mm'],len:[v=>v*3.28084,'ft','m'],
     depth:[v=>v/2.54,'in','cm'],solar:[v=>v*.317,'BTU/ft²/h','W/m²'],energy:[v=>v*317.1,'BTU/ft²','kWh/m²'],diff:[v=>v*5.58,'in²/h','mm²/s'],flow:[v=>v/0.0283168,'cfs','m³/s'],
-    pres:[v=>v*0.02953,'inHg','hPa'],cur:[v=>v*0.0194384,'kn','cm/s'],wenergy:[v=>v*0.3048,'kWh/ft','kWh/m'],area:[v=>v*0.386102,'mi²','km²']};
+    pres:[v=>v*0.02953,'inHg','hPa'],cur:[v=>v*0.0194384,'kn','cm/s'],wenergy:[v=>v*0.3048,'kWh/ft','kWh/m'],area:[v=>v*0.386102,'mi²','km²'],bulb:[v=>v*0.3048,'bulbs per foot','bulbs per metre']};
   const fmt=(x,d)=>{ const s=x.toFixed(d).replace(/^-(0\.?0*)$/,'$1'); return Math.abs(x)>=10000? Number(s).toLocaleString('en-US',{maximumFractionDigits:d}) : s; };
   function paint(m){ document.querySelectorAll('.uv').forEach(el=>{ const c=C[el.dataset.c]; if(!c) return; const v=+el.dataset.v;
     el.textContent = m ? fmt(v,+el.dataset.d)+' '+c[2] : fmt(c[0](v),+el.dataset.du)+' '+c[1]; });

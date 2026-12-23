@@ -719,3 +719,60 @@ def water_column(bd, SS, anomaly=False):
     return dict(data=[wv, hm], layout=dict(height=440, margin=dict(l=70, r=20, t=34, b=40), showlegend=False, bargap=0, xaxis=dict(type='date'),
                                           yaxis=dict(domain=[0, .72], fixedrange=True), yaxis2=dict(domain=[.8, 1], title='waves (UNIT)', rangemode='tozero'),
                                           shapes=lines, annotations=labs))
+
+
+MAINE_HOME_KW = 0.75   # average Maine household use, about 550 kWh a month (EIA)
+
+
+def wave_power(bd):
+    """Average wave power each month, in 100-W bulbs per metre of beach (the page converts to per foot)."""
+    pw = bd.waves['power_kw_m'].dropna()
+    if len(pw) < 24 * 20:
+        return None
+    pw.index = pd.DatetimeIndex(pw.index).tz_convert('America/New_York').tz_localize(None)
+    g = pw.resample('MS')
+    m = g.mean()[g.count() >= 24 * 10 * 2]          # at least ~10 days of half-hourly readings
+    if len(m) < 3:
+        return None
+    m = m[-13:]
+    b = m * 10                                      # 100-W bulbs per metre
+    top, low = b.idxmax(), b.idxmin()
+    cols = ['#163E70' if t == top else '#0096D6' for t in m.index]
+    fig = dict(data=[dict(type='bar', x=[t.strftime('%b %Y') for t in m.index], y=[round(float(v), 1) for v in b], meta='wen', marker=dict(color=cols),
+                          hovertemplate='%{x}: %{y:.0f} bulbs per BULBU of beach<extra></extra>')],
+               layout=dict(height=340, margin=dict(l=60, r=10, t=10, b=40), xaxis=dict(type='category'), showlegend=False,
+                           yaxis=dict(title='100-watt bulbs per BULBU of beach', rangemode='tozero')))
+    fig['_s'] = dict(top=f'{top:%B}', low=f'{low:%B}', top_b=float(b[top]), low_b=float(b[low]), home_m=MAINE_HOME_KW / float(m[top]))
+    return fig
+
+
+def vs_camp_ellis(bd):
+    """Same-hour wave height at this buoy against the Camp Ellis wave buoy."""
+    import os
+    import buoy_core as bcore
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'buoys', 'camp-ellis', 'data')
+    import json
+    keep = bcore.SPOTTER_ID, bcore.CFG
+    try:
+        with open(os.path.join(root, '..', 'site.json')) as fh:
+            bcore.CFG = json.load(fh)
+        bcore.SPOTTER_ID = bcore.CFG.get('spotter_id', bcore.SPOTTER_ID)
+        ce = bcore.hourly(bcore.load(root, verbose=False))['hs']
+    except (Exception, SystemExit):
+        return None, {}
+    finally:
+        bcore.SPOTTER_ID, bcore.CFG = keep
+    me = bcore.hourly(bd)['hs']
+    j = pd.concat([me.rename('me'), ce.rename('ce')], axis=1).dropna()
+    j = j[(j.me > 0) & (j.ce > 0)]
+    if len(j) < 48:
+        return None, {}
+    k = float((j.me * j.ce).sum() / (j.ce ** 2).sum())   # slope through the origin
+    mx = float(j.ce.max()) * 1.02
+    fig = dict(data=[dict(type='scattergl', mode='markers', x=[round(float(v), 3) for v in j.ce], y=[round(float(v), 3) for v in j.me], meta='len2',
+                          marker=dict(size=4, color='rgba(22,62,112,.28)'), hovertemplate='Camp Ellis %{x:.1f} UNIT · here %{y:.1f} UNIT<extra></extra>', showlegend=False),
+                     dict(type='scatter', mode='lines', x=[0, mx], y=[0, mx], meta='len2', line=dict(color='#F79026', dash='dash', width=1.5), name='Same height at both', hoverinfo='skip'),
+                     dict(type='scatter', mode='lines', x=[0, mx], y=[0, mx * k], meta='len2', line=dict(color='#0097A0', width=2.5), name='Typical here', hoverinfo='skip')],
+               layout=dict(height=400, margin=dict(l=60, r=10, t=30, b=50), legend=dict(orientation='h', y=1.1, x=0),
+                           xaxis=dict(title='Camp Ellis wave height (UNIT)', rangemode='tozero'), yaxis=dict(title='Biddeford Pool wave height (UNIT)', rangemode='tozero')))
+    return fig, dict(pct=k * 100, n=len(j))

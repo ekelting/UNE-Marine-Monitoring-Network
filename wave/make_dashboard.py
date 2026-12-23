@@ -459,12 +459,17 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     WF = bool(bc.CFG.get('wave_full'))
     WD = wavefull.daily_table(bd, SS) if WF else None
     tide_note = ''
+    if _os.path.basename(_os.path.normpath(_os.environ.get('BUOY_DIR', ''))) == 'biddeford-pool':
+        f_, S['vsce'] = wavefull.vs_camp_ellis(bd)
+        if f_:
+            figs['vsce'] = f_
     if WF:
         figs.pop('sens_cur_speed', None); figs.pop('calendar', None)
         tfig, tide_note = wavefull.tide_current(SS)
         if tfig:
             figs['tidecur'] = tfig
         for k_, f_ in (('wcol', wavefull.water_column(bd, SS)), ('wcola', wavefull.water_column(bd, SS, anomaly=True)), ('weekly', wavefull.swell_weekly(bd)), ('hp', wavefull.height_period(bd)),
+                       ('power', wavefull.wave_power(bd)),
                        ('plume', wavefull.plume() if bc.CFG.get('plume') else None), ('drift', wavefull.drifter(SS) if bc.CFG.get('drifter') else None)):
             if f_:
                 figs[k_] = f_
@@ -671,6 +676,24 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     if 'spectrum' in figs:
         pat += theme.panel("The ocean's playlist", 'Which wave rhythms carry the most energy each season. Peaks on the right = long, powerful swell from far away.',
                            '<div id="spectrum" class="chart"></div>')
+    if 'power' in figs:
+        pw = figs['power'].pop('_s', {})
+        pw_txt = ''
+        if pw:
+            u_top = theme.uv(pw['top_b'], 'bulb', 0, 0, '%.0f bulbs per foot' % (pw['top_b'] * .3048))
+            u_home = theme.uv(pw['home_m'], 'len', 1, 1, '%.1f ft' % (pw['home_m'] * 3.28084))
+            u_low = theme.uv(pw['low_b'], 'bulb', 0, 1, '%.1f bulbs per foot' % (pw['low_b'] * .3048))
+            pw_txt = (f"The stormiest month, {pw['top']}, averaged {u_top}: enough to run a typical Maine home from every {u_home} of beach. "
+                      f"The calmest, {pw['low']}, averaged {u_low}. ")
+        pat += theme.panel('Wave power, month by month', 'The power the waves carry toward the beach, averaged over each month and counted in 100-watt light bulbs: '
+                           'how many bulbs the waves could keep lit along each stretch of beach. ' + pw_txt
+                           + 'Most of it comes in a few big days: storms, not ordinary waves, deliver the energy that moves sand.', '<div id="power" class="chart"></div>', wide=True)
+    if 'vsce' in figs:
+        v_ = S.get('vsce') or {}
+        pat += theme.panel('Biddeford Pool against Camp Ellis, hour by hour', 'Each dot is one hour with readings at both wave buoys. Dots on the dashed line would mean the same wave height at both. '
+                           + (f"Biddeford Pool's waves run about {v_['pct']:.0f}% of Camp Ellis's ({v_['n']:,} matching hours), "
+                              + ('so the point and the islands off it shelter this buoy.' if v_['pct'] < 95 else ('so this buoy, out past the point and open to the Gulf of Maine, gets bigger waves than Camp Ellis, which sits in the shelter of the bay.' if v_['pct'] > 105 else 'so the two buoys see about the same sea.')) if v_ else ''),
+                           '<div id="vsce" class="chart"></div>', wide=True)
     if WF and 'plume' in figs:
         pat += theme.panel('The Saco River and the bay', 'Saco River flow (pale bars) with salinity at the network\'s water-quality buoys. Jordan Point, in the river, freshens as soon as the river rises; '
                            'Wood Island and Goose Rocks dip after the biggest flows; Ferry Beach, north of the river mouth, barely changes. This buoy has no salinity sensor, so the sondes tell the story.',
@@ -963,7 +986,7 @@ function sub(s,u){ if(typeof s!=='string') return s;
     const f=v=>{ const x=u==='ft'?k[0](v):v; return x>=3? x.toFixed(0) : String(+x.toFixed(x<1&&u!=='ft'?2:1)); };
     return b===''? '≥'+f(a)+' '+(u==='ft'?k[1]:k[2]) : f(a)+'–'+f(+b)+' '+(u==='ft'?k[1]:k[2]); });
   s=s.replace(/\{(\w+):([-\d.]+):(\d):?(\d)?\}/g,(m0,c,v,d,du)=>{ const k=UCV[c]; if(!k) return m0; v=+v; return u==='ft'? k[0](v).toFixed(du===undefined?+d:+du)+' '+k[1] : v.toFixed(+d)+' '+k[2]; });
-  return s.replaceAll('DEGU',u==='ft'?'°F':'°C').replaceAll('CURU',u==='ft'?'kn':'cm/s').replaceAll('SPDU',u==='ft'?'mph':'m/s').replaceAll('PRESU',u==='ft'?'inHg':'hPa').replaceAll('M2U',u==='ft'?'ft²/Hz':'m²/Hz').replaceAll('WENU',u==='ft'?'kWh/ft':'kWh/m').replaceAll('FLOWU',u==='ft'?'cfs':'m³/s').replaceAll('DISTU',u==='ft'?'miles':'km').replaceAll('PRESD',u==='ft'?'2f':'0f').replaceAll('UNIT',u); }
+  return s.replaceAll('DEGU',u==='ft'?'°F':'°C').replaceAll('CURU',u==='ft'?'kn':'cm/s').replaceAll('SPDU',u==='ft'?'mph':'m/s').replaceAll('PRESU',u==='ft'?'inHg':'hPa').replaceAll('M2U',u==='ft'?'ft²/Hz':'m²/Hz').replaceAll('WENU',u==='ft'?'kWh/ft':'kWh/m').replaceAll('BULBU',u==='ft'?'foot':'metre').replaceAll('FLOWU',u==='ft'?'cfs':'m³/s').replaceAll('DISTU',u==='ft'?'miles':'km').replaceAll('PRESD',u==='ft'?'2f':'0f').replaceAll('UNIT',u); }
 function scaleArr(a,k){return Array.isArray(a)? a.map(x=>Array.isArray(x)? scaleArr(x,k): (x==null? null: x*k)) : a;}
 function themed(layout){
   const ink=css('--ink2'), grid=css('--grid');
@@ -1059,6 +1082,7 @@ function render(){
       if (t.yft){ if (unit==='ft') t.y=t.yft; delete t.yft; }
       if (t.meta==='mph' && unit==='m' && t.y) t.y=t.y.map(v=>v==null?null:v/2.23694);
       if (t.meta==='cur' && unit==='ft'){ if (t.y) t.y=t.y.map(v=>v==null?null:v*0.0194384); }
+      if (t.meta==='len2'){ if(t.x) t.x=scaleArr(t.x,k); if(t.y) t.y=scaleArr(t.y,k); }
       if (t.meta==='len'){ if(t.y && t.type!=='heatmap') t.y=scaleArr(t.y,k); if(t.type==='heatmap'){t.z=scaleArr(t.z,k); t.zmax=t.zmax*k;}
         if(t.type==='box') for (const q of ['q1','median','q3','lowerfence','upperfence','mean']) if(t[q]) t[q]=scaleArr(t[q],k); }
       t.hovertemplate=sub(t.hovertemplate,unit); if (t.name) t.name=sub(t.name,unit);

@@ -16,6 +16,7 @@ import chartfit  # noqa: E402
 import explain  # noqa: E402
 import theme  # noqa: E402
 import why  # noqa: E402
+import sondefull  # noqa: E402
 
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
     '#163E70', '#F26649', '#0096D6', '#F79026', '#9E3D96', '#2E9B80', '#675894', '#860038')
@@ -232,6 +233,15 @@ def build_figs(S):
                            hovertemplate='%{x|%b %d %I %p}: <b>%{y:.2f}</b> ' + t.split('(')[-1].rstrip(')') + '<extra></extra>'))
             lay['yaxis' + ax] = dict(title=t, domain=[max(top - h, 0), top], anchor='x')
         figs['health'] = _fig(tr, lay)
+    _slug = _os.path.basename(_os.path.normpath(_os.environ.get('BUOY_DIR', ''))) or 'wood-island'
+    if _slug == 'wood-island':
+        f_, S['riverrain'] = sondefull.river_rain(S['df'])
+        if f_:
+            figs['riverrain'] = f_
+    if _slug == 'goose-rocks-beach':
+        f_, S['offshore'] = sondefull.vs_offshore(S['df'])
+        if f_:
+            figs['offshore'] = f_
     return figs
 
 
@@ -445,6 +455,29 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
     if 'diel' in figs:
         pat += theme.panel('The daily rhythm', 'The typical value for each hour of the day, with the middle half of readings shaded. Algae make oxygen in sunlight '
                            'and everything uses it up overnight; the water warms through the afternoon.', '<div id="diel" class="chart"></div>')
+    if 'riverrain' in figs:
+        i_ = S.get('riverrain') or {}
+        lag_txt = ''
+        if i_.get('lag') is not None and i_.get('r', 0) < -0.3:
+            L = i_['lag']
+            lag_txt = (' Salinity drops most closely with the river ' + ('on the same day' if L == 0 else f'{L} day{"s" if L != 1 else ""} after it rises') + '.')
+        pat += theme.panel('Salinity, the river and the rain', 'Daily average salinity here (top), with the Saco River\'s flow (middle, from the USGS gauge at Cornish) and rain at the network\'s Ram Island weather station (bottom). '
+                           'A big rain swells the river a day or two later, and the fresh river water spreads into the bay and pulls salinity down.' + lag_txt,
+                           '<div id="riverrain" class="chart"></div>', wide=True)
+    if 'offshore' in figs:
+        o_ = S.get('offshore') or {}
+        parts = []
+        for k_, w_ in (('a', 'a_when'), ('b', 'b_when')):
+            if o_.get(k_) is not None:
+                v_ = o_[k_]
+                parts.append(('in its first weeks, in ' + o_[w_] + ', the water here averaged ' if k_ == 'a' else 'over ' + o_[w_] + ' it averaged ')
+                             + theme.uv(abs(v_), 'dtemp', 1, 1, f"{abs(v_) * 1.8:.1f} °F") + (' warmer' if v_ > 0 else ' colder') + ' than offshore')
+        if o_.get('n', 0) < 60:
+            parts = parts[-1:]
+        pat += theme.panel('Near shore against offshore', 'Daily average water temperature here and at NOAA buoy 44007, about 12 miles off Portland in deep water. '
+                           'Shallow water near shore warms faster in sun and cools faster in cold air; the deep Gulf of Maine changes slowly. '
+                           + ((lambda t: t[:1].upper() + t[1:])('; '.join(parts)) + '.' if parts else '') + ' Bars underneath show the daily difference: coral when it is warmer here, blue when colder.',
+                           '<div id="offshore" class="chart"></div>', wide=True)
     if False and cal_btns:   # replaced by Day by day in the full record
         pat += theme.panel('The water calendar', 'Each square is one day. Pick what to colour by. Blank squares = no data.',
                            f'<div class="maptools">{cal_btns}</div><div id="calendar" class="chart"></div>', wide=True)
@@ -723,7 +756,7 @@ let unit = 'us';
 try { unit = localStorage.getItem('wq-unit') || 'us'; } catch (e) {}
 const ORIG = JSON.parse(JSON.stringify(FIGS));
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
-function sub(s){ if (typeof s!=='string') return s; return s.replaceAll('TUNIT', unit==='us'?'°F':'°C').replaceAll('LUNIT', unit==='us'?'ft':'m'); }
+function sub(s){ if (typeof s!=='string') return s; return s.replaceAll('TUNIT', unit==='us'?'°F':'°C').replaceAll('LUNIT', unit==='us'?'ft':'m').replaceAll('FLOWU', unit==='us'?'cfs':'m³/s').replaceAll('RUNIT', unit==='us'?'in':'mm'); }
 function conv(a,f){return Array.isArray(a)? a.map(x=>Array.isArray(x)? conv(x,f) : (x==null? null: f(x))) : a;}
 const toF = c=>c*9/5+32, toFt = m=>m*M2FT;
 function themed(layout){
@@ -804,7 +837,7 @@ function render(){
     if(!el || !src) continue;
     const f=JSON.parse(JSON.stringify(src));
     for (const t of f.data){
-      const fn = unit==='us' ? (t.meta==='temp'? toF : t.meta==='len'? toFt : null) : null;
+      const fn = unit==='us' ? (t.meta==='temp'? toF : t.meta==='len'? toFt : t.meta==='dtemp'? (c=>c*1.8) : t.meta==='rain'? (v=>v/25.4) : null) : (t.meta==='flow'? (v=>v*0.0283168) : null);
       if (fn){ if (t.type==='heatmap'){ t.z=conv(t.z,fn); t.zmin=fn(t.zmin); t.zmax=fn(t.zmax);} else t.y=conv(t.y,fn); }
       t.hovertemplate=sub(t.hovertemplate); t.name=sub(t.name);
       if (t.colorbar&&t.colorbar.title) t.colorbar.title.text=sub(t.colorbar.title.text);

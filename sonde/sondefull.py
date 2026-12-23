@@ -190,3 +190,73 @@ def every_day(df):
     body = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}"><p class="wxq">{q}</p><div class="wxkey">{k}</div>{g}</div>'
                    for i, (_, q, k, g) in enumerate(blocks))
     return CSS + f'<div class="mpick" id="mp-days"><div class="mpills-b">{pills}</div>{body}</div>'
+
+
+def _daily_local(df, col):
+    s = pd.to_numeric(df[col], errors='coerce') if col in df else pd.Series(dtype=float)
+    s = bc.naive(s.to_frame('v'))['v'] if len(s) else s
+    return s.resample('1D').mean()
+
+
+def river_rain(df):
+    """Daily salinity here, with Saco River flow and rain at Ram Island underneath, on one shared time axis."""
+    import why
+    sal = _daily_local(df, 'sal_psu').dropna()
+    if len(sal) < 14:
+        return None, {}
+    src = why._sources()
+    q = src.get('river')
+    ram = src.get('ram')
+    t0, t1 = sal.index.min(), sal.index.max()
+    days = pd.date_range(t0, t1, freq='1D')
+    x = [d.strftime('%Y-%m-%d') for d in days]
+    sal = sal.reindex(days)
+    data = [dict(type='scatter', mode='lines', x=x, y=[None if v != v else round(float(v), 2) for v in sal], line=dict(color='#0097A0', width=2.4),
+                 name='Salinity', yaxis='y', hovertemplate='%{x|%b %-d}: %{y:.1f} PSU<extra>salinity</extra>')]
+    lay = dict(height=520, margin=dict(l=70, r=20, t=10, b=40), showlegend=False, hovermode='x unified', xaxis=dict(type='date', anchor='y3'),
+               yaxis=dict(title='Salinity (PSU)', domain=[0.56, 1]))
+    info = {}
+    if q is not None:
+        qq = q.reindex(days)
+        data.append(dict(type='bar', x=x, y=[None if v != v else int(v) for v in qq], meta='flow', marker=dict(color='#0096D6'), yaxis='y2',
+                         name='Saco River flow', hovertemplate='%{y:,.0f} FLOWU<extra>river</extra>'))
+        lay['yaxis2'] = dict(title='River (FLOWU)', domain=[0.29, 0.51], rangemode='tozero')
+        j = pd.concat([sal.rename('s'), np.log(qq).rename('q')], axis=1).dropna()
+        if len(j) > 20:
+            r = [j.s.corr(j.q.shift(L)) for L in range(0, 8)]
+            info['lag'] = int(np.nanargmin(r))
+            info['r'] = float(np.nanmin(r))
+    if ram is not None and 'ram_rain_mm' in ram:
+        rr = pd.to_numeric(ram['ram_rain_mm'], errors='coerce').resample('1D').sum(min_count=200).reindex(days)
+        data.append(dict(type='bar', x=x, y=[None if v != v else round(float(v), 1) for v in rr], meta='rain', marker=dict(color='#163E70'), yaxis='y3',
+                         name='Rain at Ram Island', hovertemplate='%{y:.2f} RUNIT<extra>rain</extra>'))
+        lay['yaxis3'] = dict(title='Rain (RUNIT)', domain=[0, 0.24], rangemode='tozero')
+    else:
+        lay['xaxis']['anchor'] = 'y2'
+    return dict(data=data, layout=lay), info
+
+
+def vs_offshore(df):
+    """Daily water temperature here against NOAA buoy 44007, 12 miles offshore, and the difference."""
+    import why
+    nd = why._sources().get('ndbc')
+    me = _daily_local(df, 'temp_c').dropna()
+    if nd is None or len(me) < 14:
+        return None, {}
+    off = pd.to_numeric(nd['wtmp_c'], errors='coerce')
+    j = pd.concat([me.rename('me'), off.rename('off')], axis=1).dropna()
+    if len(j) < 14:
+        return None, {}
+    x = [d.strftime('%Y-%m-%d') for d in j.index]
+    diff = j.me - j.off
+    data = [dict(type='scatter', mode='lines', x=x, y=[round(float(v), 2) for v in j.off], meta='temp', line=dict(color='#163E70', width=2.2), name='NOAA buoy 44007, offshore',
+                 hovertemplate='%{y:.1f} TUNIT<extra>offshore</extra>'),
+            dict(type='scatter', mode='lines', x=x, y=[round(float(v), 2) for v in j.me], meta='temp', line=dict(color='#F79026', width=2.4), name=bc.SITE_SHORT,
+                 hovertemplate='%{y:.1f} TUNIT<extra>' + html.escape(bc.SITE_SHORT) + '</extra>'),
+            dict(type='bar', x=x, y=[round(float(v), 2) for v in diff], meta='dtemp', yaxis='y2', showlegend=False, name='Difference',
+                 marker=dict(color=['#F26649' if v > 0 else '#0096D6' for v in diff]), hovertemplate='%{y:+.1f} TUNIT<extra>here minus offshore</extra>')]
+    lay = dict(height=460, margin=dict(l=70, r=20, t=40, b=40), hovermode='x unified', legend=dict(orientation='h', y=1.1, x=0),
+               xaxis=dict(type='date', anchor='y2'), yaxis=dict(title='Water temp (TUNIT)', domain=[0.38, 1]),
+               yaxis2=dict(title='Here minus offshore', domain=[0, 0.3], zeroline=True, zerolinecolor='#9AA5AA'))
+    first, last = diff[:30], diff[-30:]
+    return dict(data=data, layout=lay), dict(n=len(j), a=float(first.mean()), a_when=f'{first.index[0]:%B}', b=float(last.mean()), b_when='the last 30 days')
