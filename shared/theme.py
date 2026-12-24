@@ -182,13 +182,12 @@ FAVICON = ('<link rel="icon" href="data:image/svg+xml,' + logo_mark(64, 'line', 
 NAV = [('stations', 'Stations', '#stations'), ('analyses', 'Analyses', 'analysis/'),
        ('teach', 'Teach with it', 'teach/'), ('about', 'About', 'about/')]
 LIVE_URL = 'https://data.iceandclimate.org/'
-STATIONS_MENU = [('363 Acre Woods', 'Weather station', 'une-363-woods', '#0096D6'), ('Biddeford Pool', 'Wave buoy', 'biddeford-pool', '#FFC425'),
-                 ('Biddeford Pool', 'Salt marsh', 'biddeford-pool-marsh', '#2E9B80'), ('Biddeford Pool', 'Great Pond', 'great-pond', '#2E9B80'),
-                 ('Camp Ellis', 'Wave buoy', 'camp-ellis', '#FFC425'), ('Camp Ellis', 'Fathom buoy', 'fathom-buoy', '#F26649'),
-                 ('Ferry Beach', 'Water quality', 'ferry-beach', '#F26649'), ('Goose Rocks Beach', 'Water quality', 'goose-rocks-beach', '#F26649'),
-                 ('Jordan Point', 'Water quality', 'jordan-point', '#F26649'), ('Old Orchard Beach', 'Salt marsh', 'old-orchard-beach-marsh', '#2E9B80'),
-                 ('Ram Island', 'Weather station', 'ram-island', '#0096D6'), ('Ram Island', 'Wave radar', 'ram-island-radar', '#675894'),
-                 ('Wood Island', 'Water quality', 'wood-island', '#F26649')]
+STATIONS_MENU = [('363 Acre Woods', 'Weather station', 'une-363-woods', ['#0096D6']),
+                 ('Biddeford Pool', 'Wave buoy, salt marsh, and Great Pond', 'biddeford-pool', ['#FFC425', '#2E9B80']),
+                 ('Camp Ellis', 'Wave buoy and Fathom buoy', 'camp-ellis', ['#FFC425', '#F26649']),
+                 ('Ferry Beach', 'Water quality', 'ferry-beach', ['#F26649']), ('Goose Rocks Beach', 'Water quality', 'goose-rocks-beach', ['#F26649']),
+                 ('Jordan Point', 'Water quality', 'jordan-point', ['#F26649']), ('Old Orchard Beach', 'Salt marsh', 'old-orchard-beach-marsh', ['#2E9B80']),
+                 ('Ram Island', 'Weather station and wave radar', 'ram-island', ['#0096D6', '#675894']), ('Wood Island', 'Water quality', 'wood-island', ['#F26649'])]
 ANALYSES_MENU = [('Connecting the Data', 'analysis/'), ('Compare the stations', 'compare/'), ('Saco Bay, Explained', 'saco-bay/')]
 
 
@@ -203,7 +202,7 @@ def header(base='../', active=''):
             sub, cls = ''.join(f'<a href="{base}{u}">{n}</a>' for n, u in ANALYSES_MENU), 'ddm'
         elif k == 'stations':
             sub = (f'<a class="all" href="{href(k, h)}">All stations on the map</a>'
-                   + ''.join(f'<a href="{base}{sl}/"><i style="background:{c}"></i><span>{n}<small>{ins}</small></span></a>' for n, ins, sl, c in STATIONS_MENU))
+                   + ''.join(f'<a href="{base}{sl}/"><span class="sdots">{"".join(f"<i style=background:{c}></i>" for c in cs)}</span><span>{n}<small>{ins}</small></span></a>' for n, ins, sl, cs in STATIONS_MENU))
             cls = 'ddm st'
         else:
             return a
@@ -252,7 +251,7 @@ header.site nav a[aria-current]{border-bottom-color:var(--ink)}
 .navdd .ddm a:hover,.navdd .ddm a:focus-visible{background:#DDF0F1;color:#00626A;opacity:1;outline:0}
 .navdd .ddm.st .ddb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:520px}
 .navdd .ddm.st a.all{grid-column:1/-1;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;margin-bottom:2px}
-.navdd .ddm.st a i{width:10px;height:10px;border-radius:50%;flex:none}
+.navdd .ddm.st a span.sdots{display:flex;flex-direction:row;align-items:center;gap:3px;width:23px;flex:none}.navdd .ddm.st a i{width:10px;height:10px;border-radius:50%;flex:none}
 .navdd .ddm.st a span{display:flex;flex-direction:column;line-height:1.15}.navdd .ddm.st a small{font-weight:600;font-size:12px;color:#5B6B73}
 .navdd .ddm.st a:hover small{color:#00626A}
 .navdd:hover .ddm,.navdd:focus-within .ddm{display:block}

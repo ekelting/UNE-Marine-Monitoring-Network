@@ -292,7 +292,7 @@ def questions(R):
     return Q
 
 
-def card_v2(c, n, qt, ans, num, line, means, theme_name):
+def card_v2(c, n, qt, ans, num, line, means, theme_name, sure_key='growing'):
     """One analysis: answer first, the story, the chart, tabs for found / how to read / method, and what it means for Saco Bay."""
     vk, vl = c['v']
     viz = ''
@@ -314,18 +314,18 @@ def card_v2(c, n, qt, ans, num, line, means, theme_name):
     found = ''.join(f'<li>{x}</li>' for x in c['found'])
     if c.get('odelist'):
         found += '</ul><b class="k">Fitted numbers for a model</b><ul id="odelist">'
-    tabs = [('What we found', f'<ul>{found}</ul>' if found else ''), ('How to read it', c['read']),
+    mean_html = f'<div class="means"><b>What it means for Saco Bay:</b> {means}</div>' if means else ''
+    tabs = [('What we found', (f'<ul>{found}</ul>' if found else '') + mean_html), ('How to read it', c['read']),
             ('How we worked it out', f'<div class="verdict {vk}" style="margin-bottom:8px;display:inline-block">{vl}</div>{c["math"]}')]
     tabs = [(t, b) for t, b in tabs if b]
     pills = ''.join(f'<button type="button" data-p="{i}" class="{"on" if i == 0 else ""}">{t}</button>' for i, (t, _) in enumerate(tabs))
     panes = ''.join(f'<div class="tp{" on" if i == 0 else ""}" data-p="{i}">{b}</div>' for i, (_, b) in enumerate(tabs))
-    sk = {'ok': ('Solid', '#2E9B80'), 'care': ('Use with care', '#F79026')}.get(vk, ('Early', '#9AA5AA'))
-    mean_html = f'<div class="means"><b>What it means for Saco Bay:</b> {means}</div>' if means else ''
+    sk = SURE.get(sure_key, SURE['growing'])
     src = c.get('src') or c['w']
     return (f'<article class="an2" id="{slug(c["t"])}" data-n="a{n}"><div class="eyebrow">{theme_name}</div><h3>{qt}</h3>'
             f'<div class="ans"><div class="aw">{ans}</div><p><b class="anum">{num}</b> {line}</p></div>'
             f'<div class="lead">{c["plain"]}</div><div class="viz">{viz}</div>'
-            f'<div class="tabsr" role="tablist">{pills}</div><div class="tps">{panes}</div>{mean_html}'
+            f'<div class="tabsr" role="tablist">{pills}</div><div class="tps">{panes}</div>'
             f'<div class="meta2"><span><span class="ml">Data</span>{src}</span><span><span class="ml">How sure</span><span class="sure" style="--c:{sk[1]}">{sk[0]}</span></span></div></article>')
 
 
@@ -355,7 +355,7 @@ def page_connect(R, plotly_src, site):
                 continue
             n += 1
             qc += (f'<div class="qc ex" tabindex="0" role="button" aria-expanded="false" data-a="{slug(c["t"])}">{head}<span class="qgo">Open the analysis ↓</span>'
-                   f'<button type="button" class="qx" aria-label="Close">× Close</button><div class="more">{card_v2(c, n, qq, ans, num, line, means, tn)}</div></div>')
+                   f'<button type="button" class="qx" aria-label="Close">× Close</button><div class="more">{card_v2(c, n, qq, ans, num, line, means, tn, sk)}</div></div>')
         body.append(f'<section class="th" id="t-{tk}"><h2>{tn}</h2><div class="qg">{qc}</div></section>')
     # featured: the four home-page findings
     try:
@@ -418,7 +418,7 @@ html .finds .inner{{max-width:1240px!important;padding-inline:clamp(16px,3vw,40p
 .tp{{display:none;font-size:15px;line-height:1.6;max-width:900px}}.tp.on{{display:block}}.tp ul{{padding-left:18px;margin:0}}.tp li{{margin-bottom:6px}}
 .means{{border-left:4px solid #0097A0;background:#EEF7F7;border-radius:0 12px 12px 0;padding:14px 18px;margin-top:16px;font-size:16px;line-height:1.55}}.means b{{color:#00717A}}
 .meta2{{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;border-top:1px solid var(--line);margin-top:16px;padding-top:12px;font-size:13.5px;color:#4E5E66}}.ml{{font-weight:800;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:#525D63;margin-right:6px}}
-.meta2 .sure{{margin-left:0}}
+.meta2 .sure{{margin-left:0}}.qc.big .an2>.eyebrow,.qc.big .an2>h3,.qc.big .meta2{{cursor:pointer}}
 @media (max-width:620px){{.an2 .ans{{grid-template-columns:1fr}}.an2 h3{{margin-right:0;margin-top:30px}}}}
 
 .navy .opt{{background:#fff;color:var(--ink);scroll-margin-top:80px}}.navy .opt a{{color:var(--ink)}}
@@ -453,6 +453,7 @@ html .finds .inner{{max-width:1240px!important;padding-inline:clamp(16px,3vw,40p
     c.classList.add('big'); c.setAttribute('aria-expanded','true'); rs(); setTimeout(()=>c.scrollIntoView({{block:'start',behavior:'smooth'}}),60);
     if(c.dataset.a) history.replaceState(null,'','#'+c.dataset.a); }}
   document.addEventListener('click',e=>{{
+    const hf=e.target.closest('.qc.big .an2>.eyebrow,.qc.big .an2>h3,.qc.big .meta2'); if(hf && !e.target.closest('a')){{ const c=hf.closest('.qc'); close(c); history.replaceState(null,'',location.pathname); c.scrollIntoView({{block:'nearest'}}); return; }}
     const x=e.target.closest('.qx'); if(x){{ const c=x.closest('.qc'); close(c); history.replaceState(null,'',location.pathname); c.scrollIntoView({{block:'nearest'}}); return; }}
     const tb=e.target.closest('.tabsr button'); if(tb){{ const a=tb.closest('.an2'); a.querySelectorAll('.tabsr button').forEach(b=>b.classList.toggle('on',b===tb));
       a.querySelectorAll('.tp').forEach(p=>p.classList.toggle('on',p.dataset.p===tb.dataset.p)); return; }}
