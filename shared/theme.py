@@ -474,7 +474,7 @@ JS = r"""
   var st; window.addEventListener('scroll',function(){ clearTimeout(st); st=setTimeout(function(){ if(matchMedia('(hover: none)').matches) close(null); },120); },{passive:true}); })();
 document.addEventListener('click',function(e){var b=e.target.closest('.mpills-b button');if(!b)return;var w=b.closest('.mpick');
   w.querySelectorAll(':scope > .mpills-b button').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
-  w.querySelectorAll(':scope > .mblock').forEach(function(x){x.classList.toggle('on',x.dataset.m===b.dataset.m)});});
+  w.querySelectorAll(':scope > .mblock').forEach(function(x){x.classList.toggle('on',x.dataset.m===b.dataset.m)});setTimeout(function(){window.dispatchEvent(new Event('resize'))},30);});
 (function(){
   function show(set, btn){
     set.querySelectorAll(':scope > .tabbar button').forEach(b=>b.setAttribute('aria-selected', b===btn));

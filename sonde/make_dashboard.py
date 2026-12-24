@@ -243,9 +243,10 @@ def build_figs(S):
         if f_:
             figs['oxytemp'] = f_
     if _slug == 'jordan-point':
-        f_ = sondefull.tide_clock(S['df'])
-        if f_:
-            figs['tideclock'] = f_
+        S['tclock'] = sondefull.tide_clock(S['df'])
+        for c_, _, f_ in S['tclock']:
+            figs['tc_' + c_] = f_
+        figs.pop('tidephase', None)
         f_, S['salttide'] = sondefull.salt_tide(S)
         if f_:
             figs['salttide'] = f_
@@ -482,11 +483,13 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
         pat += theme.panel('Colder water holds more oxygen', 'Each dot is one day. The line is the most oxygen seawater can hold at each temperature. As the water cools in fall, '
                            'the oxygen climbs with it; dots close to the line mean healthy, well-mixed water. Dots above the line are days when algae were making oxygen faster than it could escape.',
                            '<div id="oxytemp" class="chart"></div>', wide=True)
-    if 'tideclock' in figs:
-        pat += theme.panel('Tide clock', 'Salinity for every hour of the last month, one row per day. Dark is salty (the tide in), pale is fresh (the river winning). '
-                           'Within each day the darker patches are high tide pushing salt water up the river; they arrive about 50 minutes later each day, because the tide follows the Moon, not the clock. '
-                           'Across the month, the whole picture pales when rain and a high river freshen the estuary.',
-                           '<div id="tideclock" class="chart"></div>', wide=True)
+    if S.get('tclock'):
+        pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{n_}</button>' for i, (_, n_, _) in enumerate(S['tclock']))
+        blocks = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}"><div id="tc_{c_}" class="chart"></div></div>' for i, (c_, _, _) in enumerate(S['tclock']))
+        pat += theme.panel('Tide clock', 'Every hour of the last month, one row per day. The tide arrives about 50 minutes later each day, because it follows the Moon, not the clock, '
+                           'so its marks slide across the hours: the rising tide brings ocean water (saltier, and in winter warmer) past the buoy, and the falling tide carries river water back. '
+                           'Across the month, the whole picture changes when rain and a high river freshen the estuary.',
+                           f'<div class="mpick" id="mp-tc"><div class="mpills-b">{pills}</div>{blocks}</div>', wide=True)
     if 'salttide' in figs:
         st_ = S.get('salttide') or {}
         pat += theme.panel('Salinity rides the tide', 'The last 4 days of salinity here (coral) over the tide at the Saco River entrance (blue, NOAA predictions for Camp Ellis). '

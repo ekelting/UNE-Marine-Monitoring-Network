@@ -315,19 +315,25 @@ def oxygen_temp(df):
 
 
 def tide_clock(df, days=31):
-    """Salinity for each hour of each day over the last month: the diagonal stripes are the tide arriving about 50 minutes later each day."""
+    """For each measure, every hour of the last month (one row per day): the tide arrives about 50 minutes later each day, so its marks slide across the hours."""
     d = bc.naive(df)
-    if 'sal_psu' not in d:
-        return None
-    s = pd.to_numeric(d['sal_psu'], errors='coerce').dropna()
-    s = s[s.index > s.index.max() - pd.Timedelta(days=days)]
-    if len(s) < 24 * 10:
-        return None
-    hm = s.groupby([s.index.date, s.index.hour]).mean().unstack().reindex(columns=range(24))
-    lbl = [f'{(h % 12) or 12} {"am" if h < 12 else "pm"}' for h in range(24)]
-    z = [[None if v != v else round(float(v), 2) for v in row] for row in hm.values]
-    return dict(data=[dict(type='heatmap', z=z, x=lbl, y=[pd.Timestamp(x).strftime('%b %-d') for x in hm.index], xgap=1, ygap=1,
-                           colorscale=[[0, '#E6F3F8'], [.5, '#0096D6'], [1, '#163E70']], colorbar=dict(title=dict(text='PSU'), thickness=10),
-                           zmin=float(s.quantile(.02)), zmax=float(s.quantile(.98)), hovertemplate='%{y}, %{x}: %{z:.1f} PSU<extra></extra>')],
-                layout=dict(height=540, margin=dict(l=70, r=10, t=10, b=80), xaxis=dict(type='category', tickangle=-45, title=dict(text='Hour of the day', standoff=14)),
-                            yaxis=dict(type='category', autorange='reversed', nticks=12)))
+    out = []
+    for col, name, unit, meta, scale in (('sal_psu', 'Salinity', 'PSU', None, [[0, '#E6F3F8'], [.5, '#0096D6'], [1, '#163E70']]),
+                                          ('temp_c', 'Water temperature', 'TUNIT', 'temp', [[0, '#FFF3E0'], [.5, '#F79026'], [1, '#B04530']]),
+                                          ('do_pct', 'Oxygen saturation', '%', None, [[0, '#E8F6F3'], [.5, '#2E9B80'], [1, '#1F4E43']]),
+                                          ('turb_ntu', 'Turbidity', 'NTU', None, [[0, '#F7F3DF'], [.5, '#B8A23C'], [1, '#5C4F12']])):
+        if col not in d:
+            continue
+        s = pd.to_numeric(d[col], errors='coerce').dropna()
+        s = s[s.index > s.index.max() - pd.Timedelta(days=days)]
+        if len(s) < 24 * 10:
+            continue
+        hm = s.groupby([s.index.date, s.index.hour]).mean().unstack().reindex(columns=range(24))
+        lbl = [f'{(h % 12) or 12} {"am" if h < 12 else "pm"}' for h in range(24)]
+        z = [[None if v != v else round(float(v), 2) for v in row] for row in hm.values]
+        out.append((col, name, dict(data=[dict(type='heatmap', z=z, x=lbl, y=[pd.Timestamp(x).strftime('%b %-d') for x in hm.index], xgap=1, ygap=1, meta=meta,
+                                               colorscale=scale, colorbar=dict(title=dict(text=unit), thickness=10),
+                                               zmin=float(s.quantile(.02)), zmax=float(s.quantile(.98)), hovertemplate='%{y}, %{x}: %{z:.1f} ' + unit + '<extra></extra>')],
+                                    layout=dict(height=540, margin=dict(l=70, r=10, t=10, b=80), xaxis=dict(type='category', tickangle=-45, title=dict(text='Hour of the day', standoff=14)),
+                                                yaxis=dict(type='category', autorange='reversed', nticks=12)))))
+    return out

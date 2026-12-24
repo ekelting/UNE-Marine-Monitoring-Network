@@ -348,13 +348,12 @@ details.full{{margin-top:18px}}details.full>summary{{cursor:pointer;font-weight:
 {theme.header('../', 'analyses')}
 <main>
 <div class="ctop"><div class="kick">Analyses</div><h1>Connecting the Data</h1>
-<p class="lede">Questions that take more than one instrument to answer: our stations side by side, and alongside more than a century of NOAA and USGS records. Each card opens the full analysis. Analyses that use a single instrument live on that station’s page.</p>
+<p class="lede">Questions that take more than one instrument to answer: our stations side by side, and alongside more than a century of NOAA and USGS records. Each card opens the full analysis.</p>
 <nav class="ctabs" aria-label="Themes">{tabs}</nav>
 <div class="cleg"><b style="color:var(--ink)">Instruments:</b>{legend}<span class="units">{theme.units_ctl("u-si", "u-us")}</span></div></div>
 {band}
 <div class="navy"><div class="wrap">
 {"".join(body)}
-<div class="mv"><h3>Single-instrument analyses, on their station pages</h3><p>These use one instrument, so they sit with that station.</p><ul>{moved}</ul></div>
 <h2 class="group" style="margin-top:40px">Words used on this page</h2><div class="gloss">{gloss}</div>
 <footer class="note">Updated {R.get("_built", "")} (US Eastern). Sources: UNE stations (this website); NOAA CO-OPS tide gauge 8418150 (Portland); NOAA NDBC buoy 44007; NOAA GHCN-Daily, Portland Jetport; USGS 01066000 (Saco River at Cornish); Maine Geological Survey. Recent NOAA and USGS values are provisional. Not for navigation.</footer>
 </div></div>

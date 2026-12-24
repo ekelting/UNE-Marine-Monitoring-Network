@@ -456,7 +456,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     if _slug == 'biddeford-pool-marsh':
         f1_, f2_, S['fp'] = extras.tide_fingerprint(df)
         if f1_:
-            figs['fp1'], figs['fp2'] = f1_, f2_
+            figs['fp2'] = f2_
         f_, S['coast'] = extras.marsh_vs_coast(df)
         if f_:
             figs['coast'] = f_
@@ -670,19 +670,15 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         pat += theme.panel('The afternoon sea breeze', 'Average wind at each hour of the day, summer against winter. On summer afternoons the land heats up faster than the sea, '
                            'the warm air rises, and cooler sea air flows in to replace it' + (f": the wind peaks around {b_['peak'] % 12 or 12} {'pm' if b_['peak'] >= 12 else 'am'}, about {b_['ratio']:.0f}× the early-morning calm." if b_ else '.')
                            + ' In winter the wind comes from big weather systems instead, so it barely changes through the day.', '<div id="breeze" class="chart"></div>', wide=True)
-    if has('fp1'):
-        fp_ = S.get('fp') or {}
-        pat += theme.panel('The marsh’s tidal fingerprint', 'Every tide is a mix of regular “beats” set by the Moon and Sun. Fitting those beats to the last 30 days of water level gives a tide-only prediction (dotted). '
-                           + (f"The beats alone explain {fp_['r2'] * 100:.0f}% of the ups and downs; the rest is weather, river water, and the marsh draining. " if fp_ else '')
-                           + 'The shallow-water beats (M4, M6) show the tide being squeezed by the narrow channel: it rises faster than it falls.',
-                           '<div id="fp1" class="chart"></div><div id="fp2" class="chart" style="min-height:0"></div>', wide=True)
     if has('coast'):
         c_ = S.get('coast') or {}
         lag = c_.get('lag', 0)
         when = 'at about the same time as' if abs(lag) < 10 else (f'about {abs(lag)} minutes before' if lag < 0 else f'about {lag} minutes after')
         pat += theme.panel('The tide in the marsh and on the coast', 'The last 4 days of water level in the marsh against NOAA\'s tide gauge in Portland, each shown as the distance from its own average. '
-                           f'High tide reaches the marsh {when} Portland. At low tide the marsh line flattens out: the channel drains below the sensor, so the marsh never sees the bottom of the tide.',
-                           '<div id="coast" class="chart"></div>', wide=True)
+                           f'High tide reaches the marsh {when} Portland. At low tide the marsh line flattens out: the channel drains below the sensor, so the marsh never sees the bottom of the tide.'
+                           + (f" Every tide is also a mix of regular “beats” set by the Moon and Sun (bars below); together they explain {(S.get('fp') or {}).get('r2', 0) * 100:.0f}% of the marsh’s ups and downs. "
+                              'The shallow-water beats (M4, M6) show the narrow channel squeezing the tide, so it rises faster than it falls.' if has('fp2') else ''),
+                           '<div id="coast" class="chart"></div>' + ('<div id="fp2" class="chart" style="min-height:0"></div>' if has('fp2') else ''), wide=True)
     if pat:
         tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
     # big events: the days that stood out
