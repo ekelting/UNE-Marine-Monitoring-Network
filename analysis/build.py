@@ -210,55 +210,123 @@ def slug(t):
 
 
 def questions(R):
-    """The question cards: (theme, question, big answer, one line, instruments, how sure, card title prefix or station URL)."""
+    """Question cards: (theme, question, answer, number, one line, instruments, how sure, card title prefix or station URL, what it means for Saco Bay)."""
     U = theme.uv
-    f, m, s, d, fl, rn, rd, a, su, am = (R.get(k) or {} for k in ('flood', 'msl', 'sst', 'drift', 'flow', 'rain', 'radar', 'air', 'surge', 'amax'))
+    f, m, s, d, fl, rn, rd, a, su, am, sh = (R.get(k) or {} for k in ('flood', 'msl', 'sst', 'drift', 'flow', 'rain', 'radar', 'air', 'surge', 'amax', 'shields'))
     r = (R.get('events') or {}).get('records') or {}
     Q = []
-    def q(*x): Q.append(x)
+
+    def q(*x):
+        Q.append(x)
+
+    def ft(v, d_=1):
+        return U(v, 'len', d_, 2, f"{v * 3.28084:.{d_}f} ft")
     try:
-        q('sea', 'Is the sea rising?', U(m['rise'], 'len', 1, 2, f"{m['rise'] * 3.28084:.1f} ft"), f"higher at Portland than in {m.get('first', 1912)}; rising about twice as fast in the last 30 years", ['out'], 'solid', 'Sea level is rising')
+        q('sea', 'Is the sea rising?', 'Yes.', ft(m['rise']), f"higher at Portland than in {m.get('first', 1912)}, and over the last 30 years it has risen about twice as fast as the long-term pace.", ['out'], 'solid', 'Sea level is rising',
+          'Every high tide, storm, and flood in Saco Bay now starts from a higher sea. The low beaches and marshes, from Camp Ellis to Pine Point, feel it first.')
     except Exception: pass
     try:
-        q('sea', 'Is flooding becoming routine?', f"{f['last']:.0f} days", 'a year at 12 ft lately, against under 1 before 1950', ['out'], 'solid', 'Flooding is becoming routine')
+        q('sea', 'Is flooding becoming routine?', 'Yes.', f"{f['last']:.0f} days a year", 'is how often Portland’s water now reaches 12 ft, where low wharves and streets start to flood. Before 1950 it was under once a year.', ['out'], 'solid', 'Flooding is becoming routine',
+          'The same high tides push up the creeks behind the beaches: our marsh sensors at Biddeford Pool and Old Orchard Beach flood on those days, and so do the low roads beside them.')
     except Exception: pass
     try:
-        q('sea', 'How high can the water get?', U(am['rl']['100'], 'len', 1, 2, f"{am['rl']['100'] * 3.28084:.1f} ft"), 'above the average low tide: the 1-in-100-year high water at Portland', ['out'], 'solid', 'How high can the water get?')
+        q('sea', 'How high can the water get?', 'About ' + ft(am['rl']['100']) + '.', 'Once in 100 years:', f"the level a 1-in-100-year storm tide would reach at Portland, measured up from the average low tide. The record so far is {ft(am['top'][0][1])}, in {am['top'][0][0]}.", ['out'], 'solid', 'How high can the water get?',
+          'Waves ride on top of that water at the beach. A storm tide this high would flood Camp Ellis, the low streets behind Old Orchard Beach, and the marsh roads.')
     except Exception: pass
     try:
         gap = (r['ft2024'] - r['ft1978']) * 0.3048; slr = m['slope'] * (r['y2024'] - r['y1978'])
-        q('sea', 'Same storm, higher sea: 1978 against 2024', f"{min(100, slr / gap * 100):.0f}%", 'of the extra height of the 2024 record came from the higher sea, not a bigger storm', ['out'], 'solid', 'Same storm, higher sea')
+        q('sea', 'Same storm, higher sea: why did 2024 beat 1978?', 'Mostly the higher sea.', f"{min(100, slr / gap * 100):.0f}%", 'of the extra height of the January 2024 record came from the sea being higher than in 1978, not from a bigger storm.', ['out'], 'solid', 'Same storm, higher sea',
+          'The next big nor’easter will start from a higher sea than the Blizzard of ’78 did, so a storm of the same size will push water further into Saco Bay’s marshes and streets.')
     except Exception: pass
     try:
-        q('sea', 'How big was the storm surge this year?', U(su['max'], 'len', 1, 2, f"{su['max'] * 3.28084:.1f} ft"), f"on {su['tmax']}", ['out', 'marsh'], 'growing', 'Storm surge this year')
+        q('sea', 'How big was the storm surge this year?', 'Up to ' + ft(su['max']) + '.', su['tmax'] + ':', 'the biggest push of water above the predicted tide. The year’s highest water came from a king tide, not a storm.', ['out', 'marsh'], 'growing', 'Storm surge this year',
+          'A surge only floods when it lands on a high tide; the same storm at low tide passes quietly. Our marsh gauges show both.')
     except Exception: pass
     try:
-        q('warm', 'Was the sea warmer than normal?', U(s['meanan'], 'dtemp', 1, 1, f"{s['meanan'] * 1.8:.1f} °F"), 'above the 1991–2020 normal over the past year, off Portland', ['out', 'wave'], 'solid', 'Was the sea warmer than normal?')
+        q('warm', 'Was the sea warmer than normal?', 'Yes.', U(s['meanan'], 'dtemp', 1, 1, f"{s['meanan'] * 1.8:.1f} °F"), 'above the 1991–2020 normal over the past year at NOAA’s buoy off Portland, and warmest of all this fall.', ['out', 'wave'], 'solid', 'Was the sea warmer than normal?',
+          'Warmer water stresses lobsters, helps green crabs and other warm-water species, and feeds stronger storms. Our buoys track the same warmth inside the bay.')
     except Exception: pass
     try:
-        q('warm', 'Was the air warmer than normal?', U(a['warmv'], 'dtemp', 1, 1, f"{a['warmv'] * 1.8:.1f} °F"), f"above normal in {a['warm']}, the warmest month against normal; Ram Island tracks Portland closely", ['wx', 'out'], 'growing', 'Was the air warmer than normal?')
+        q('warm', 'Was the air warmer than normal?', 'Yes.', U(a['warmv'], 'dtemp', 1, 1, f"{a['warmv'] * 1.8:.1f} °F"), f"above normal in {a['warm']}, the warmest month against normal. Ram Island’s readings track Portland’s closely.", ['wx', 'out'], 'growing', 'Was the air warmer than normal?',
+          'A warm fall delays the first freeze in the marshes and woods and keeps the shallow water warm longer.')
     except Exception: pass
     try:
-        q('sand', 'Which way does the sand go?', 'North', f"about {d['k_here'] / 1000:.0f} thousand m³ a year the waves could carry; the beach faces 78° (Maine Geological Survey)", ['wave', 'hist'], 'growing', 'Littoral drift: which way')
+        q('sand', 'Which way does the sand go along Camp Ellis beach?', 'North.', f"About {d['k_here'] / 1000:.0f} thousand m³ a year", 'is how much sand the waves could carry north along the beach. The beach faces 78° (Maine Geological Survey), and most waves arrive from just south of straight on.', ['wave', 'hist'], 'growing', 'Littoral drift: which way',
+          'Sand leaves Camp Ellis toward Ferry Beach, Old Orchard Beach, and Pine Point, and the jetty stops new river sand from replacing it. That is why Camp Ellis erodes while Pine Point grows.')
     except Exception: pass
-    q('sand', 'Camp Ellis through time', '1867', 'the first jetty; since then Camp Ellis has eroded and Pine Point has grown', ['hist'], 'solid', 'Camp Ellis through time')
-    q('sand', 'Are the two wave buoys alike?', 'No', 'Biddeford Pool, out past the point, gets bigger waves than Camp Ellis', ['wave'], 'growing', '../biddeford-pool/#p-data-patterns')
+    q('sand', 'When does the sand move along the beach?', 'In storms.', 'About half', 'of the year’s sand moved on stormy days, though storms were only about 7% of the hours. One September storm alone moved about a fifth.', ['wave'], 'growing', 'Littoral drift: when',
+      'A few storms a year do most of the work of reshaping Saco Bay’s beaches, so one bad season can undo years of quiet.')
+    q('sand', 'Why is Camp Ellis eroding?', 'The jetty.', '1867', 'is when the first Saco River jetty was built. It cut off the river sand that fed the beach, while the waves keep carrying sand north.', ['hist'], 'solid', 'Camp Ellis through time',
+      'Camp Ellis has lost homes and roads to the sea since the jetty was built, while Pine Point, at the other end of the bay, has gained land.')
+    q('sand', 'When does the seabed move?', 'Mostly in winter.', f"{sh.get('winter', 0):.0f}% of winter hours", f"the waves were strong enough to stir fine sand on the seabed at the Camp Ellis buoy, against {sh.get('summer', 0):.0f}% in summer.", ['wave'], 'solid', 'When does the seabed move?',
+      'Winter storms move sand offshore into bars; calmer summer waves bring some back. That is why the beaches look lower and steeper in March than in August.')
+    q('sand', 'Are the two wave buoys alike?', 'No.', 'Bigger waves', 'at Biddeford Pool, out past the point, than at Camp Ellis, which sits in the shelter of the bay.', ['wave'], 'growing', '../biddeford-pool/#p-data-patterns', '')
     try:
-        q('river', 'Is the Saco running low?', f"{fl['last60']:.0f}%", 'of normal flow over the last 60 days (USGS, since 1916)', ['out'], 'solid', 'The Saco River')
+        v = fl['last60']
+        ans = 'Yes.' if v < 80 else ('No, it’s high.' if v > 120 else 'About normal.')
+        q('river', 'Is the Saco running low?', ans, f"{v:.0f}% of normal", 'flow over the last 60 days at the USGS gauge at Cornish, compared with every year since 1916.', ['out'], 'solid', 'The Saco River',
+          'A low river means saltier water up the estuary and less sand and nutrients reaching the bay; a high river freshens Jordan Point and Wood Island within a day or two.')
     except Exception: pass
     try:
-        q('river', 'What moves the estuary: rain, river, or tide?', f"r = {rn['r_q']:.2f}", 'Jordan Point salinity against river flow; the tide sets the daily swing', ['wq', 'wx', 'out'], 'growing', 'Rain, river, and tide')
+        q('river', 'What moves the estuary: rain, river, or tide?', 'The river, then the tide.', f"r = {rn['r_q']:.2f}", 'between river flow and salinity at Jordan Point: when the river is high, the water is fresh. The tide sets the swing within each day, and rain matters through the river a day or two later.', ['wq', 'wx', 'out'], 'growing', 'Rain, river, and tide',
+          'To know how fresh the estuary will be tomorrow, watch the river gauge, not the rain gauge.')
     except Exception: pass
-    q('river', 'Are the four water-quality buoys really different?', 'Yes', 'for salinity and temperature; not for oxygen', ['wq'], 'growing', 'Are the four water-quality buoys')
-    q('river', 'A salinity model for Jordan Point', 'Model', 'river flow and tide range predict salinity; refit after the spring freshet', ['wq', 'out'], 'early', 'A salinity model for Jordan Point')
-    q('river', 'Where does the algae come from?', 'Ocean', 'this fall the saltiest water carried the most chlorophyll at Jordan Point', ['wq'], 'early', 'Chlorophyll: how much algae')
-    q('land', 'Woods against island', '4 °F', 'warmer in the woods on summer afternoons; colder before dawn', ['wx'], 'growing', '../une-363-woods/#p-data-patterns')
+    q('river', 'Are the four water-quality buoys really different?', 'Yes, in salinity and temperature.', 'Not in oxygen.', 'Even after allowing for readings being linked from one day to the next, the buoys differ in salinity and temperature.', ['wq'], 'growing', 'Are the four water-quality buoys',
+      'Jordan Point, Wood Island, Ferry Beach, and Goose Rocks really are different waters: the river’s reach varies across the bay.')
+    q('river', 'Can we predict salinity at Jordan Point?', 'Partly.', 'About 80%', 'of the ups and downs come from river flow and tide range. The error bars are still wide; a spring freshet will sharpen them.', ['wq', 'out'], 'early', 'A salinity model for Jordan Point',
+      'With a few more months, the river gauge and tide tables could give a salinity forecast for the estuary.')
+    q('river', 'Do bigger tides mean bigger salinity swings?', 'Yes.', 'About 5 PSU', 'more swing in salinity for each extra metre of tide range at Jordan Point.', ['wq', 'out'], 'solid', 'Bigger tides, bigger salinity swings',
+      'Around full and new moon, when tides are biggest, shellfish and plants in the estuary ride the biggest salt swings.')
+    q('river', 'How well does the estuary mix?', 'Try it.', 'Calculator:', 'change the channel width, depth, and river flow to see how strongly the tide stirs river water into the sea.', ['wq', 'out'], 'early', 'Estuary mixing calculator',
+      'How well the estuary mixes decides whether river water stays at the surface and spreads into the bay or blends in near the mouth.')
+    q('river', 'Where does the algae come from?', 'The ocean.', 'The saltiest water', 'at Jordan Point carries the most chlorophyll, so this fall the algae came in with the tide rather than down the river.', ['wq'], 'early', 'Chlorophyll: how much algae',
+      'Algae levels were low all fall at both buoys, a healthy sign for the estuary.')
+    q('land', 'Woods against island', 'About 4 °F', 'warmer', 'in the woods on summer afternoons; colder before dawn.', ['wx'], 'growing', '../une-363-woods/#p-data-patterns', '')
     try:
-        q('land', 'Does the radar agree with the weather station?', f"r = {rd['r']:.2f}", 'radar whitewater against Ram Island wind', ['radar', 'wx'], 'growing', 'Does the radar agree with the weather station?')
+        q('land', 'Does the radar agree with the weather station?', 'Yes, above light winds.', f"r = {rd['r']:.2f}", 'between radar sea roughness and Ram Island wind; below about 10 mph the sea barely shows on radar.', ['radar', 'wx'], 'growing', 'Does the radar agree with the weather station?',
+          'Two very different instruments tell the same story, so each one helps check the other.')
     except Exception: pass
-    q('land', 'Does the marsh follow the coast’s tide?', 'Yes', 'high tide reaches the Biddeford Pool marsh with the coast; low tide never drains it fully', ['marsh', 'out'], 'growing', '../biddeford-pool-marsh/#p-data-patterns')
-    q('land', 'The past year in numbers', 'Days', 'swim days, lobster-stress hours, growing degree-days, and more, from several stations', ['wave', 'wq', 'wx', 'marsh'], 'growing', 'Days that matter')
+    q('land', 'Does the marsh follow the coast’s tide?', 'Yes.', 'At high tide', 'the Biddeford Pool marsh rises with the coast; at low tide it never drains fully.', ['marsh', 'out'], 'growing', '../biddeford-pool-marsh/#p-data-patterns', '')
+    q('land', 'What did the past year look like?', 'In numbers.', 'Days that matter:', 'swim days, lobster-stress hours, growing degree-days, and more, from several stations.', ['wave', 'wq', 'wx', 'marsh'], 'growing', 'Days that matter',
+      'A quick way to compare one year with the next: the days that matter to swimmers, fishers, and gardeners.')
     return Q
+
+
+def card_v2(c, n, qt, ans, num, line, means, theme_name):
+    """One analysis: answer first, the story, the chart, tabs for found / how to read / method, and what it means for Saco Bay."""
+    vk, vl = c['v']
+    viz = ''
+    if c.get('timeline'):
+        viz += '<ol class="timeline">' + ''.join(f'<li><span class="tl-when">{e["when"]}</span><span class="tl-what">{e["what"]}</span></li>' for e in c['timeline']) + '</ol>'
+    if c.get('tiles'):
+        viz += '<div class="tiles">' + ''.join(f'<div class="tile"><div class="l">{a_}</div><div class="v">{b_}</div><div class="s">{s_}</div></div>' for a_, b_, s_ in c['tiles']) + '</div>'
+    if c.get('tabs'):
+        viz += ('<div class="tabs" role="group" aria-label="Measurement"><button type="button" data-v="sal_psu" aria-pressed="true">Salinity</button>'
+                '<button type="button" data-v="temp_c" aria-pressed="false">Temperature</button><button type="button" data-v="do_mgl" aria-pressed="false">Oxygen</button></div>')
+    for cid, cls in c['charts']:
+        viz += f'<div id="{cid}" class="plot {cls}"></div>'
+    if c.get('table'):
+        viz += f'<div class="tblwrap"><table class="stats" id="{c["table"]}"></table></div>'
+    if c.get('calc'):
+        viz += _re.search(r'<div class="calc" id="calc">.*?</table></div>', card_html(c, n), _re.S).group(0)
+    if c['cap']:
+        viz += f'<p class="cap">{c["cap"]}</p>'
+    found = ''.join(f'<li>{x}</li>' for x in c['found'])
+    if c.get('odelist'):
+        found += '</ul><b class="k">Fitted numbers for a model</b><ul id="odelist">'
+    tabs = [('What we found', f'<ul>{found}</ul>' if found else ''), ('How to read it', c['read']),
+            ('How we worked it out', f'<div class="verdict {vk}" style="margin-bottom:8px;display:inline-block">{vl}</div>{c["math"]}')]
+    tabs = [(t, b) for t, b in tabs if b]
+    pills = ''.join(f'<button type="button" data-p="{i}" class="{"on" if i == 0 else ""}">{t}</button>' for i, (t, _) in enumerate(tabs))
+    panes = ''.join(f'<div class="tp{" on" if i == 0 else ""}" data-p="{i}">{b}</div>' for i, (_, b) in enumerate(tabs))
+    sk = {'ok': ('Solid', '#2E9B80'), 'care': ('Use with care', '#F79026')}.get(vk, ('Early', '#9AA5AA'))
+    mean_html = f'<div class="means"><b>What it means for Saco Bay:</b> {means}</div>' if means else ''
+    src = c.get('src') or c['w']
+    return (f'<article class="an2" id="{slug(c["t"])}" data-n="a{n}"><div class="eyebrow">{theme_name}</div><h3>{qt}</h3>'
+            f'<div class="ans"><div class="aw">{ans}</div><p><b class="anum">{num}</b> {line}</p></div>'
+            f'<div class="lead">{c["plain"]}</div><div class="viz">{viz}</div>'
+            f'<div class="tabsr" role="tablist">{pills}</div><div class="tps">{panes}</div>{mean_html}'
+            f'<div class="meta2"><span><span class="ml">Data</span>{src}</span><span><span class="ml">How sure</span><span class="sure" style="--c:{sk[1]}">{sk[0]}</span></span></div></article>')
 
 
 def page_connect(R, plotly_src, site):
@@ -273,20 +341,22 @@ def page_connect(R, plotly_src, site):
     Q = questions(R)
     body, n = [], 0
     for tk, tn, _ in THEMES:
-        def target(ref):
+        qc = ''
+        for t, qq, ans, num, line, ks, sk, ref, means in Q:
+            if t != tk:
+                continue
+            head = (f'<span class="qq">{qq}</span><span class="qn">{ans}</span><span class="qa"><b>{num}</b> {line}</span>'
+                    f'<span class="qf">{chips(ks)}{sure(sk)}</span>')
             if ref.startswith('../'):
-                return ref
-            hit = next((c for _, c in by.get(tk, []) if c['t'].startswith(ref)), None) or next((c for c in cards if c['t'].startswith(ref)), None)
-            return '#' + slug(hit['t']) if hit else '#t-' + tk
-        qc = ''.join(f'<a class="qc" href="{target(ref)}"><span class="qq">{qq}</span><span class="qn">{nn}</span><span class="qa">{an}</span><span class="qf">{chips(ks)}{sure(sk)}</span>'
-                     + ('<span class="qgo">On the station page →</span>' if ref.startswith('../') else '') + '</a>'
-                     for t, qq, nn, an, ks, sk, ref in Q if t == tk)
-        arts = ''
-        for _, c in sorted(by.get(tk, []), key=lambda x: x[0]):
+                qc += f'<a class="qc" href="{ref}">{head}<span class="qgo">On the station page →</span></a>'
+                continue
+            c = next((c for _, c in by.get(tk, []) if c['t'].startswith(ref)), None) or next((c for c in cards if c['t'].startswith(ref)), None)
+            if not c:
+                continue
             n += 1
-            arts += card_html(c, n).replace(f'<article class="opt" id="a{n}">', f'<article class="opt" id="{slug(c["t"])}" data-n="a{n}">', 1)
-        body.append(f'<section class="th" id="t-{tk}"><h2>{tn}</h2><div class="qg">{qc}</div>'
-                    + (f'<details class="full"><summary>Show the full analyses ({arts.count("<article")})</summary>{arts}</details>' if arts else '') + '</section>')
+            qc += (f'<div class="qc ex" tabindex="0" role="button" aria-expanded="false" data-a="{slug(c["t"])}">{head}<span class="qgo">Open the analysis ↓</span>'
+                   f'<button type="button" class="qx" aria-label="Close">× Close</button><div class="more">{card_v2(c, n, qq, ans, num, line, means, tn)}</div></div>')
+        body.append(f'<section class="th" id="t-{tk}"><h2>{tn}</h2><div class="qg">{qc}</div></section>')
     # featured: the four home-page findings
     try:
         sys.path.insert(0, os.path.join(HERE, '..', 'web'))
@@ -335,7 +405,22 @@ html .finds .inner{{max-width:1240px!important;padding-inline:clamp(16px,3vw,40p
 .qn{{font-weight:800;font-size:32px;line-height:1.05;color:#00717A;letter-spacing:-.02em}}.qa{{font-size:14px;line-height:1.45;color:#3D4549}}
 .qf{{margin-top:auto;padding-top:8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}}.qgo{{font-size:12.5px;font-weight:700;color:#00717A}}
 .sure{{margin-left:auto;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c);border:1.5px solid var(--c);border-radius:999px;padding:2px 9px}}
-details.full{{margin-top:18px}}details.full>summary{{cursor:pointer;font-weight:700;color:#8FD3F5;font-size:15px;margin-bottom:12px}}
+.qg{{grid-auto-flow:dense}}.qc{{position:relative}}.qc.ex{{cursor:pointer;outline-offset:3px}}.qc .more,.qc .qx{{display:none}}.qc .qa b{{color:var(--ink)}}
+.qc.big{{grid-column:1/-1;cursor:default;padding:24px clamp(18px,3vw,34px)}}.qc.big:hover{{transform:none}}.qc.big>.qq,.qc.big>.qn,.qc.big>.qa,.qc.big>.qf,.qc.big>.qgo{{display:none}}
+.qc.big .more{{display:block}}.qc.big .qx{{display:block;position:absolute;top:14px;right:16px;border:0;background:#EAE9E4;border-radius:999px;padding:7px 13px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;z-index:2}}
+.an2 .eyebrow{{font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#00717A}}.an2 h3{{font-size:clamp(24px,2.4vw,30px);margin:6px 90px 14px 0;letter-spacing:-.015em;line-height:1.15}}
+.an2 .ans{{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;background:#EEF7F7;border-radius:12px;padding:16px 20px}}
+.an2 .aw{{font-weight:800;font-size:clamp(28px,2.8vw,42px);line-height:1.05;color:#00717A;max-width:340px}}.an2 .ans p{{margin:0;font-size:16.5px;line-height:1.55}}.an2 .ans .anum{{color:#163E70}}
+.an2 .lead{{font-size:16.5px;line-height:1.65;color:#3D4549;margin:16px 0 6px;max-width:900px}}
+.an2 .viz{{margin:10px 0 4px}}.an2 .plot{{min-height:320px}}
+.tabsr{{display:flex;flex-wrap:wrap;gap:4px;background:#EEEDE8;border-radius:999px;padding:4px;margin:16px 0 12px;width:fit-content;max-width:100%}}
+.tabsr button{{border:0;background:none;font:inherit;font-weight:700;font-size:13.5px;padding:7px 14px;border-radius:999px;cursor:pointer;color:#4E5E66}}.tabsr button.on{{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}}
+.tp{{display:none;font-size:15px;line-height:1.6;max-width:900px}}.tp.on{{display:block}}.tp ul{{padding-left:18px;margin:0}}.tp li{{margin-bottom:6px}}
+.means{{border-left:4px solid #0097A0;background:#EEF7F7;border-radius:0 12px 12px 0;padding:14px 18px;margin-top:16px;font-size:16px;line-height:1.55}}.means b{{color:#00717A}}
+.meta2{{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;border-top:1px solid var(--line);margin-top:16px;padding-top:12px;font-size:13.5px;color:#4E5E66}}.ml{{font-weight:800;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:#525D63;margin-right:6px}}
+.meta2 .sure{{margin-left:0}}
+@media (max-width:620px){{.an2 .ans{{grid-template-columns:1fr}}.an2 h3{{margin-right:0;margin-top:30px}}}}
+
 .navy .opt{{background:#fff;color:var(--ink);scroll-margin-top:80px}}.navy .opt a{{color:var(--ink)}}
 .mv{{margin-top:46px;background:rgba(255,255,255,.07);border-radius:14px;padding:18px 22px}}.mv h3{{margin:0 0 4px;font-size:18px}}.mv p{{color:#B8C9DA;margin:0;font-size:14px}}
 .mv ul{{margin:8px 0 0;padding-left:18px;columns:2;font-size:14.5px;line-height:1.8}}.mv a{{color:#fff;text-decoration:none}}.mv a:hover b{{text-decoration:underline}}.mv b{{color:#8FD3F5}}
@@ -362,11 +447,20 @@ details.full{{margin-top:18px}}details.full>summary{{cursor:pointer;font-weight:
 <script>{js}</script>
 <script>
 (function(){{
-  function openTo(id){{ const el=id&&document.getElementById(id); if(!el) return; const d=el.closest('details'); if(d&&!d.open) d.open=true;
-    setTimeout(()=>{{ window.dispatchEvent(new Event('resize')); el.scrollIntoView({{block:'start'}}); }}, 60); }}
-  document.querySelectorAll('details.full').forEach(d=>d.addEventListener('toggle',()=>{{ if(d.open) setTimeout(()=>window.dispatchEvent(new Event('resize')),30); }}));
-  addEventListener('hashchange',()=>openTo(location.hash.slice(1)));
-  if(location.hash) openTo(location.hash.slice(1));
+  const rs=()=>setTimeout(()=>window.dispatchEvent(new Event('resize')),40);
+  function close(c){{ c.classList.remove('big'); c.setAttribute('aria-expanded','false'); }}
+  function open(c){{ document.querySelectorAll('.qc.big').forEach(x=>{{ if(x!==c) close(x); }});
+    c.classList.add('big'); c.setAttribute('aria-expanded','true'); rs(); setTimeout(()=>c.scrollIntoView({{block:'start',behavior:'smooth'}}),60);
+    if(c.dataset.a) history.replaceState(null,'','#'+c.dataset.a); }}
+  document.addEventListener('click',e=>{{
+    const x=e.target.closest('.qx'); if(x){{ const c=x.closest('.qc'); close(c); history.replaceState(null,'',location.pathname); c.scrollIntoView({{block:'nearest'}}); return; }}
+    const tb=e.target.closest('.tabsr button'); if(tb){{ const a=tb.closest('.an2'); a.querySelectorAll('.tabsr button').forEach(b=>b.classList.toggle('on',b===tb));
+      a.querySelectorAll('.tp').forEach(p=>p.classList.toggle('on',p.dataset.p===tb.dataset.p)); return; }}
+    const c=e.target.closest('.qc.ex'); if(c && !c.classList.contains('big')) open(c);
+  }});
+  document.addEventListener('keydown',e=>{{ const c=e.target.closest&&e.target.closest('.qc.ex'); if(c && e.target===c && !c.classList.contains('big') && (e.key==='Enter'||e.key===' ')){{ e.preventDefault(); open(c); }} }});
+  function fromHash(){{ const id=location.hash.slice(1); if(!id) return; const c=document.querySelector('.qc.ex[data-a="'+id+'"]')||document.querySelector('.qc.ex[data-a^="'+id+'"]'); if(c) open(c); }}
+  addEventListener('hashchange',fromHash); fromHash();
 }})();
 </script>
 </body></html>"""
