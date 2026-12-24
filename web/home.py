@@ -238,14 +238,17 @@ def _uri(svg):
 
 
 def _contours(col, op, w=600, h=300):
-    """A tile of soft depth contour lines, like the sea floor on the home map."""
+    """A seamless tile of soft depth contour lines, like the sea floor on the home map. The wiggles use whole
+    numbers of waves per tile and the lines are evenly spaced, so neighbouring tiles join with no seams."""
     import math
     paths = ''
-    for k in range(9):
-        y0 = 18 + k * 34; d = f'M-20 {y0}'
-        for x in range(0, w + 41, 20):
-            d += f' L{x} {y0 + 9 * math.sin(x / 97 + k * .7) + 6 * math.sin(x / 41 + k * 1.3):.1f}'
-        paths += f'<path d="{d}" fill="none" stroke="{col}" stroke-opacity="{op}" stroke-width="1.3"/>'
+    n = 9
+    for k in range(n):
+        y0 = (k + .5) * h / n
+        ph1, ph2 = k * .7, k * 1.3
+        pts = ' '.join(f'L{x} {y0 + 9 * math.sin(2 * math.pi * x / w + ph1) + 6 * math.sin(2 * math.pi * 3 * x / w + ph2):.2f}'
+                       for x in range(0, w + 1, 10))
+        paths += f'<path d="M0 {y0 + 9 * math.sin(ph1) + 6 * math.sin(ph2):.2f} {pts}" fill="none" stroke="{col}" stroke-opacity="{op}" stroke-width="1.3"/>'
     return _uri(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">{paths}</svg>')
 
 

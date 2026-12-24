@@ -416,6 +416,7 @@ html .finds .inner{{max-width:1240px!important;padding-inline:clamp(16px,3vw,40p
 .an2 .viz{{margin:10px 0 4px}}.an2 .plot{{min-height:320px}}
 .tabsr{{display:flex;flex-wrap:wrap;gap:4px;background:#EEEDE8;border-radius:999px;padding:4px;margin:16px 0 12px;width:fit-content;max-width:100%}}
 .tabsr button{{border:0;background:none;font:inherit;font-weight:700;font-size:13.5px;padding:7px 14px;border-radius:999px;cursor:pointer;color:#4E5E66}}.tabsr button.on{{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}}
+@media (max-width:620px){{.tabsr{{background:none;padding:0;gap:6px;border-radius:0;width:auto}}.tabsr button{{background:#EEEDE8;padding:8px 13px;font-size:13px}}.tabsr button.on{{background:#00717A;color:#fff;box-shadow:none}}}}
 .tp{{display:none;font-size:15px;line-height:1.6;max-width:900px}}.tp.on{{display:block}}.tp ul{{padding-left:18px;margin:0}}.tp li{{margin-bottom:6px}}
 .means{{border-left:4px solid #0097A0;background:#EEF7F7;border-radius:0 12px 12px 0;padding:14px 18px;margin-top:16px;font-size:16px;line-height:1.55}}.means b{{color:#00717A}}
 .meta2{{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;border-top:1px solid var(--line);margin-top:16px;padding-top:12px;font-size:13.5px;color:#4E5E66}}.ml{{font-weight:800;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:#525D63;margin-right:6px}}
