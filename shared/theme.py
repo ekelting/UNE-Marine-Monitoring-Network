@@ -249,7 +249,7 @@ header.site nav a[aria-current]{border-bottom-color:var(--ink)}
 .navdd .ddb{background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.14);padding:6px;display:flex;flex-direction:column;gap:2px;min-width:230px}
 .navdd .ddm a{display:flex;align-items:center;gap:10px;padding:9px 12px;border:0;border-radius:8px;text-transform:none;letter-spacing:0;font-size:15px;font-weight:700;white-space:nowrap;color:var(--ink)}
 .navdd .ddm a:hover,.navdd .ddm a:focus-visible{background:#DDF0F1;color:#00626A;opacity:1;outline:0}
-.navdd .ddm.st .ddb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:520px}
+.navdd .ddm.st .ddb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:620px;padding:12px 14px;gap:4px 10px}.navdd .ddm.st a{padding:10px 14px}
 .navdd .ddm.st a.all{grid-column:1/-1;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;margin-bottom:2px}
 .navdd .ddm.st a span.sdots{display:flex;flex-direction:row;align-items:center;gap:3px;width:23px;flex:none}.navdd .ddm.st a i{width:10px;height:10px;border-radius:50%;flex:none}
 .navdd .ddm.st a span{display:flex;flex-direction:column;line-height:1.15}.navdd .ddm.st a small{font-weight:600;font-size:12px;color:#5B6B73}

@@ -203,6 +203,7 @@ THEMES = [('sea', 'Sea level and flooding', ['Sea level is rising', 'Flooding is
 INST = {'wave': ('Wave buoy', '#FFC425'), 'wq': ('Water-quality buoy', '#F26649'), 'wx': ('Weather station', '#0096D6'), 'marsh': ('Marsh or pond', '#2E9B80'),
         'radar': ('Wave radar', '#675894'), 'out': ('NOAA / USGS record', '#9AA5AA'), 'hist': ('Maps and surveys', '#C9A66B')}
 SURE = {'solid': ('Solid', '#2E9B80'), 'growing': ('Growing', '#F79026'), 'early': ('Early', '#9AA5AA')}
+SURE_WHY = {'solid': 'Decades of records', 'growing': 'A year or two of our own data so far', 'early': 'A few months of data so far'}
 
 
 def slug(t):
@@ -326,7 +327,7 @@ def card_v2(c, n, qt, ans, num, line, means, theme_name, sure_key='growing'):
             f'<div class="ans"><div class="aw">{ans}</div><p><b class="anum">{num}</b> {line}</p></div>'
             f'<div class="lead">{c["plain"]}</div><div class="viz">{viz}</div>'
             f'<div class="tabsr" role="tablist">{pills}</div><div class="tps">{panes}</div>'
-            f'<div class="meta2"><span><span class="ml">Data</span>{src}</span><span><span class="ml">How sure</span><span class="sure" style="--c:{sk[1]}">{sk[0]}</span></span></div></article>')
+            f'<div class="meta2"><span><span class="ml">Data</span>{src}</span><span><span class="ml">Evidence</span><span class="sure" style="--c:{sk[1]}" title="{SURE_WHY.get(sure_key, '')}">{sk[0]}</span></span></div></article>')
 
 
 def page_connect(R, plotly_src, site):
@@ -337,7 +338,7 @@ def page_connect(R, plotly_src, site):
             if any(c['t'].startswith(p) for p in pre):
                 by.setdefault(tk, []).append((next(i for i, p in enumerate(pre) if c['t'].startswith(p)), c))
     chips = lambda ks: ''.join(f'<span class="ic2"><i style="background:{INST[k][1]}"></i>{INST[k][0]}</span>' for k in ks)  # noqa: E731
-    sure = lambda k: f'<span class="sure" style="--c:{SURE[k][1]}">{SURE[k][0]}</span>'  # noqa: E731
+    sure = lambda k: f'<span class="sure" style="--c:{SURE[k][1]}" title="Evidence: {SURE_WHY[k].lower()}">{SURE[k][0]}</span>'  # noqa: E731
     Q = questions(R)
     body, n = [], 0
     for tk, tn, _ in THEMES:
@@ -435,7 +436,8 @@ html .finds .inner{{max-width:1240px!important;padding-inline:clamp(16px,3vw,40p
 <div class="ctop"><div class="kick">Analyses</div><h1>Connecting the Data</h1>
 <p class="lede">Questions that take more than one instrument to answer: our stations side by side, and alongside more than a century of NOAA and USGS records. Each card opens the full analysis.</p>
 <nav class="ctabs" aria-label="Themes">{tabs}</nav>
-<div class="cleg"><b style="color:var(--ink)">Instruments:</b>{legend}<span class="units">{theme.units_ctl("u-si", "u-us")}</span></div></div>
+<div class="cleg"><b style="color:var(--ink)">Instruments:</b>{legend}</div>
+<div class="cleg" style="margin-top:6px"><b style="color:var(--ink)">Evidence:</b>{"".join(f'<span class="ic2"><span class="sure" style="--c:{c};margin:0">{t}</span>{SURE_WHY[k].lower()}</span>' for k, (t, c) in SURE.items())}<span class="units">{theme.units_ctl("u-si", "u-us")}</span></div></div>
 {band}
 <div class="navy"><div class="wrap">
 {"".join(body)}
