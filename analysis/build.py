@@ -281,7 +281,7 @@ def questions(R):
       'How well the estuary mixes decides whether river water stays at the surface and spreads into the bay or blends in near the mouth.')
     q('river', 'Where does the algae come from?', 'The ocean.', 'The saltiest water', 'at Jordan Point carries the most chlorophyll, so this fall the algae came in with the tide rather than down the river.', ['wq'], 'early', 'Chlorophyll: how much algae',
       'Algae levels were low all fall at both buoys, a healthy sign for the estuary.')
-    q('land', 'Woods against island', 'About 4 °F', 'warmer', 'in the woods on summer afternoons; colder before dawn.', ['wx'], 'growing', '../une-363-woods/#p-data-patterns', '')
+    q('land', 'Are the woods warmer than the island?', 'By day, yes.', 'About 4 °F warmer', 'in the woods on summer afternoons, but colder before dawn: the sea keeps Ram Island steady.', ['wx'], 'growing', '../une-363-woods/#p-data-patterns', '')
     try:
         q('land', 'Does the radar agree with the weather station?', 'Yes, above light winds.', f"r = {rd['r']:.2f}", 'between radar sea roughness and Ram Island wind; below about 10 mph the sea barely shows on radar.', ['radar', 'wx'], 'growing', 'Does the radar agree with the weather station?',
           'Two very different instruments tell the same story, so each one helps check the other.')
