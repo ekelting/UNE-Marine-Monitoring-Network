@@ -18,6 +18,8 @@ CSS = """
 .cards3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 @media (max-width:860px){.cards2,.cards3{grid-template-columns:1fr}}
 .box{background:#fff;border-radius:14px;padding:20px 22px;box-shadow:0 1px 0 #E3E2DC}
+.box.person{position:relative;padding-right:96px}.pp{position:absolute;top:16px;right:16px;width:64px;height:64px;border-radius:50%;overflow:hidden;background:#DDF0F1;display:grid;place-items:center;box-shadow:0 0 0 3px #fff,0 0 0 4.5px #8ECFD2;text-decoration:none}
+.pp img{width:100%;height:100%;object-fit:cover;grid-area:1/1;position:relative;z-index:1}.pp span{grid-area:1/1;font-weight:800;color:#00717A;font-size:20px}
 .box h3{margin:0 0 6px;font-size:18px;font-weight:800}
 .box .k{font-weight:700;font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--deep);margin-bottom:6px}
 .box p{margin:0 0 8px;font-size:15px;line-height:1.5}
@@ -67,9 +69,9 @@ def about():
 </div>
 <h2>People</h2>
 <div class="cards3">
-<div class="box"><div class="k">Monitoring network</div><h3>Dr. Will Kochtitzky</h3><p>School of Marine and Environmental Programs, University of New England. The stations, sensors, and data archive.</p><div class="dl"><a href="mailto:wkochtitzky@une.edu">wkochtitzky@une.edu</a></div></div>
-<div class="box"><div class="k">The Fathom buoy</div><h3>Dr. Tricia Thibodeau</h3><p>School of Marine and Environmental Programs, University of New England. The plankton and acoustic receiver buoy off Camp Ellis.</p><div class="dl"><a href="mailto:pthibodeau1@une.edu">pthibodeau1@une.edu</a></div></div>
-<div class="box"><div class="k">Analysis and website</div><h3>Dr. Emily Kelting</h3><p>School of Mathematics and Data Science, University of New England.</p><div class="dl"><a href="mailto:ekelting@une.edu">ekelting@une.edu</a></div></div>
+<div class="box person"><a class="pp" href="https://www.une.edu/people/will-kochtitzky" title="Will Kochtitzky’s UNE profile"><img src="https://www.une.edu/sites/default/files/styles/square_third_width/public/2023-07/william_kochtitzky-profile.jpg.webp?h=8297b541&amp;itok=BSnRN3zP" alt="Dr. Will Kochtitzky" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span>WK</span></a><div class="k">Monitoring network</div><h3>Dr. Will Kochtitzky</h3><p>School of Marine and Environmental Programs, University of New England. The stations, sensors, and data archive.</p><div class="dl"><a href="mailto:wkochtitzky@une.edu">wkochtitzky@une.edu</a></div></div>
+<div class="box person"><a class="pp" href="https://www.une.edu/people/patricia-thibodeau" title="Tricia Thibodeau’s UNE profile"><img src="https://www.une.edu/sites/default/files/styles/square_third_width/public/2024-01/patricia_thibodeau-profile.jpg.webp?h=04d92ac6&amp;itok=fERm6mJa" alt="Dr. Tricia Thibodeau" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span>TT</span></a><div class="k">The Fathom buoy</div><h3>Dr. Tricia Thibodeau</h3><p>School of Marine and Environmental Programs, University of New England. The plankton and acoustic receiver buoy off Camp Ellis.</p><div class="dl"><a href="mailto:pthibodeau1@une.edu">pthibodeau1@une.edu</a></div></div>
+<div class="box person"><a class="pp" href="https://www.une.edu/people/emily-kelting" title="Emily Kelting’s UNE profile"><img src="https://www.une.edu/sites/default/files/styles/portrait/public/2024-08/emily_kelting-profile_1.jpg.webp?h=8297b541&amp;itok=Ko_xuUFb" alt="Dr. Emily Kelting" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span>EK</span></a><div class="k">Analysis and website</div><h3>Dr. Emily Kelting</h3><p>School of Mathematics and Data Science, University of New England.</p><div class="dl"><a href="mailto:ekelting@une.edu">ekelting@une.edu</a></div></div>
 </div>
 <h2>Where the data come from</h2>
 <p>UNE instruments report through Sofar (wave buoys), CUMULUS (water-quality buoys and the wave radar), and LI-COR Cloud (weather, marsh, and pond stations). Outside records come from NOAA (Portland tide gauge, buoy 44007, tide predictions), USGS (river flow and the Camp Ellis tide gauge), and the National Weather Service. Pages update every hour. The complete daily archive, with notes on every sensor, is in the network’s <a href="https://une.app.box.com/s/6gm2pq078kwrdsxzy94zenltzu4gppmy">Box folder</a>.</p>
