@@ -406,7 +406,7 @@ html .finds .inner{{max-width:1240px!important;padding-inline:clamp(16px,3vw,40p
 .qn{{font-weight:800;font-size:32px;line-height:1.05;color:#00717A;letter-spacing:-.02em}}.qa{{font-size:14px;line-height:1.45;color:#3D4549}}
 .qf{{margin-top:auto;padding-top:8px;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}}.qgo{{font-size:12.5px;font-weight:700;color:#00717A}}
 .sure{{margin-left:auto;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--c);border:1.5px solid var(--c);border-radius:999px;padding:2px 9px}}
-.qg{{grid-auto-flow:dense}}.qc{{position:relative}}.qc.ex{{cursor:pointer;outline-offset:3px}}.qc .more,.qc .qx{{display:none}}.qc .qa b{{color:var(--ink)}}
+.qg{{grid-auto-flow:dense}}.qc{{min-width:0}}.an2,.an2 .viz{{min-width:0;max-width:100%}}.an2 .plot{{max-width:100%;overflow:hidden}}.an2 .tblwrap,.an2 .tp{{overflow-x:auto}}.an2 .tabsr{{max-width:100%}}.qc{{position:relative}}.qc.ex{{cursor:pointer;outline-offset:3px}}.qc .more,.qc .qx{{display:none}}.qc .qa b{{color:var(--ink)}}
 .qc.big{{grid-column:1/-1;cursor:default;padding:24px clamp(18px,3vw,34px)}}.qc.big:hover{{transform:none}}.qc.big>.qq,.qc.big>.qn,.qc.big>.qa,.qc.big>.qf,.qc.big>.qgo{{display:none}}
 .qc.big .more{{display:block}}.qc.big .qx{{display:block;position:absolute;top:14px;right:16px;border:0;background:#EAE9E4;border-radius:999px;padding:7px 13px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;z-index:2}}
 .an2 .eyebrow{{font-weight:700;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#00717A}}.an2 h3{{font-size:clamp(24px,2.4vw,30px);margin:6px 90px 14px 0;letter-spacing:-.015em;line-height:1.15}}
@@ -429,7 +429,7 @@ html .finds .inner{{max-width:1240px!important;padding-inline:clamp(16px,3vw,40p
 @media (min-width:1600px){{html .ctop,html .navy .wrap,html .finds .inner{{max-width:1440px!important}}}}
 @media (min-width:2100px){{html .ctop,html .navy .wrap,html .finds .inner{{max-width:1720px!important}}}}
 @media (max-width:980px){{.qg{{grid-template-columns:repeat(2,minmax(0,1fr))}}}}
-@media (max-width:620px){{.qg{{grid-template-columns:1fr}}.mv ul{{columns:1}}.cleg .units{{margin-left:0}}}}
+@media (max-width:620px){{.qg{{grid-template-columns:minmax(0,1fr)}}.mv ul{{columns:1}}.cleg .units{{margin-left:0}}}}
 </style></head><body>
 {theme.header('../', 'analyses')}
 <main>
@@ -449,7 +449,7 @@ html .finds .inner{{max-width:1240px!important;padding-inline:clamp(16px,3vw,40p
 <script>{js}</script>
 <script>
 (function(){{
-  const rs=()=>setTimeout(()=>window.dispatchEvent(new Event('resize')),40);
+  const rs=()=>setTimeout(()=>{{ window.dispatchEvent(new Event('resize')); if(window.Plotly) document.querySelectorAll('.qc.big .js-plotly-plot').forEach(g=>{{ try{{ Plotly.Plots.resize(g); }}catch(e){{}} }}); }},40);
   function close(c){{ c.classList.remove('big'); c.setAttribute('aria-expanded','false'); }}
   function open(c){{ document.querySelectorAll('.qc.big').forEach(x=>{{ if(x!==c) close(x); }});
     c.classList.add('big'); c.setAttribute('aria-expanded','true'); rs(); setTimeout(()=>c.scrollIntoView({{block:'start',behavior:'smooth'}}),60);
