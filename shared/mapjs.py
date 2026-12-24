@@ -146,8 +146,8 @@ def nav_buttons(sisters, extra=''):
     import html
     order = {'wave': 0, 'radar': 1, 'wq': 2, 'wx': 3, 'env': 4}
     row = 'display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%;align-items:center'
-    top = ('<a class="btn" style="font-size:15px;font-weight:700;padding:8px 18px;border-width:1.5px" href="https://ekelting.github.io/UNE-Marine-Monitoring-Network/saco-bay/">🌊 Saco Bay, explained</a>'
-           '<a class="btn" style="font-size:15px;font-weight:700;padding:8px 18px;border-width:1.5px" href="https://ekelting.github.io/UNE-Marine-Monitoring-Network/analysis/">📊 What the data say</a>')
+    top = ('<a class="btn" style="font-size:15px;font-weight:700;padding:8px 18px;border-width:1.5px" href="https://ekelting.github.io/UNE-Marine-Monitoring-Network/saco-bay/">🌊 Once Upon a Tide</a>'
+           '<a class="btn" style="font-size:15px;font-weight:700;padding:8px 18px;border-width:1.5px" href="https://ekelting.github.io/UNE-Marine-Monitoring-Network/analysis/">📊 Connecting the Data</a>')
     st = '<a class="btn" href="https://ekelting.github.io/UNE-Marine-Monitoring-Network/">🗺️ All UNE stations</a>'
     for x in sorted(sisters, key=lambda x: order.get(kind_of(x), 9)):
         off = ' <span style="opacity:.8">(offline)</span>' if x.get('offline') else ''

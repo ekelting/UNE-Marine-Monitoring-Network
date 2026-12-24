@@ -228,14 +228,78 @@ def finds_band(out):
     return (f'<section class="finds pad" aria-labelledby="finds-h">{wave}<div class="deep"></div><div class="inner" style="max-width:1440px">'
             '<div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h2 id="finds-h">What the data show</h2>'
             '<span class="fsub">Questions about our coast answered with UNE instruments</span></div>'
-            f'<div class="fgrid">{cc}</div>'
-            '<div class="flinks"><a href="./analysis/">Connecting the Data →</a><a href="./saco-bay/">Saco Bay, explained →</a></div>'
+            f'<div class="car"><div class="fgrid">{cc}</div><div class="carnav"><button class="p" aria-label="Previous finding">‹</button><span class="cd"></span><button class="n" aria-label="Next finding">›</button></div></div>'
+            '<div class="flinks"><a href="./analysis/">Connecting the Data →</a></div>'
             '</div></section>')
 
 
-def build(out):
+def _uri(svg):
+    return 'data:image/svg+xml;utf8,' + svg.replace('#', '%23').replace('"', "'")
+
+
+def _contours(col, op, w=600, h=300):
+    """A tile of soft depth contour lines, like the sea floor on the home map."""
+    import math
+    paths = ''
+    for k in range(9):
+        y0 = 18 + k * 34; d = f'M-20 {y0}'
+        for x in range(0, w + 41, 20):
+            d += f' L{x} {y0 + 9 * math.sin(x / 97 + k * .7) + 6 * math.sin(x / 41 + k * 1.3):.1f}'
+        paths += f'<path d="{d}" fill="none" stroke="{col}" stroke-opacity="{op}" stroke-width="1.3"/>'
+    return _uri(f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">{paths}</svg>')
+
+
+def map_bands_css():
+    """The home page bands borrow the map's look: the storybook band in the map's aqua, the findings in matte deep blue
+    with faint contours, the stations on the map's light water with contours, Meet the instruments on its dotted land.
+    Waves join each band; every edge sits inside the lower band so it never covers the cards above."""
+    edge_top = _uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 1440 42" preserveAspectRatio="none">'
+                    '<path d="M0 14 C120 0 240 0 360 12 S600 28 720 12 S960 -2 1080 10 S1320 26 1440 8 V40 H0Z" fill="#0097A0"/>'
+                    '<path d="M0 24 C120 8 240 8 360 22 S600 38 720 22 S960 6 1080 20 S1320 36 1440 18 V40 H0Z" fill="#d8eeef"/></svg>')
+    teal_navy = _uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 90" preserveAspectRatio="none">'
+                     '<path d="M0 40 C180 6 360 6 540 40 S900 74 1080 40 S1320 12 1440 30 V90 H0Z" fill="#0097A0"/>'
+                     '<path d="M0 54 C180 20 360 20 540 54 S900 88 1080 54 S1320 26 1440 44 V90 H0Z" fill="#0B2A4A"/></svg>')
+    navy_teal = _uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 70" preserveAspectRatio="none">'
+                     '<path d="M0 0 H1440 V42 C1320 62 1080 70 900 52 S540 22 360 42 S120 68 0 52Z" fill="#0097A0"/>'
+                     '<path d="M0 0 H1440 V30 C1320 50 1080 58 900 40 S540 10 360 30 S120 56 0 40Z" fill="#0B2A4A"/></svg>')
+    teal_land = _uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 60" preserveAspectRatio="none">'
+                     '<path d="M0 0 H1440 V33 C1300 51 1100 55 900 39 S520 17 340 35 S100 53 0 41Z" fill="#0097A0"/>'
+                     '<path d="M0 0 H1440 V22 C1300 40 1100 44 900 28 S520 6 340 24 S100 42 0 30Z" fill="#9fd6d8"/></svg>')
+    return (f'.sbband{{background:#d8eeef}}.sbband::before{{background-image:url("{edge_top}")}}'
+            f'.sbband::after{{content:"";position:absolute;left:0;right:0;bottom:-1px;height:44px;background:#8ECFD2 url("{teal_navy}") center/100% 100% no-repeat;z-index:1}}'
+            f'.finds.mid{{margin-top:0;padding-top:40px;background-color:#0B2A4A;background-image:url("{_contours("#8FD3F5", .07)}");background-size:600px 300px}}.finds.mid .wv,.finds.mid .deep{{display:none}}'
+            f'.stband.deepest{{position:relative;background-color:#9fd6d8;background-image:url("{_contours("#0B6F78", .16)}");background-size:600px 300px;color:#173a4c;padding-top:96px}}'
+            f'.stband.deepest::before{{content:"";position:absolute;left:0;right:0;top:-1px;height:64px;background:url("{navy_teal}") center/100% 100% no-repeat}}'
+            '.stband.deepest .wv2{display:none}.stband.deepest .inner{position:relative}.stband.deepest h2{color:#173a4c}.stband.deepest .bandhead .sub{color:#2f5560!important}'
+            '.stband.deepest .bandhead{border-color:#173a4c}.stband.deepest .cmpl{color:#173a4c;border-color:#173a4c}.stband.deepest .carnav{color:#173a4c}'
+            '.stband.deepest .cards4>*{box-shadow:0 3px 0 rgba(23,58,76,.14),0 8px 18px rgba(23,58,76,.14)}body.fitbands .stband.deepest{padding-top:76px}'
+            f'.meet.mapland{{position:relative;padding-top:88px}}.meet.mapland::before{{content:"";position:absolute;left:0;right:0;top:-1px;height:52px;background:url("{teal_land}") center/100% 100% no-repeat}}'
+            '.meet.mapland .inner{position:relative}body.fitbands .meet.mapland{padding-top:88px}'
+            '@media (max-width:760px){.stband.deepest{padding-top:72px}.meet.mapland{padding-top:64px}.stband.deepest::before{height:46px}.meet.mapland::before{height:38px}}')
+
+
+def build(out, order='story-findings-stations'):
     stations = ''.join(card(*p) for p in PLACES)
+    MAPCSS = map_bands_css()
     FINDS = finds_band(out)
+    sys.path.insert(0, os.path.join(HERE, '..', 'analysis'))
+    import story_cover
+    BOOK = ('<section class="sbband" aria-labelledby="sb-h"><div class="art">' + story_cover.band_svg(sky=[(0, '#d8eeef'), (.6, '#e9f4f2'), (1, '#f6f5f0')], waves=('#0097A0', '#4FB3BA', '#8ECFD2')) + '</div>'
+            '<div class="inner sbin"><div><div class="k">A Saco Bay storybook</div><h2 id="sb-h">Once Upon a Tide</h2>'
+            '<p>A short picture book about our coast, told with moving pictures and our own instruments.</p></div>'
+            '<a class="sbgo" href="./saco-bay/">Open the book →</a></div></section>')
+    if order == 'story-findings-stations':
+        # map, then the storybook, then the findings, then the stations: still a descent from sky into deep water
+        TOP, AFTER = BOOK + FINDS.replace('<section class="finds pad"', '<section class="finds pad mid"', 1), ''
+    elif order == 'story-first':
+        TOP, AFTER = BOOK, FINDS.replace('<section class="finds pad"', '<section class="finds pad after"', 1)
+    else:
+        TOP, AFTER = FINDS + BOOK, ''
+    deep = order == 'story-findings-stations'
+    STCLS = ' deepest' if deep else ''
+    STWAVE = ('<svg class="wv2" viewBox="0 0 1440 70" preserveAspectRatio="none" aria-hidden="true">'
+              '<path d="M0 34 C180 6 360 6 540 34 S900 62 1080 34 S1320 12 1440 26 V70 H0Z" fill="#4a9dbd" opacity=".28"/>'
+              '<path d="M0 46 C180 18 360 18 540 46 S900 74 1080 46 S1320 24 1440 38 V70 H0Z" fill="#0B2A4A"/></svg>') if deep else ''
     instr = ''
     for k, nm in INSTR:
         svg = open(os.path.join(HERE, 'img', f'instr-{k}.svg'), encoding='utf-8').read().replace(' xmlns="http://www.w3.org/2000/svg"', '', 1)
@@ -249,6 +313,13 @@ def build(out):
 <link rel="stylesheet" href="./theme.css">
 <script src="./tripcheck.js"></script>
 <style>
+.sbband{{position:relative;overflow:visible;background:#dff1f4;height:clamp(230px,19vw,300px)}}.sbband .art{{position:absolute;inset:0;overflow:hidden}}.sbband::before{{content:"";position:absolute;left:0;right:0;top:-32px;height:34px;z-index:4;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2 1440 42' preserveAspectRatio='none'><path d='M0 14 C120 0 240 0 360 12 S600 28 720 12 S960 -2 1080 10 S1320 26 1440 8 V40 H0Z' fill='%230097A0'/><path d='M0 24 C120 8 240 8 360 22 S600 38 720 22 S960 6 1080 20 S1320 36 1440 18 V40 H0Z' fill='%23c4e5ec'/></svg>") center/100% 100% no-repeat;filter:drop-shadow(0 -3px 3px rgba(23,58,76,.22));pointer-events:none}}.sbband .art svg{{width:100%;height:100%;display:block}}
+.sbband .sbin{{position:relative;z-index:2;margin:0 auto;padding-inline:clamp(16px,3vw,40px);height:72%;display:flex;align-items:center;justify-content:space-between;gap:20px}}
+.sbband .k{{font-weight:800;font-size:12.5px;letter-spacing:.22em;text-transform:uppercase;color:#00626A}}
+.sbband h2{{font:800 clamp(30px,3.2vw,48px)/1 Figtree,system-ui,sans-serif;color:#173a4c;margin:6px 0 8px;letter-spacing:-.02em}}
+.sbband p{{margin:0;font-size:16px;color:#2f4b59;max-width:460px}}
+.sbgo{{flex:none;background:#0097A0;color:#fff!important;text-decoration:none;font-weight:800;font-size:16px;border-radius:999px;padding:12px 22px;box-shadow:0 3px 8px rgba(23,58,76,.2)}}.sbgo:hover{{background:#00717A}}
+@media(max-width:640px){{.sbband{{height:auto}}.sbband .sbin{{height:auto;flex-direction:column;align-items:flex-start;padding-top:26px;padding-bottom:96px}}.sbband p{{font-size:15px}}}}
 .hero{{position:relative;height:clamp(440px,40vw,640px);overflow:hidden;background:#F6F5F0}}
 #heromap{{position:absolute;inset:0;width:100%;height:100%;display:block;background:linear-gradient(90deg,#ECE9E1 0 52%,#8ECFD2 52%)}}
 .mzoom{{position:absolute;right:14px;bottom:14px;display:flex;flex-direction:column;gap:6px;z-index:3}}.mzoom button{{font:700 18px/1 Figtree,system-ui,sans-serif;min-width:36px;height:36px;padding:0 10px;border:0;border-radius:999px;background:#F6F5F0;color:#231F20;box-shadow:0 1px 4px rgba(35,31,32,.18);cursor:pointer}}.mzoom button:hover{{background:#fff}}.mzoom #mz-reset{{font-size:13px}}.mzoom button[hidden]{{display:none}}
@@ -278,12 +349,14 @@ def build(out):
 .hcell a{{text-decoration:none}}
 .trip{{display:inline-block;font-weight:800;font-size:clamp(16px,1.4vw,20px);line-height:1;color:var(--ink);background:#D9DEE0;padding:7px 14px 9px;border-radius:999px;white-space:nowrap;margin-top:4px}}
 .trip.l0{{background:#2E9B80}}.trip.l1{{background:#FFC425}}.trip.l2{{background:#F26649}}
-.stband{{background:var(--deep);color:var(--paper);padding-top:48px;padding-bottom:52px}}
+.stband{{background:linear-gradient(180deg,#2d7a9c 0%,#14395a 100%);color:var(--paper);padding-top:48px;padding-bottom:52px}}
+.sbband::after{{content:"";position:absolute;left:0;right:0;bottom:-1px;height:46px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 60' preserveAspectRatio='none'><path d='M0 30 C180 0 360 0 540 30 S900 60 1080 30 S1320 6 1440 22 V60 H0Z' fill='%232d7a9c'/></svg>") center/100% 100% no-repeat;z-index:1}}
 .everyrow{{margin-top:30px;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}}
 .everyrow .t{{font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:#B9C7CE;margin-right:6px}}
 .ichip{{display:inline-flex;align-items:center;gap:7px;background:rgba(246,245,240,.12);color:var(--paper);text-decoration:none;border-radius:999px;padding:4px 14px 4px 4px;font-weight:600;font-size:15px}}
 .ichip:hover{{background:rgba(246,245,240,.22);opacity:1}}
 .meet{{padding-top:48px;padding-bottom:56px}}
+.meet.darkband{{position:relative;padding-top:104px;background-color:#231F20;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.2px),linear-gradient(180deg,#0B2A4A 0,#0B2A4A 46px,#172435 46px,#231F20 100%);background-size:9px 9px,100% 100%;color:#F6F5F0}}.meet .wv3{{position:absolute;left:0;top:0;width:100%;height:70px;display:block}}.meet.darkband .inner{{position:relative}}@media (max-width:760px){{.meet.darkband{{padding-top:76px}}.meet .wv3{{height:50px}}}}body.fitbands .meet.darkband{{padding-top:104px}}.meet.darkband h2{{color:#fff}}.meet.darkband .carnav{{color:#fff}}
 .meet h2{{margin:0;font-weight:800;font-size:clamp(24px,2.1vw,32px);letter-spacing:-.02em;line-height:1}}
 .instr{{margin-top:22px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start}}
 .instr figure{{margin:0}}.instr .ic{{border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(11,60,79,.16)}}.instr svg{{display:block;height:auto}}
@@ -293,19 +366,22 @@ def build(out):
 .finds .wv{{position:absolute;left:0;top:0;width:100%;height:132px;display:block}}
 .finds .deep{{position:absolute;left:0;right:0;top:128px;bottom:0;background:#0B2A4A;z-index:-1}}
 .finds .wv{{z-index:-1}}
+.finds.mid{{margin-top:0;padding-top:56px;background:linear-gradient(180deg,#2d7a9c 0%,#14395a 100%)}}.finds.mid .wv,.finds.mid .deep{{display:none}}
+.stband.deepest{{position:relative;background:linear-gradient(180deg,#14395a 0,#14395a 50px,#0B2A4A 50px);padding-top:96px}}.stband .wv2{{position:absolute;left:0;top:0;width:100%;height:70px;display:block}}.stband.deepest .inner{{position:relative}}
+.finds.after{{margin-top:0;padding-top:120px;background:#14395a}}.finds.after .wv path:first-child{{fill:#4a9dbd;opacity:.28}}.finds.after .deep{{top:110px}}
 .finds h2{{margin:0;font-weight:800;font-size:clamp(24px,2.1vw,32px);letter-spacing:-.02em;line-height:1;color:#fff}}
 .finds .fsub{{font-size:16px;color:#B8C9DA}}
 .fgrid{{margin-top:26px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}}
-.fcard{{display:flex;flex-direction:column;gap:6px;padding:4px 22px;text-decoration:none;color:#fff;border-left:1px solid rgba(255,255,255,.2)}}
-.fcard:first-child{{border-left:0;padding-left:0}}
+.fcard{{display:flex;flex-direction:column;gap:6px;padding:4px 22px;text-decoration:none;color:#fff;border-left:1px solid rgba(255,255,255,.2)}}.fcard:first-child{{border-left:0;padding-left:0}}
+
 .fcard:hover{{opacity:1}}.fcard:hover .q{{text-decoration:underline;text-underline-offset:3px}}
 .fcard .k{{font-weight:700;font-size:11.5px;letter-spacing:.14em}}.fcard .n{{font-weight:800;font-size:clamp(44px,4vw,60px);line-height:1;letter-spacing:-.02em;margin-top:6px}}
 .fcard .n small{{font-size:18px;font-weight:700;margin-left:6px;letter-spacing:0}}.fcard .q{{font-weight:800;font-size:18px;line-height:1.2;margin-top:4px}}
 .fcard svg.mini{{width:100%;height:auto;margin:6px 0 2px;overflow:visible}}.fcard .a{{font-size:13.5px;line-height:1.5;color:#C9D6E2}}.fcard .go{{margin-top:auto;font-weight:700;font-size:13.5px;padding-top:8px}}
 .flinks{{margin-top:24px;display:flex;flex-wrap:wrap;gap:10px 22px;font-weight:700;font-size:15px}}.flinks a{{color:#8FD3F5;text-decoration:none}}
 @media (max-width:1000px){{.fgrid{{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:28px}}.fcard:nth-child(3){{border-left:0;padding-left:0}}}}
-@media (max-width:760px){{.finds{{margin-top:0;padding-top:88px}}.finds .wv{{height:74px}}.finds .deep{{top:70px}}.hero .mzoom{{bottom:14px}}.fcard svg.mini{{max-width:340px}}}}
-@media (max-width:560px){{.fgrid{{grid-template-columns:1fr}}.fcard{{border-left:0;padding-left:0}}}}
+@media (max-width:760px){{.finds.mid{{padding-top:44px}}.stband.deepest{{padding-top:72px}}.stband .wv2{{height:50px}}.finds{{margin-top:0;padding-top:88px}}.finds.after{{padding-top:80px}}.finds .wv{{height:74px}}.finds .deep{{top:70px}}.hero .mzoom{{bottom:14px}}.fcard svg.mini{{max-width:340px}}}}
+@media (max-width:560px){{.fgrid{{grid-template-columns:1fr}}.fcard{{border-left:0;padding-left:0}}}}.finds .carnav{{color:#fff}}
 .hero .mzoom{{bottom:132px}}
 @media (min-width:2100px){{html .finds .inner{{max-width:1720px!important}}}}
 .duo{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -315,24 +391,25 @@ def build(out):
 .duo .h{{font-weight:800;font-size:clamp(18px,1.6vw,24px);white-space:nowrap;line-height:1.05;margin:16px 0 4px}}
 .duo .s{{font-size:14px;margin-top:10px}}
 /* the stations band and "Meet the instruments" are as tall as the map (set by the script on wide windows) */
-body.fitbands .stband{{height:calc(var(--mapH) + var(--hh,58px));display:flex;flex-direction:column;padding-top:clamp(18px,3vh,36px);padding-bottom:clamp(18px,3vh,36px)}}
+body.fitbands .stband{{height:calc(var(--mapH) + var(--hh,58px));display:flex;flex-direction:column;padding-top:clamp(18px,3vh,36px);padding-bottom:clamp(18px,3vh,36px)}}body.fitbands .stband.deepest{{padding-top:76px}}
 body.fitbands .stband .inner{{flex:1;display:flex;flex-direction:column;min-height:0;width:100%}}
 body.fitbands .stband .car{{flex:1;min-height:0}}
 @media (min-width:1001px){{.stband .cards4{{grid-template-columns:repeat(3,minmax(0,1fr))}}}}
 body.fitbands .stband .cards4{{height:100%;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}}
 body.fitbands .scard{{min-height:0}}
 body.fitbands .scard .ph{{aspect-ratio:auto;flex:1;min-height:0}}
-body.fitbands .meet{{height:var(--mapH);display:flex;flex-direction:column;justify-content:center;padding-top:clamp(18px,3vh,36px);padding-bottom:clamp(18px,3vh,36px)}}
+body.fitbands .meet{{padding-top:40px;padding-bottom:44px}}
 body.fitbands .meet .inner{{width:100%}}
 body.fitbands .instr{{grid-template-columns:repeat(5,minmax(0,1fr))}}
 body.fitbands .instr figure{{display:flex;justify-content:center}}
 @media (max-width:760px){{
  .hero{{height:auto;background:transparent}}
  #heromap{{position:relative}}
- .hbox{{position:relative;left:auto;top:auto;width:auto;margin:0;padding:20px 16px;background:var(--paper)}}
+ .hbox{{position:relative;left:auto;top:auto;width:auto;margin:0;padding:20px 16px 58px;background:var(--paper)}}   /* bottom room: the storybook band's wave edge rises 32px over it */
  .duo .h{{white-space:normal}}
 }}
 @media (max-width:760px){{.duo{{grid-template-columns:1fr}}.duo a{{min-height:0;padding:40px 16px}}}}
+{MAPCSS}
 </style></head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
@@ -354,13 +431,14 @@ body.fitbands .instr figure{{display:flex;justify-content:center}}
 </div>
 </section>
 
-{FINDS}
-<section class="stband pad" id="stations"><div class="inner">
+{TOP}
+<section class="stband pad{STCLS}" id="stations">{STWAVE}<div class="inner">
  <div class="bandhead"><h2>The stations</h2><span class="sub" style="color:#B9C7CE">Nine places around Saco Bay, thirteen instruments</span><a class="cmpl" href="./compare/">Compare the stations →</a></div>
  <div class="car"><div class="cards4">{stations}</div><div class="carnav"><button class="p" aria-label="Previous station">‹</button><span class="cd"></span><button class="n" aria-label="Next station">›</button></div></div>
 </div></section>
+{AFTER}
 
-<section class="meet dots pad"><div class="inner" style="max-width:1440px">
+<section class="meet dots pad mapland"><div class="inner" style="max-width:1440px">
  <div style="display:flex;align-items:baseline;gap:18px;flex-wrap:wrap"><h2>Meet the instruments</h2><span style="font-size:16px;opacity:.85">What each one is, and what it measures</span></div>
  <div class="car"><div class="instr">{instr}</div><div class="carnav"><button class="p" aria-label="Previous instrument">‹</button><span class="cd"></span><button class="n" aria-label="Next instrument">›</button></div></div>
 </div></section>
@@ -575,19 +653,14 @@ HOME_JS = r"""
     el.className='trip l'+lvl; el.textContent=['All clear',"Captain's call",'Stay ashore'][lvl];
     el.title = alertErr ? 'NOAA alerts could not be checked' : res.bands[0].why.join('; ');
   }
-  // stations band and "Meet the instruments" take the map's height on wide windows
+  // the stations band takes the map's height on wide windows
   function bands(){
     const H=hero.offsetHeight, ok=innerWidth>900 && H>=520 && H<=1000;   // very tall windows: let the bands take their natural height
     document.body.classList.toggle('fitbands', ok);
     document.documentElement.style.setProperty('--mapH', H+'px');
     const meet=document.querySelector('.meet'), ics=[...document.querySelectorAll('.instr .ic')];
     ics.forEach(ic=>ic.style.width='');
-    if(!ok||!meet) return;
-    const head=meet.querySelector('.inner > div'), cs=getComputedStyle(meet);
-    const avail=H-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-(head?head.offsetHeight:0)-28;
-    const cell=ics.length? ics[0].parentElement.clientWidth : 0;
-    const w=Math.max(120, Math.min(cell, avail*220/314));
-    ics.forEach(ic=>ic.style.width=w+'px');
+    if(!ok) return;
     if(window.fitCards) fitCards();
   }
   fit(); bands(); addEventListener('resize',()=>{ fit(); bands(); drawTide(); if(window.fitCards) fitCards(); }); if(document.fonts) document.fonts.ready.then(()=>{ labelsDone=false; fit(); bands(); });

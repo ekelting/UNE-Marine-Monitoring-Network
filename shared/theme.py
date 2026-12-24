@@ -188,7 +188,7 @@ STATIONS_MENU = [('363 Acre Woods', 'Weather station', 'une-363-woods', ['#0096D
                  ('Ferry Beach', 'Water quality', 'ferry-beach', ['#F26649']), ('Goose Rocks Beach', 'Water quality', 'goose-rocks-beach', ['#F26649']),
                  ('Jordan Point', 'Water quality', 'jordan-point', ['#F26649']), ('Old Orchard Beach', 'Salt marsh', 'old-orchard-beach-marsh', ['#2E9B80']),
                  ('Ram Island', 'Weather station and wave radar', 'ram-island', ['#0096D6', '#675894']), ('Wood Island', 'Water quality', 'wood-island', ['#F26649'])]
-ANALYSES_MENU = [('Connecting the Data', 'analysis/'), ('Compare the stations', 'compare/'), ('Saco Bay, Explained', 'saco-bay/')]
+ANALYSES_MENU = [('Connecting the Data', 'analysis/'), ('Compare the stations', 'compare/'), ('Once Upon a Tide', 'saco-bay/')]
 
 
 def header(base='../', active=''):
@@ -454,9 +454,9 @@ tr.hidden{display:none}
 .carnav button{width:44px;height:44px;border-radius:50%;border:0;background:var(--paper);color:var(--ink);font:800 22px Figtree,sans-serif;cursor:pointer}
 .carnav button:disabled{opacity:.3;cursor:default}
 .carnav .cd{display:flex;gap:7px}.carnav .cd i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.35}.carnav .cd i.on{opacity:1}
-@media (max-width:600px){.car .cards4,.car .cards3,.car .instr{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;scrollbar-width:none}
- .car .cards4::-webkit-scrollbar,.car .cards3::-webkit-scrollbar,.car .instr::-webkit-scrollbar{display:none}
- .car .cards4>*,.car .cards3>*,.car .instr>*{flex:0 0 100%;scroll-snap-align:center}
+@media (max-width:600px){.car .cards4,.car .cards3,.car .instr,.car .fgrid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;scrollbar-width:none}
+ .car .cards4::-webkit-scrollbar,.car .cards3::-webkit-scrollbar,.car .instr::-webkit-scrollbar,.car .fgrid::-webkit-scrollbar{display:none}
+ .car .cards4>*,.car .cards3>*,.car .instr>*,.car .fgrid>*{flex:0 0 100%;scroll-snap-align:center}
  .car .carnav{display:flex}}
 details{margin-top:10px}summary{cursor:pointer;font-weight:700}
 code{background:var(--chip);padding:1px 5px;border-radius:5px}
@@ -490,7 +490,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('.mpills-b 
     if (hit) show(set,hit);
   });
   document.querySelectorAll('.car').forEach(c=>{
-    const track=c.querySelector('.cards4,.cards3,.instr'), prev=c.querySelector('.carnav .p'), next=c.querySelector('.carnav .n'), dots=c.querySelector('.carnav .cd');
+    const track=c.querySelector('.cards4,.cards3,.instr,.fgrid'), prev=c.querySelector('.carnav .p'), next=c.querySelector('.carnav .n'), dots=c.querySelector('.carnav .cd');
     if(!track||!prev) return; const n=track.children.length; dots.innerHTML='<i></i>'.repeat(n);
     const idx=()=>Math.round(track.scrollLeft/Math.max(1,track.clientWidth));
     const sync=()=>{ const i=idx(); prev.disabled=i<=0; next.disabled=i>=n-1; [...dots.children].forEach((d,k)=>d.classList.toggle('on',k===i)); };

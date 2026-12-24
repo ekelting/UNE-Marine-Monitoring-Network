@@ -67,6 +67,77 @@ def clock(cx, cy, r, kind, dur=None, start=180, hid='', label=''):
             f'<circle cx="{cx}" cy="{cy}" r="2.4" fill="var(--pp-pillink)"/>{lab}')
 
 
+# ---------------------------------------------------------------- storybook pieces (cute, cut-paper, no outlines)
+def sb_cloud(x, y, s=1, delay=0):
+    d = 'M6 30 a6 6 0 0 1 -2 -11 a11 11 0 0 1 14 -9 a15 15 0 0 1 28 -2 a11 11 0 0 1 14 12 a6 6 0 0 1 2 10 Z'
+    return f'<g class="drift" style="animation-delay:-{delay}s" {SH}><path transform="translate({x} {y}) scale({s*.62:.3f})" d="{d}" fill="var(--pp-cloud)"/></g>'
+
+
+def sb_sun(r=11, rays=True):
+    """A storybook sun centred on 0,0: rounded rays and a soft highlight."""
+    ray = ''.join(f'<rect x="{-r*.16:.1f}" y="{-r*1.95:.1f}" width="{r*.32:.1f}" height="{r*.5:.1f}" rx="{r*.16:.1f}" transform="rotate({i*30})"/>' for i in range(12)) if rays else ''
+    return (f'<g fill="var(--pp-sun)" opacity=".8">{ray}</g><circle r="{r}" fill="var(--pp-sun)"/>')
+
+
+def sb_tufts(xs, base, h=16, seed=3):
+    """Round bushy clumps of dune grass in three greens. base: a number or a function of x."""
+    import random as _r
+    rnd = _r.Random(seed); out = ''
+    for cx in xs:
+        b = base(cx) if callable(base) else base
+        for i, col in enumerate(('var(--pp-g2)', 'var(--pp-g1)', 'var(--pp-g3)')):
+            for k in range(5):
+                a = (-60 + k * 30 + rnd.uniform(-8, 8)) * .45; hh = rnd.uniform(.7, 1.05) * h * (1 - i * .18)
+                out += (f'<path d="M{cx-1.3:.1f} {b:.1f} Q{cx-2:.1f} {b-hh*.6:.1f} {cx:.1f} {b-hh:.1f} Q{cx+2:.1f} {b-hh*.6:.1f} {cx+1.3:.1f} {b:.1f}Z" '
+                        f'fill="{col}" transform="rotate({a:.0f} {cx:.1f} {b:.1f})"/>')
+    return f'<g {SH}>{out}</g>'
+
+
+def sb_flowers(pts):
+    cols = ('var(--pp-pink)', 'var(--pp-white)', 'var(--pp-sun)')
+    return ''.join(f'<circle cx="{x}" cy="{y}" r="1.9" fill="{cols[i % 3]}"/>' for i, (x, y) in enumerate(pts))
+
+
+def sb_buoy(x, y, s=1, body='var(--pp-buoy)', band='var(--pp-accent)'):
+    """The storybook buoy: round and shiny with a band and a glowing light. x, y is the waterline centre."""
+    return (f'<g transform="translate({x} {y}) scale({s})"><g {SH}>'
+            f'<path d="M-15 0 A15 15 0 0 1 15 0 Q0 3.5 -15 0Z" fill="{body}"/>'
+            f'<path d="M-14.8 -3 Q0 0 14.8 -3 L14.2 -5.6 Q0 -2.6 -14.2 -5.6Z" fill="{band}"/>'
+            f'<ellipse cx="-6" cy="-10" rx="3" ry="1.8" fill="#fff" opacity=".7" transform="rotate(-35 -6 -10)"/>'
+            f'<rect x="-4" y="-16.5" width="8" height="2.6" rx="1.3" fill="var(--pp-ink2)"/><rect x="-.8" y="-24" width="1.6" height="8" rx=".8" fill="var(--pp-ink2)"/></g>'
+            f'<circle class="blink" cy="-25" r="3.2" fill="var(--pp-sun)" opacity=".4"/><circle cy="-25" r="2.2" fill="var(--pp-sun)"/></g>')
+
+
+def sb_gull_sit(x, y, s=1):
+    """A little gull sitting, facing left."""
+    return (f'<g transform="translate({x} {y}) scale({s})" {SH}>'
+            f'<path d="M-9 0 Q-11 -9 -3 -10 Q6 -11 10 -4 L16 -6 L11 0Z" fill="var(--pp-white)"/>'
+            f'<path d="M-2 -7 Q6 -9 12 -3 Q4 -2 -2 -4Z" fill="var(--pp-rock)"/>'
+            f'<circle cx="-6" cy="-12" r="5" fill="var(--pp-white)"/><circle cx="-7.5" cy="-13" r=".9" fill="var(--pp-ink2)"/>'
+            f'<path d="M-11 -12 L-15 -11 L-11 -10.4Z" fill="var(--pp-sun)"/>'
+            f'<path d="M-3 0 v3 M2 0 v3" stroke="var(--pp-sun)" stroke-width="1.2" stroke-linecap="round"/></g>')
+
+
+def sb_gull_fly(x, y, s=1):
+    return (f'<path transform="translate({x} {y}) scale({s})" d="M-10 -2 Q-5 -7 0 0 Q5 -7 10 -2" stroke="var(--pp-ink2)" stroke-width="1.6" fill="none" stroke-linecap="round"/>')
+
+
+def sb_tree(x, y, s=1):
+    """A puffy, cloud-like tree: a cluster of round puffs on a short trunk."""
+    return (f'<g transform="translate({x} {y}) scale({s})" {SH}><rect x="-1.5" y="-6" width="3" height="7" rx="1.5" fill="var(--pp-wood2)"/>'
+            f'<g fill="var(--pp-g2)"><circle cx="-4.5" cy="-9.5" r="4.6"/><circle cx="4.5" cy="-9.5" r="4.6"/><circle cx="0" cy="-14" r="5.6"/><circle cx="0" cy="-8.5" r="4.8"/></g>'
+            f'<circle cx="-2.4" cy="-15.4" r="2.2" fill="var(--pp-g1)"/><circle cx="-5.6" cy="-11" r="1.5" fill="var(--pp-g1)"/></g>')
+
+
+def sb_light(x, y, s=1):
+    """A tiny storybook lighthouse and cottage, base centre at x, y."""
+    return (f'<g transform="translate({x} {y}) scale({s})" {SH}>'
+            f'<rect x="-15" y="-9" width="13" height="9" rx="2" fill="var(--pp-white)"/><path d="M-17 -8 L-8.5 -15 L0 -8Z" fill="var(--pp-red)"/>'
+            f'<path d="M0 0 L1.5 -22 L8.5 -22 L10 0Z" fill="var(--pp-white)"/><path d="M.5 -7 L.8 -11 L9.2 -11 L9.5 -7Z M1.2 -15 L1.4 -18 L8.6 -18 L8.8 -15Z" fill="var(--pp-red)"/>'
+            f'<rect x="-.5" y="-24" width="11" height="2.4" rx="1.2" fill="var(--pp-red)"/><rect x="2" y="-29" width="6" height="5" rx="1.5" fill="var(--pp-sun)"/>'
+            f'<path d="M1 -28.5 Q5 -34 9 -28.5Z" fill="var(--pp-red)"/></g>')
+
+
 ILL_DEFS = '''<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
   <filter id="sh" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="2.4" stdDeviation="2.1" style="flood-color:var(--pp-shadow);flood-opacity:var(--pp-shadowop)"/></filter>
   <filter id="sh2" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="1.2" stdDeviation="1" style="flood-color:var(--pp-shadow);flood-opacity:var(--pp-shadowop)"/></filter>
@@ -79,10 +150,10 @@ FRAME = 'class="svg il"'
 SEA_SVG = f'''<div class="sl-wrap">
 <svg viewBox="0 0 320 260" {FRAME} role="img" aria-label="A tide staff on a pier piling; the water climbs the staff as you drag the year slider. Height is exaggerated six times.">
   <rect width="320" height="260" fill="var(--pp-sky)"/>
-  {cloud(28, 24, 1.1)}{cloud(240, 44, .8, 4)}
+  <g transform="translate(112 30)">{sb_sun(10)}</g>{sb_cloud(22, 24, 1.1)}{sb_cloud(240, 44, .8, 4)}{sb_gull_fly(60, 70, .8)}{sb_gull_fly(80, 62, .6)}
   <g {SH}><path d="M0 128 C40 104 90 108 130 122 C160 110 190 108 220 122 V260 H0Z" fill="var(--pp-g1)"/>
     <path d="M0 136 C50 120 110 126 170 136 V260 H0Z" fill="var(--pp-g2)"/></g>
-  <g {SH}><rect x="198" y="-6" width="34" height="272" rx="3" fill="var(--pp-wood)"/><rect x="172" y="6" width="24" height="260" rx="2" fill="var(--pp-card)"/></g>
+  <g {SH}><rect x="198" y="-6" width="34" height="272" rx="8" fill="var(--pp-wood)"/><path d="M207 -6 V266 M222 -6 V266" stroke="var(--pp-wood2)" stroke-width="1.6" stroke-linecap="round" opacity=".45"/><rect x="172" y="6" width="24" height="260" rx="2" fill="var(--pp-card)"/></g>
   <g id="slsurf">
     <rect id="slwater" x="0" y="300" width="1" height="1" fill="none"/>
     {paperwave(0, 4, 40, 'var(--pp-w1)', 6, extra='opacity=".93"')}{paperwave(10, 4, 52, 'var(--pp-w2)', 8)}{paperwave(24, 3, 34, 'var(--pp-w3)', 5)}
@@ -103,18 +174,23 @@ def _sand(x): return _yo(7 * 0.3048) + (_yo(2 * 0.3048) - _yo(7 * 0.3048)) * x /
 STORM_SVG = f'''<div class="st-wrap">
 <svg viewBox="0 0 320 260" {FRAME} role="img" aria-label="The Old Orchard Beach Pier on its pilings over the beach. The water rises to the level you pick; even the record storm tide stays below the deck, though storm waves on top of it reach the pier.">
   <rect width="320" height="260" fill="var(--pp-sky)"/>
-  {cloud(200, 12, .9)}{cloud(40, 70, .7, 4)}
+  {sb_cloud(200, 12, .9)}{sb_cloud(40, 70, .7, 4)}
   <g {SH}>
-    {''.join(f'<rect x="{x}" y="{_deck}" width="7" height="{_sand(x)-_deck+6:.1f}" rx="2" fill="var(--pp-wood2)"/>' for x in range(14, 320, 30))}
+    {''.join(f'<rect x="{x}" y="{_deck}" width="7" height="{_sand(x)-_deck+6:.1f}" rx="3.5" fill="var(--pp-wood2)"/>' for x in range(14, 320, 30))}
     <path d="{' '.join(f'M{x} {_deck+4} L{x+30} {_sand(x+30)-4:.1f} M{x+30} {_deck+4} L{x} {_sand(x)-4:.1f}' for x in range(17, 290, 60))}" stroke="var(--pp-wood2)" stroke-width="2" opacity=".7"/>
-    <rect x="-4" y="{_deck-5}" width="330" height="10" rx="2" fill="var(--pp-wood)"/>
-    <path d="{' '.join(f'M{x} {_deck-5} v-30' for x in range(10, 320, 30))} M0 {_deck-35} H320 M0 {_deck-22} H320" stroke="var(--pp-wood2)" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+    <rect x="-4" y="{_deck-5}" width="330" height="10" rx="5" fill="var(--pp-wood)"/>
+    {''.join(f'<rect x="{x-1.3}" y="{_deck-17}" width="2.6" height="12" rx="1.3" fill="var(--pp-white)"/><circle cx="{x}" cy="{_deck-17}" r="2.2" fill="var(--pp-white)"/>' for x in range(78, 320, 16))}
+    <rect x="70" y="{_deck-14}" width="252" height="2.6" rx="1.3" fill="var(--pp-white)"/>
+    <rect x="10" y="{_deck-21}" width="54" height="16" rx="4" fill="var(--pp-white)"/>
+    <path d="M6 {_deck-19} L37 {_deck-33} L68 {_deck-19}Z" fill="var(--pp-red)" stroke="var(--pp-red)" stroke-width="4" stroke-linejoin="round"/>
+    {''.join(f'<circle cx="{x}" cy="{_deck-12}" r="3.4" fill="var(--pp-sun)"/>' for x in (22, 37, 52))}
   </g>
   <g id="stsurf">
     <rect id="stwater" x="0" y="300" width="1" height="1" fill="none"/>
     {paperwave(0, 4, 40, 'var(--pp-w1)', 6, extra='opacity=".8"')}{paperwave(10, 4, 52, 'var(--pp-w2)', 8, extra='opacity=".75"')}{paperwave(24, 3, 34, 'var(--pp-w3)', 5, extra='opacity=".75"')}
   </g>
   <g {SH}><path d="M0 {_sand(0):.1f} L320 {_sand(320):.1f} V262 H0Z" fill="var(--pp-sand)"/></g>
+  {sb_tufts([6, 20, 34], lambda x: _sand(x) + 4, 15, 5)}{sb_flowers([(14, _sand(14) + 6), (28, _sand(28) + 7)])}
   <g id="stticks"></g>
   {tab(8, 247, 262, 'Old Orchard Beach Pier (deck height approx.)', anchor='start', h=18, cls='il-s il-b')}
 </svg>
@@ -171,6 +247,7 @@ SAND_SVG = f'''<svg viewBox="0 0 320 282" {FRAME} role="img" aria-label="Map of 
   <path d="{_SM['river']}" fill="var(--pp-river)"/>
   <g {SH}>{''.join(f'<path d="{p}" fill="var(--pp-rock)" stroke="var(--pp-rock)" stroke-width="3.2" stroke-linejoin="round"/>' for p in _SM['jetties'])}{''.join(f'<path d="{p}" fill="var(--pp-wood)" stroke="var(--pp-wood2)" stroke-width="1.6"/>' for p in _SM['pier'])}</g>
   <g>{''.join(f'<circle r="2.1" fill="var(--pp-grain)"><animateMotion dur="12s" begin="-{i*1:.2f}s" repeatCount="indefinite" path="{_SM['grains']}"/></circle>' for i in range(12))}</g>
+  {sb_light(*_sandmap.P(-70.3292, 43.4566), .55)}
   {_STN_RINGS}
   {arrow(_cx[170] + 18, 170, _cx[120] + 16, 118, w=5, head=11, hw=7)}
   <g stroke="var(--sw-arrow)" stroke-width="1.3" stroke-linecap="round" fill="none">
@@ -194,20 +271,11 @@ _ly = [(50, 112), (112, 168), (168, 226)]
 LAYER_SVG = f'''<div class="ly-wrap"><svg viewBox="0 0 320 240" {FRAME} role="img" aria-label="The Camp Ellis mooring with three temperature sensors; each paper band is coloured by that month's average temperature at its depth">
   <defs><linearGradient id="lyg"><stop id="lys1"/><stop id="lys2"/><stop id="lys3"/></linearGradient></defs>
   <rect width="320" height="240" fill="var(--pp-sky)"/>
-  <g {SH}><circle cx="150" cy="22" r="11" fill="var(--pp-sun)"/></g>{cloud(30, 10, .9)}
+  <g transform="translate(150 24)">{sb_sun(10)}</g>{sb_cloud(30, 10, .9)}
   {''.join(f'<g {SH}><path id="lyb{j+1}" class="lyb" d="{wv(y0, 3 if j == 0 else 2, 44 if j == 0 else 60)} V{y1+6} H-60 Z" style="--wl:{44 if j == 0 else 60}px"/></g>' for j, (y0, y1) in enumerate(_ly))}
   <g {SH}><path d="M0 226 C60 222 120 228 180 224 C240 220 290 226 320 224 V240 H0Z" fill="var(--pp-sand)"/></g>
   <path d="M246 56 V218" stroke="var(--pp-ink2)" stroke-width="1.4"/>
-  <g class="bob"><g transform="translate(246 55) scale(1.25) translate(-246 -50)">
-    <g {SH}>
-      <path d="M239 45 L244 22 M253 45 L248 22 M240.5 36 H251.5" stroke="var(--pp-ink2)" stroke-width="2.4" stroke-linecap="round" fill="none"/>
-      <path d="M226 50 C226 40 266 40 266 50 C266 59 226 59 226 50Z" fill="var(--pp-buoy)"/>
-      <path d="M227 50 C238 53 254 53 265 50" stroke="var(--pp-accent)" stroke-width="3.4" fill="none"/>
-      <rect x="241" y="17" width="10" height="6" rx="2.5" fill="var(--pp-ink2)"/>
-    </g>
-    <circle class="blink" cx="246" cy="14" r="5" fill="var(--pp-sun)" opacity=".35"/><circle class="blink" cx="246" cy="14" r="3" fill="var(--pp-sun)"/>
-  </g></g>
-  </g>
+  <g class="bob">{sb_buoy(246, 52, 1.45)}</g>
   <g {SH}><rect x="237" y="216" width="18" height="10" rx="3" fill="var(--pp-rock)"/>{''.join(f'<rect x="240.5" y="{y-7}" width="11" height="14" rx="4" fill="var(--pp-card)"/>' for y in (82, 138, 194))}</g>
   {''.join(tab(22, y, 196, '', anchor='start', tid=f'lyt{j+1}') for j, y in enumerate((82, 138, 194)))}
 </svg><div class="st-btns" id="lybtns"></div><p class="sl-read" id="lyread"></p></div>'''
@@ -234,8 +302,9 @@ RIVER_SVG = f'''<div class="sl-wrap"><svg viewBox="0 0 320 250" {FRAME} role="im
     <path d="{_west}" fill="var(--pp-g1)"/>
   </g>
   <g {SH}><rect x="268" y="62" width="30" height="8" rx="4" transform="rotate(-14 268 66)" fill="var(--pp-rock)"/></g>
-  <path d="{' '.join(f'M{x} {y} l2 -6 l2 6' for x, y in [(84,20),(96,26),(110,30),(126,34),(140,38),(116,24),(132,28),(150,32),(166,40),(180,36)])}" fill="var(--pp-g1)"/>
-  <g class="bob" {SH}><circle cx="106" cy="122" r="6" fill="#FFFFFF" stroke="#F26649" stroke-width="3"/></g>
+  {''.join(sb_tufts([x + 2], y + 1, 13, i) for i, (x, y) in enumerate([(84,20),(110,30),(140,38),(166,40),(126,34)]))}
+  {sb_tree(16, 112, .8)}{sb_tree(306, 158, .8)}{sb_tree(212, 160, .7)}{sb_tree(236, 10, .7)}{sb_flowers([(140, 196), (154, 192), (290, 196), (30, 196)])}
+  <g class="bob">{sb_buoy(106, 126, .5, body='#F26649', band='var(--pp-white)')}</g>
   {tab(50, 172, 80, 'UNE buoy', h=18, cls='il-s il-b')}<path d="M70 163 L102 127" stroke="var(--pp-card)" stroke-width="1.5" stroke-dasharray="2 3"/>
   {tab(160, 146, 74, 'Jordan Point', h=18, cls='il-s il-b')}<path d="M150 137 L126 108" stroke="var(--pp-card)" stroke-width="1.5" stroke-dasharray="2 3"/>
   {tab(46, 70, 66, 'Saco River', h=18, cls='il-s il-b')}
@@ -263,7 +332,7 @@ def _cell(i):
     if i % 3 == 0:
         return ''.join(f'<circle cx="{x + k*6.5:.1f}" cy="{y + k*1.5:.1f}" r="3"/>' for k in range(3))
     if i % 3 == 1:
-        return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{3.2 + r*2:.1f}"/>'
+        return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{3.2 + r*2:.1f}"/><circle cx="{x-1.2:.1f}" cy="{y-1.3:.1f}" r="1" fill="#fff" opacity=".7"/>'
     return f'<path d="M{x-6:.1f} {y:.1f} q6 -5 12 0 q-6 5 -12 0 z"/>'
 # Algae timing. One loop = one day (10 s), starting at local midnight. Glow and the sensor bar follow the median
 # chlorophyll for each hour at Wood Island; the sun follows the average sunrise (6:34), solar noon (12:32) and
@@ -276,9 +345,10 @@ _SUN_BEGIN = -(10 - 12.54 / 24 * 10 + 5)   # puts the top of the orbit (noon) at
 ALGAE_SVG = f'''<svg viewBox="0 0 320 240" {FRAME} role="img" aria-label="As the sun crosses the sky, the algae's glow (what the sensor reads) dims at midday and recovers by evening">
   <rect width="320" height="122" class="jsky" fill="var(--pp-sky)"/>
   <g class="jstars" fill="#fff" opacity="0">{''.join(f'<circle cx="{x}" cy="{y}" r="{r}"/>' for x, y, r in [(30,14,1),(80,40,.8),(120,12,1.1),(176,30,.8),(210,8,1),(262,44,.9),(300,20,1),(150,58,.7),(60,70,.7),(240,74,.8)])}</g>
-  {cloud(40, 30, .8)}{cloud(220, 18, .7, 5)}
-  <g {SH}><g class="jsun" data-orbit="160 124 142 104" transform="translate(160 20)"><circle r="11" fill="var(--pp-sun)"/></g></g>
+  {sb_cloud(40, 30, .8)}{sb_cloud(220, 18, .7, 5)}
+  <g class="jsun" data-orbit="160 124 142 104" transform="translate(160 20)">{sb_sun(11)}</g>
   <g>{paperwave(118, 3, 40, 'var(--pp-w1)', 6)}{paperwave(126, 3, 52, 'var(--pp-w2)', 8)}{paperwave(140, 2, 34, 'var(--pp-w3)', 5)}</g>
+  <g class="bob">{sb_buoy(276, 121, .62, body='#F26649', band='var(--pp-white)')}</g>
   <g class="jglow" fill="var(--pp-chl)" filter="url(#sh2)">{''.join(_cell(i) for i in range(22))}</g>
   <g {SH}><rect x="8" y="212" width="304" height="22" rx="11" fill="var(--pp-pill)"/></g>
   <text x="20" y="227" class="il-s il-b" style="fill:var(--pp-pillink)">Wood Island sensor</text>
@@ -293,10 +363,13 @@ MARSH_SVG = f'''<svg viewBox="0 0 320 200" {FRAME} role="img" aria-label="Paper 
   <g {SH}><path d="{_mud}" fill="var(--pp-s1)"/>
     <path d="M0 152 C60 150 100 156 116 162 C126 178 150 190 160 190 C176 190 196 178 206 162 C222 156 260 150 320 152 V200 H0Z" fill="var(--pp-s2)"/>
     <path d="M0 132 C40 130 80 134 108 138 L104 126 C80 120 40 121 0 123Z M212 138 C240 134 280 130 320 132 V123 C280 121 240 120 216 126Z" fill="var(--pp-g2)"/>
-    <path d="{' '.join(f'M{x} 130 l3 -12 l3 12' for x in list(range(4, 102, 9)) + list(range(218, 318, 9)))}" fill="var(--pp-g1)"/></g>
+</g>
+  {sb_tufts(list(range(8, 104, 15)) + list(range(222, 318, 15)), lambda x: 128 if x < 160 else 128, 15, 7)}
+  {sb_flowers([(20, 131), (50, 133), (86, 130), (240, 131), (272, 133), (304, 130)])}
   {tab(14, 26, 176, f'Floods in {mr["rise"]:.1f} h · drains {mr["fall"]:.1f} h', anchor='start')}
   <rect x="22" y="44" width="160" height="7" rx="3.5" fill="var(--pp-track)"/><rect x="22" y="44" width="{160*rise_pct/100:.1f}" height="7" rx="3.5" fill="var(--pp-w2)"/>
   <text x="22" y="64" class="il-s il-h">one tide, {mr['rise'] + mr['fall']:.1f} h</text>
+  <g transform="translate(222 26)">{sb_sun(7)}</g>
   {clock(282, 44, 24, 'tide', dur=12.5, start=180, label='tide clock')}
 </svg>'''
 
@@ -314,15 +387,97 @@ def _therm(y, amp, pk):
 SOIL_SVG = f'''<svg viewBox="0 0 320 230" {FRAME} role="img" aria-label="Paper soil layers: the day's warmth makes the shallow thermometer swing a lot, deeper ones less and later">
   <rect width="320" height="48" class="jsky" fill="var(--pp-sky)"/>
   <g class="jstars" fill="#fff" opacity="0">{''.join(f'<circle cx="{x}" cy="{y}" r="{r}"/>' for x, y, r in [(40,10,1),(96,22,.8),(170,8,1.1),(236,18,.8),(290,9,1),(130,30,.7),(270,34,.7)])}</g>
-  <g {SH}><g class="jsun" data-orbit="160 56 142 46" transform="translate(160 12)"><circle r="10" fill="var(--pp-sun)"/></g></g>
-  {cloud(150, 6, .7)}
+  <g class="jsun" data-orbit="160 56 142 46" transform="translate(160 12)">{sb_sun(10)}</g>
+  {sb_cloud(150, 6, .7)}
   <g {SH}><rect y="46" width="320" height="184" fill="var(--pp-s1)"/>
     <path d="M0 90 C80 86 160 92 320 88 V230 H0Z" fill="var(--pp-s2)"/><path d="M0 124 C90 120 180 126 320 122 V230 H0Z" fill="var(--pp-s3)"/>
     <path d="M0 170 C80 166 200 172 320 168 V230 H0Z" fill="var(--pp-s4)"/>
     <path d="M0 46 C40 40 80 42 120 44 C180 40 260 42 320 44 V52 H0Z" fill="var(--pp-g2)"/></g>
+  {sb_tufts(list(range(10, 320, 26)), 47, 12, 9)}{sb_flowers([(24, 49), (62, 50), (116, 49), (178, 50), (232, 49), (296, 50)])}
   {''.join(f'<g {SH}><rect x="14" y="{y-13}" width="292" height="26" rx="13" fill="var(--pp-pill)"/></g>'
            f'<text x="26" y="{y-1}" class="il-l il-b" style="fill:var(--pp-pillink)">{dep} cm</text>'
            f'<text x="26" y="{y+9}" class="il-s" style="fill:var(--pp-pillink);font-size:9px">±<tspan data-dtemp="{amp:.3f}"></tspan> · peaks ~{int(pk)%12 or 12} {"am" if int(pk)%24<12 else "pm"}</text>'
            + _therm(y, amp, pk)
            for dep, amp, pk, y in _rows)}
+</svg>'''
+
+# ------------------------------------------------------------------ 9. waves: swell from far away, chop from the local wind
+def storm_cloud(x, y, s=1):
+    d = 'M6 30 a6 6 0 0 1 -2 -11 a11 11 0 0 1 14 -9 a15 15 0 0 1 28 -2 a11 11 0 0 1 14 12 a6 6 0 0 1 2 10 Z'
+    drop = 'M0 0 C1.4 2.4 3 4.2 3 6 A3 3 0 0 1 -3 6 C-3 4.2 -1.4 2.4 0 0Z'   # a teardrop: pointed top, round bottom
+    rain = ''.join(f'<g transform="translate({x+10+i*9} {y+30*s+(i%2)*6})"><path class="raindrop" style="animation-delay:-{i*.37:.2f}s" d="{drop}" fill="var(--pp-w2)"/></g>' for i in range(5))
+    return f'{rain}<g {SH}><path transform="translate({x} {y}) scale({s})" d="{d}" fill="#9fb0ba"/></g>'
+
+def island_radar(x, y):
+    return (f'<g {SH}><path d="M{x-44} {y} Q{x-6} {y-22} {x+40} {y}Z" fill="var(--pp-g2)"/><path d="M{x-30} {y} Q{x-4} {y-12} {x+24} {y}Z" fill="var(--pp-g1)"/>'
+            f'<rect x="{x-2}" y="{y-34}" width="4" height="22" rx="2" fill="var(--pp-white)"/><rect x="{x-6}" y="{y-14}" width="12" height="6" rx="2" fill="var(--pp-white)"/></g>'
+            f'<g class="radarbar" style="transform-origin:{x}px {y-36}px"><rect x="{x-13}" y="{y-38}" width="26" height="4" rx="2" fill="var(--pp-accent)"/></g>'
+            f'<circle cx="{x}" cy="{y-36}" r="2" fill="var(--pp-ink2)"/>'
+            + ''.join(f'<path d="M{x+10+k*5} {y-46-k*3} a{8+k*5} {8+k*5} 0 0 1 {6+k*3} {8+k*5}" stroke="var(--pp-accent)" stroke-width="1.3" fill="none" opacity="{.7-k*.2:.1f}" class="radarping" style="animation-delay:{k*.4:.1f}s"/>' for k in range(3)))
+
+def wind_lines():
+    return ''.join(f'<path class="drift" style="animation-delay:-{i*2}s" d="M{x} {y} q10 -6 20 0 t20 0 q8 -4 6 -10" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" opacity=".9"/>' for i, (x, y) in enumerate([(206, 66), (230, 84), (196, 96)]))
+
+WAVES_SVG = f'''<svg viewBox="0 0 320 250" {FRAME} role="img" aria-label="Long, slow swells roll in from a storm far away on the left; short, choppy waves are whipped up by the local wind on the right. The Camp Ellis wave buoy rides them, and the Ram Island radar watches from its island.">
+  <rect width="320" height="250" fill="var(--pp-sky)"/>
+  {storm_cloud(14, 18, 1.05)}{sb_cloud(150, 18, .8, 3)}
+  <g transform="translate(286 30)">{sb_sun(9)}</g>
+  {wind_lines()}
+  {island_radar(250, 124)}
+  <g>{paperwave(120, 7, 150, 'var(--pp-w1)', 12)}</g>
+  <g>{paperwave(146, 6, 120, 'var(--pp-w2)', 10)}</g>
+  <g class="bob">{sb_buoy(132, 166, .9)}</g>
+  <g>{paperwave(168, 2.6, 22, 'var(--pp-w3)', 3)}</g>
+  <g>{paperwave(198, 2.2, 18, 'var(--pp-w3)', 2.6, 60, 'opacity=".75"')}</g>
+  {tab(64, 86, 112, 'Swell: from far away', h=18, cls='il-s il-b')}
+  {tab(250, 196, 128, 'Chop: from today’s wind', h=18, cls='il-s il-b')}
+  {tab(132, 228, 106, 'Camp Ellis buoy', h=18, cls='il-s il-b')}
+  {tab(250, 146, 70, 'Ram Island', h=16, cls='il-s il-b il-xs')}
+</svg>'''
+
+
+# ------------------------------------------------------------------ 0. meet the instruments: the bay from the woods to the open sea
+def _wx_tower(x, y, s=1):
+    """A little weather station: mast, spinning cups, and a wind vane."""
+    return (f'<g transform="translate({x} {y}) scale({s})"><g {SH}><rect x="-1.4" y="-34" width="2.8" height="34" rx="1.4" fill="var(--pp-white)"/>'
+            f'<rect x="-6" y="-14" width="12" height="8" rx="2" fill="var(--pp-white)"/><rect x="0" y="-27.7" width="11" height="1.4" rx=".7" fill="var(--pp-ink2)"/><path d="M10 -31 L15 -27 L10 -23Z" fill="var(--pp-accent)"/><rect x="-3" y="-28.6" width="3.4" height="3.2" rx="1" fill="var(--pp-ink2)"/></g>'
+            f'<g transform="translate(0 -36)"><g class="radarbar" style="transform-origin:0px 0px;animation-duration:1.1s">'
+            f'<rect x="-8" y="-.6" width="16" height="1.2" rx=".6" fill="var(--pp-ink2)"/><circle cx="-8" cy="0" r="2.2" fill="#0096D6"/><circle cx="8" cy="0" r="2.2" fill="#0096D6"/></g>'
+            f'<circle cx="0" cy="0" r="1.6" fill="var(--pp-ink2)"/></g></g>')
+
+def _marsh_post(x, y):
+    return (f'<g {SH}><rect x="{x-1.6}" y="{y-24}" width="3.2" height="30" rx="1.6" fill="var(--pp-white)"/><rect x="{x-5}" y="{y-28}" width="10" height="6" rx="2" fill="#2E9B80"/></g>')
+
+INSTR_SVG = f'''<svg viewBox="0 0 320 250" {FRAME} role="img" aria-label="Saco Bay in cut paper, from the land on the left to the open sea on the right: a weather station on a wooded hill, sensors in the salt marsh below it, a beach, water-quality buoys in the bay, a wave buoy on the sea, and the weather station and radar on Ram Island.">
+  <defs><clipPath id="instr-sea"><path d="M116 112 C150 128 150 158 160 176 C170 194 170 214 192 234 C202 244 210 252 218 262 H330 V112Z"/></clipPath><clipPath id="instr-land"><path d="M-10 -10 H118 V112 C150 128 150 158 160 176 C170 194 170 214 192 234 C202 244 210 252 220 262 H-10Z"/></clipPath><clipPath id="instr-wet"><rect x="0" y="142" width="330" height="130"/></clipPath></defs>
+  <rect width="320" height="250" fill="var(--pp-sky)"/>
+  <g transform="translate(300 28)">{sb_sun(9)}</g>{sb_cloud(150, 16, .8)}{sb_cloud(230, 46, .6, 4)}
+  <g {SH}><path d="M196 140 Q232 116 270 140Z" fill="var(--pp-g2)"/></g>
+  {_wx_tower(218, 134, .7)}
+  <g transform="translate(246 132)"><g {SH}><rect x="-1.5" y="-20" width="3" height="20" rx="1.5" fill="var(--pp-white)"/></g>
+    <g class="radarbar" style="transform-origin:0px -22px"><rect x="-10" y="-24" width="20" height="3.4" rx="1.7" fill="var(--pp-accent)"/></g></g>
+  <g>{paperwave(138, 3, 60, 'var(--pp-w3)', 9)}</g>
+  <g clip-path="url(#instr-sea)"><g>{paperwave(164, 4, 80, 'var(--pp-w2)', 11)}</g>
+    <g class="bob">{sb_buoy(206, 172, .55, body='#F26649', band='var(--pp-white)')}</g>
+    <g class="bob" style="animation-delay:-1s">{sb_buoy(292, 176, .55, body='#F26649', band='var(--pp-white)')}</g>
+    <g>{paperwave(192, 4, 64, 'var(--pp-w1)', 8)}</g>
+    <g class="bob" style="animation-delay:-2s">{sb_buoy(250, 206, .8)}</g></g>
+  <g clip-path="url(#instr-land)"><g {SH}><path d="M-4 160 L-4 108 C26 92 74 92 112 110 C132 119 150 128 210 138 V160Z" fill="var(--pp-g2)"/></g>
+  {sb_tree(14, 106, .9)}{sb_tree(32, 100, 1.05)}{sb_tree(92, 102, .85)}{sb_tree(108, 110, .7)}
+  {_wx_tower(62, 98, .9)}
+  <g {SH}><path d="M-4 146 C40 143 96 145 128 149 C152 152 180 155 210 157 V194 H-4Z" fill="var(--pp-g1)"/></g>
+  <path d="M-4 168 C22 163 44 171 70 166 C94 161 114 169 140 164" fill="none" stroke="var(--pp-w1)" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+  {sb_tufts([10, 26, 44, 60, 80, 98, 116, 134], 150, 12, 4)}
+  {sb_tufts([92, 112, 132], 186, 9, 6)}
+  {_marsh_post(84, 172)}
+  {sb_flowers([(20, 153), (54, 155), (104, 154), (126, 156)])}
+  <g {SH}><path d="M-4 186 C40 182 96 184 130 188 C152 191 180 193 210 195 V262 H-4Z" fill="var(--pp-sand)"/></g></g><path d="M18 214 q6 -4 12 0 M60 228 q5 -3 10 0 M104 206 q6 -4 12 0" stroke="#d9bf86" stroke-width="2" fill="none" stroke-linecap="round"/>
+  <circle cx="112" cy="230" r="1.3" fill="#f4b49a"/><circle cx="140" cy="220" r="1.3" fill="#fffdf7"/><circle cx="128" cy="242" r="1.3" fill="#ef9a94"/><circle cx="36" cy="236" r="1.3" fill="#fffdf7"/><circle cx="150" cy="238" r="1.3" fill="#f4b49a"/><circle cx="98" cy="246" r="1.3" fill="#fffdf7"/><circle cx="20" cy="222" r="1.3" fill="#ef9a94"/><circle cx="160" cy="230" r="1.3" fill="#fffdf7"/>
+  <path clip-path="url(#instr-wet)" d="M116 112 C150 128 150 158 160 176 C170 194 170 214 192 234 C202 244 210 252 218 262" fill="none" stroke="var(--pp-foam)" stroke-width="2.6" stroke-linecap="round" opacity=".8"/>
+  {tab(62, 46, 84, 'weather station', h=15, cls='il-s il-b il-xs')}
+  {tab(44, 176, 66, 'salt marsh', h=15, cls='il-s il-b il-xs')}
+  {tab(70, 226, 46, 'beach', h=15, cls='il-s il-b il-xs')}
+  {tab(232, 92, 74, 'island radar', h=15, cls='il-s il-b il-xs')}
+  {tab(250, 150, 80, 'water quality', h=15, cls='il-s il-b il-xs')}
+  {tab(250, 236, 64, 'wave buoy', h=15, cls='il-s il-b il-xs')}
 </svg>'''

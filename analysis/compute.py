@@ -273,6 +273,8 @@ def a_headlines(C, surge):
     out['gp_low'] = float(gm.max()); out['gp_month'] = gm.idxmax().strftime('%B %Y'); out['gp_max'] = float(gp.max())
     hs = C.H('camp-ellis').hs.dropna(); hs = hs[hs.index > hs.index.max() - pd.Timedelta(days=365)]
     out['wave'] = float(hs.max()); out['wave_t'] = hs.idxmax().strftime('%b %d, %Y')
+    ce_w = C.H('camp-ellis')[['hs', 'tp']].dropna(); ce_w = ce_w[ce_w.index > ce_w.index.max() - pd.Timedelta(days=365)]
+    out['hs_med'] = float(ce_w.hs.median()); out['swell_pct'] = float((ce_w.tp >= 9).mean() * 100)   # long swell: crests 9 s or more apart
     out['hw'] = surge['hw']; out['hw_t'] = surge['hw_t']; out['hw_storm'] = surge['hw_storm']
     return out
 
