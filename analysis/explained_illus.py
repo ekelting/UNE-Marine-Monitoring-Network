@@ -258,7 +258,7 @@ SAND_SVG = f'''<svg viewBox="0 0 320 282" {FRAME} role="img" aria-label="Map of 
   <g style="fill:var(--sw-arrow);font:700 8.5px var(--f-body)"><text x="270" y="79">E</text><text x="272" y="108">ESE</text><text x="284" y="146">SE</text></g>
   <text x="262" y="68" text-anchor="middle" style="fill:var(--sw-arrow);font:700 8.5px var(--f-body)">waves from</text>
   {tab(116, 100, 100, 'Sand drifts north', anchor='start', h=16, cls='il-s il-b il-xs')}
-  {tab(176, 192, 126, 'Camp Ellis: loses sand', anchor='start', h=16, cls='il-s il-b il-xs')}<path d="M180 192 L{_pt['campellis'][0]+2:.1f} {_pt['campellis'][1]:.1f}" stroke="var(--pp-card)" stroke-width="1.2" stroke-dasharray="2 3"/>
+  {tab(172, 176, 126, 'Camp Ellis: loses sand', anchor='start', h=16, cls='il-s il-b il-xs')}<path d="M176 182 L{_pt['campellis'][0]+2:.1f} {_pt['campellis'][1]:.1f}" stroke="var(--pp-card)" stroke-width="1.2" stroke-dasharray="2 3"/>
   {tab(8, 96, 70, 'Ferry Beach', anchor='start', h=15, cls='il-s il-b il-xs')}
   {tab(8, 22, 104, 'Old Orchard Beach', anchor='start', h=15, cls='il-s il-b il-xs')}<path d="M112 22 L{_pt['oob'][0]:.1f} {_pt['oob'][1]+4:.1f}" stroke="var(--pp-card)" stroke-width="1.2" stroke-dasharray="2 3"/>
   {tab(8, 152, 66, 'Saco River', anchor='start', h=15, cls='il-s il-b il-xs')}
@@ -393,6 +393,7 @@ SOIL_SVG = f'''<svg viewBox="0 0 320 230" {FRAME} role="img" aria-label="Paper s
     <path d="M0 90 C80 86 160 92 320 88 V230 H0Z" fill="var(--pp-s2)"/><path d="M0 124 C90 120 180 126 320 122 V230 H0Z" fill="var(--pp-s3)"/>
     <path d="M0 170 C80 166 200 172 320 168 V230 H0Z" fill="var(--pp-s4)"/>
     <path d="M0 46 C40 40 80 42 120 44 C180 40 260 42 320 44 V52 H0Z" fill="var(--pp-g2)"/></g>
+  {''.join(sb_tree(x, 46, k) for x, k in ((22, .95), (74, 1.15), (138, .9), (196, 1.2), (258, 1.0), (304, .85)))}
   {sb_tufts(list(range(10, 320, 26)), 47, 12, 9)}{sb_flowers([(24, 49), (62, 50), (116, 49), (178, 50), (232, 49), (296, 50)])}
   {''.join(f'<g {SH}><rect x="14" y="{y-13}" width="292" height="26" rx="13" fill="var(--pp-pill)"/></g>'
            f'<text x="26" y="{y-1}" class="il-l il-b" style="fill:var(--pp-pillink)">{dep} cm</text>'

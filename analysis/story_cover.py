@@ -219,7 +219,6 @@ def band_svg(sky=None, waves=None, sun="#ffd37a"):
             + bwave(214, 6, 260, waves[0], 'bb-a')
             + f'<g class="bb-bob">{sb_buoy(868, 238)}</g>'
             + bwave(240, 7, 320, waves[1], 'bb-b')
-            + bwave(268, 6, 240, waves[2], 'bb-c')
-            + f'<rect width="{Wb}" height="{Hb}" fill="url(#cv-paper)"/>')
+            + bwave(268, 6, 240, waves[2], 'bb-c'))
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {Wb} {Hb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
             f'{DEFS}{css}{body}</svg>')

@@ -82,3 +82,5 @@
 
 
 header.site *,header.site *::before,header.site *::after,footer.site *{animation:none!important}
+
+.endpage .endk{font:800 12.5px Figtree,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#00717A;margin-bottom:6px}

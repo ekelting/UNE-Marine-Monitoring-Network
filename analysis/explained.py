@@ -232,7 +232,7 @@ STORY = [
    'At Jordan Point the saltiest water carried the most algae, so this fall the gardens drifted in from the bay rather than down the river.'],
    'The sun sets the rhythm on land, too, a little way inland in the woods.',
    HOME_DATA + '#a-chlorophyll-how-much-algae-and-where-does-it-come-from', 'on Connecting the Data: Where does the algae come from?', ALGAE_SVG),
- ('c-woods', '#5B7F3A', '<svg class="ic" width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;vertical-align:-0.28em;flex:none"><circle cx="12" cy="12" r="12" fill="#E3EEDB"/><rect x="11" y="13" width="2" height="6" rx="1" fill="#8a633f"/><circle cx="12" cy="10" r="5.5" fill="#5B7F3A"/><circle cx="10.2" cy="8.4" r="1.6" fill="#8DBB86"/></svg>',
+ ('c-woods', '#5B7F3A', '<svg class="ic" width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;vertical-align:-0.28em;flex:none"><circle cx="12" cy="12" r="12" fill="#E3EEDB"/><rect x="11" y="13.5" width="2" height="5.5" rx="1" fill="#8a633f"/><g fill="#5B7F3A"><circle cx="9" cy="11" r="3.4"/><circle cx="15" cy="11" r="3.4"/><circle cx="12" cy="8" r="4.1"/><circle cx="12" cy="12" r="3.4"/></g><circle cx="10.4" cy="6.9" r="1.6" fill="#8DBB86"/><circle cx="8.1" cy="9.8" r="1.1" fill="#8DBB86"/></svg>',
    'The Warm Woods', 'Warmth sinks slowly into the soil', [
    'In the woods at UNE, sensors buried at several depths take the soil\u2019s temperature all day long. Each afternoon the sun warms the forest floor, and the warmth begins a slow trip downward.',
    f'It travels about 10 cm every {so["lag10"]:.1f} hours, fading as it goes. Just under the leaves the soil swings about {dT(so["amp"][0])} each day; by 45 cm the swing is almost gone, and the deep soil hardly knows night from day.'],
@@ -256,7 +256,7 @@ COVER = (f'<div class="bookpage cover" data-t="Contents"><div class="coverban">{
          f'<h1>Once Upon a Tide</h1><p>{WORDS[len(STORY)-1]} short chapters about our coast, told with moving pictures, our own instruments, and more than a century of records.</p>'
          f'<button class="cover-go" type="button">Start reading →</button></div></div>'
          f'<nav class="toc" aria-label="Contents"><h2>Contents</h2><ol>{TOC}</ol><div class="units">{theme.units_ctl("u-si", "u-us")}</div></nav></div>')
-END = ('<div class="bookpage endpage" data-t="The end"><h2>The end, for now.</h2><p>The instruments keep measuring, so the story keeps changing. Every chart, number, and method behind these chapters is on Connecting the Data.</p>'
+END = ('<div class="bookpage endpage" data-t="The end"><div class="endk">The end, for now</div><h2>Only tide will tell.</h2><p>Will the sea keep creeping up? Where will next winter\u2019s storms carry the sand? The instruments keep measuring every hour, so the story keeps going. Every chart, number, and method behind these chapters is on Connecting the Data.</p>'
        f'<div class="btns"><a href="{HOME_DATA}">See all the data →</a><button type="button" id="again">Back to the start</button></div></div>')
 
 BOOK_JS = r"""

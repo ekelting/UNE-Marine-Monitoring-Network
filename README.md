@@ -1,4 +1,6 @@
-# 🌊 UNE Marine Monitoring Network
+# 🌊 Current Analysis: Saco Bay
+
+*The website behind Current Analysis: Saco Bay, built on data from the University of New England Marine and Environmental Monitoring program. (This repository is still called UNE-Marine-Monitoring-Network so existing links keep working.)*
 
 **Live website: <https://ekelting.github.io/UNE-Marine-Monitoring-Network/>**
 
