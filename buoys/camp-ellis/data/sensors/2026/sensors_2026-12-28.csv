@@ -3,10 +3,10 @@ timestamp,sensorPosition,data_type_name,unit_type,units,value,latitude,longitude
 2026-12-28T00:05:11.000Z,3,bm_do_temperature_mean_16bits,temperature,°C,9.338000000000001,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:05:11.000Z,3,bm_do_saturation_pct_mean_18bits,percentage,%,86.94200000000001,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:05:11.000Z,3,bm_do_salinity_mean_13bits,mass_ratio,parts per thousand,35.0,43.4738,-70.3605,0x6f5c4cdc
-2026-12-28T00:05:11.000Z,3,bm_do_quality_mean_10bits,quality_ratio,unitless,0.902,43.4738,-70.3605,0x6f5c4cdc
+2026-12-28T00:05:11.000Z,3,bm_do_mg_per_l_mean_17bits,mass_concentration,mg/L,8.079,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:05:11.000Z,2,aanderaa_temperature_mean_13bits,temperature,°C,9.09,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:05:11.000Z,2,aanderaa_std_tilt_mean_8bits,tilt,rad,0.01,43.4738,-70.3605,0x6f5c4cdc
-2026-12-28T00:05:11.000Z,3,bm_do_mg_per_l_mean_17bits,mass_concentration,mg/L,8.079,43.4738,-70.3605,0x6f5c4cdc
+2026-12-28T00:05:11.000Z,3,bm_do_quality_mean_10bits,quality_ratio,unitless,0.902,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:05:11.000Z,2,aanderaa_direction_circ_std_13bits,direction,rad,0.221,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:05:11.000Z,2,aanderaa_direction_circ_mean_13bits,direction,rad,2.435,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:05:11.000Z,2,aanderaa_abs_tilt_mean_8bits,tilt,rad,0.14,43.4738,-70.3605,0x6f5c4cdc
@@ -14,26 +14,26 @@ timestamp,sensorPosition,data_type_name,unit_type,units,value,latitude,longitude
 2026-12-28T00:05:11.000Z,2,aanderaa_abs_speed_mean_15bits,speed,cm/s,5.95,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:05:11.000Z,2,aanderaa_reading_count_10bits,reading_count,count,5.0,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:35:11.000Z,2,aanderaa_temperature_mean_13bits,temperature,°C,9.09,43.4738,-70.3605,0x6f5c4cdc
+2026-12-28T00:35:11.000Z,3,bm_do_temperature_mean_16bits,temperature,°C,9.31,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:35:11.000Z,3,bm_do_saturation_pct_mean_18bits,percentage,%,87.159,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:35:11.000Z,3,bm_do_salinity_mean_13bits,mass_ratio,parts per thousand,35.0,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:35:11.000Z,3,bm_do_quality_mean_10bits,quality_ratio,unitless,0.904,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:35:11.000Z,3,bm_do_mg_per_l_mean_17bits,mass_concentration,mg/L,8.101,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:35:11.000Z,2,aanderaa_std_tilt_mean_8bits,tilt,rad,0.01,43.4738,-70.3605,0x6f5c4cdc
-2026-12-28T00:35:11.000Z,3,bm_do_temperature_mean_16bits,temperature,°C,9.31,43.4738,-70.3605,0x6f5c4cdc
+2026-12-28T00:35:11.000Z,2,aanderaa_abs_speed_std_15bits,speed,cm/s,1.26,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:35:11.000Z,2,aanderaa_direction_circ_std_13bits,direction,rad,0.264,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:35:11.000Z,2,aanderaa_direction_circ_mean_13bits,direction,rad,2.38,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:35:11.000Z,2,aanderaa_abs_tilt_mean_8bits,tilt,rad,0.1,43.4738,-70.3605,0x6f5c4cdc
-2026-12-28T00:35:11.000Z,2,aanderaa_abs_speed_std_15bits,speed,cm/s,1.26,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:35:11.000Z,2,aanderaa_abs_speed_mean_15bits,speed,cm/s,3.92,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:35:11.000Z,1,bm_soft_temperature_mean_13bits,temperature,°C,8.01,43.4738,-70.3605,0x6f5c4cdc
 2026-12-28T00:35:11.000Z,2,aanderaa_reading_count_10bits,reading_count,count,5.0,43.4738,-70.3605,0x6f5c4cdc
-2026-12-28T01:05:11.000Z,3,bm_do_temperature_mean_16bits,temperature,°C,9.32,43.4738333,-70.36055,0x6f5c4cdc
+2026-12-28T01:05:11.000Z,2,aanderaa_temperature_mean_13bits,temperature,°C,9.09,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:05:11.000Z,3,bm_do_saturation_pct_mean_18bits,percentage,%,86.662,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:05:11.000Z,3,bm_do_salinity_mean_13bits,mass_ratio,parts per thousand,35.0,43.4738333,-70.36055,0x6f5c4cdc
-2026-12-28T01:05:11.000Z,3,bm_do_mg_per_l_mean_17bits,mass_concentration,mg/L,8.053,43.4738333,-70.36055,0x6f5c4cdc
-2026-12-28T01:05:11.000Z,2,aanderaa_temperature_mean_13bits,temperature,°C,9.09,43.4738333,-70.36055,0x6f5c4cdc
-2026-12-28T01:05:11.000Z,2,aanderaa_std_tilt_mean_8bits,tilt,rad,0.01,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:05:11.000Z,3,bm_do_quality_mean_10bits,quality_ratio,unitless,0.904,43.4738333,-70.36055,0x6f5c4cdc
+2026-12-28T01:05:11.000Z,3,bm_do_mg_per_l_mean_17bits,mass_concentration,mg/L,8.053,43.4738333,-70.36055,0x6f5c4cdc
+2026-12-28T01:05:11.000Z,2,aanderaa_std_tilt_mean_8bits,tilt,rad,0.01,43.4738333,-70.36055,0x6f5c4cdc
+2026-12-28T01:05:11.000Z,3,bm_do_temperature_mean_16bits,temperature,°C,9.32,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:05:11.000Z,2,aanderaa_direction_circ_std_13bits,direction,rad,0.505,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:05:11.000Z,2,aanderaa_direction_circ_mean_13bits,direction,rad,3.165,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:05:11.000Z,2,aanderaa_abs_tilt_mean_8bits,tilt,rad,0.07,43.4738333,-70.36055,0x6f5c4cdc
@@ -41,17 +41,45 @@ timestamp,sensorPosition,data_type_name,unit_type,units,value,latitude,longitude
 2026-12-28T01:05:11.000Z,2,aanderaa_abs_speed_mean_15bits,speed,cm/s,3.5700000000000003,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:05:11.000Z,1,bm_soft_temperature_mean_13bits,temperature,°C,8.14,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:05:11.000Z,2,aanderaa_reading_count_10bits,reading_count,count,5.0,43.4738333,-70.36055,0x6f5c4cdc
+2026-12-28T01:35:11.000Z,3,bm_do_temperature_mean_16bits,temperature,°C,9.329,43.4738333,-70.36055,0x6f5c4cdc
+2026-12-28T01:35:11.000Z,3,bm_do_saturation_pct_mean_18bits,percentage,%,86.37,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:35:11.000Z,3,bm_do_salinity_mean_13bits,mass_ratio,parts per thousand,35.0,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:35:11.000Z,3,bm_do_quality_mean_10bits,quality_ratio,unitless,0.904,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:35:11.000Z,3,bm_do_mg_per_l_mean_17bits,mass_concentration,mg/L,8.023,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:35:11.000Z,2,aanderaa_temperature_mean_13bits,temperature,°C,9.120000000000001,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:35:11.000Z,2,aanderaa_std_tilt_mean_8bits,tilt,rad,0.01,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:35:11.000Z,2,aanderaa_reading_count_10bits,reading_count,count,5.0,43.4738333,-70.36055,0x6f5c4cdc
-2026-12-28T01:35:11.000Z,2,aanderaa_abs_tilt_mean_8bits,tilt,rad,0.09,43.4738333,-70.36055,0x6f5c4cdc
+2026-12-28T01:35:11.000Z,2,aanderaa_direction_circ_std_13bits,direction,rad,0.5650000000000001,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:35:11.000Z,2,aanderaa_direction_circ_mean_13bits,direction,rad,4.33,43.4738333,-70.36055,0x6f5c4cdc
+2026-12-28T01:35:11.000Z,2,aanderaa_abs_tilt_mean_8bits,tilt,rad,0.09,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:35:11.000Z,2,aanderaa_abs_speed_std_15bits,speed,cm/s,0.61,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:35:11.000Z,2,aanderaa_abs_speed_mean_15bits,speed,cm/s,3.11,43.4738333,-70.36055,0x6f5c4cdc
 2026-12-28T01:35:11.000Z,1,bm_soft_temperature_mean_13bits,temperature,°C,8.06,43.4738333,-70.36055,0x6f5c4cdc
-2026-12-28T01:35:11.000Z,3,bm_do_saturation_pct_mean_18bits,percentage,%,86.37,43.4738333,-70.36055,0x6f5c4cdc
-2026-12-28T01:35:11.000Z,2,aanderaa_direction_circ_std_13bits,direction,rad,0.5650000000000001,43.4738333,-70.36055,0x6f5c4cdc
-2026-12-28T01:35:11.000Z,3,bm_do_temperature_mean_16bits,temperature,°C,9.329,43.4738333,-70.36055,0x6f5c4cdc
+2026-12-28T02:05:11.000Z,3,bm_do_saturation_pct_mean_18bits,percentage,%,86.476,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:05:11.000Z,3,bm_do_salinity_mean_13bits,mass_ratio,parts per thousand,35.0,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:05:11.000Z,3,bm_do_quality_mean_10bits,quality_ratio,unitless,0.904,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:05:11.000Z,3,bm_do_temperature_mean_16bits,temperature,°C,9.329,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:05:11.000Z,3,bm_do_mg_per_l_mean_17bits,mass_concentration,mg/L,8.031,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:05:11.000Z,2,aanderaa_temperature_mean_13bits,temperature,°C,9.14,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:05:11.000Z,2,aanderaa_std_tilt_mean_8bits,tilt,rad,0.01,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:05:11.000Z,2,aanderaa_abs_tilt_mean_8bits,tilt,rad,0.11,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:05:11.000Z,2,aanderaa_direction_circ_std_13bits,direction,rad,0.443,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:05:11.000Z,2,aanderaa_direction_circ_mean_13bits,direction,rad,3.197,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:05:11.000Z,2,aanderaa_abs_speed_std_15bits,speed,cm/s,0.62,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:05:11.000Z,2,aanderaa_abs_speed_mean_15bits,speed,cm/s,2.47,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:05:11.000Z,1,bm_soft_temperature_mean_13bits,temperature,°C,7.98,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:05:11.000Z,2,aanderaa_reading_count_10bits,reading_count,count,5.0,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:35:11.000Z,3,bm_do_salinity_mean_13bits,mass_ratio,parts per thousand,35.0,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:35:11.000Z,3,bm_do_quality_mean_10bits,quality_ratio,unitless,0.904,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:35:11.000Z,3,bm_do_mg_per_l_mean_17bits,mass_concentration,mg/L,8.028,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:35:11.000Z,2,aanderaa_temperature_mean_13bits,temperature,°C,9.16,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:35:11.000Z,2,aanderaa_std_tilt_mean_8bits,tilt,rad,0.01,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:35:11.000Z,2,aanderaa_reading_count_10bits,reading_count,count,5.0,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:35:11.000Z,2,aanderaa_abs_tilt_mean_8bits,tilt,rad,0.09,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:35:11.000Z,2,aanderaa_direction_circ_mean_13bits,direction,rad,4.263,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:35:11.000Z,2,aanderaa_abs_speed_std_15bits,speed,cm/s,0.72,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:35:11.000Z,2,aanderaa_abs_speed_mean_15bits,speed,cm/s,3.14,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:35:11.000Z,1,bm_soft_temperature_mean_13bits,temperature,°C,8.040000000000001,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:35:11.000Z,3,bm_do_saturation_pct_mean_18bits,percentage,%,86.495,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:35:11.000Z,2,aanderaa_direction_circ_std_13bits,direction,rad,0.642,43.4738167,-70.3605667,0x6f5c4cdc
+2026-12-28T02:35:11.000Z,3,bm_do_temperature_mean_16bits,temperature,°C,9.347000000000001,43.4738167,-70.3605667,0x6f5c4cdc
