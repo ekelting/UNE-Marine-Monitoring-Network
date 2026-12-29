@@ -317,5 +317,23 @@ def rose(vals, tips, centre='', label='', vmax=None, shore=None, freq=None, geo=
     return f'<svg class="chart-svg" viewBox="{vb}" role="img" aria-label="{html.escape(label)}">' + ''.join(out) + '</svg>'
 
 
+def map_svg(geo, dot='#231F20'):
+    """A real little map (a json from tools/make_jetty_map.py) as its own see-through SVG, to sit under a Plotly rose:
+    the circle of radius 1 matches the rose's outer ring. North up."""
+    to = lambda ring: 'M' + ' L'.join(f'{x * 100:.1f} {y * 100:.1f}' for x, y in ring) + 'Z'
+    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200" width="100%" height="100%" aria-hidden="true">'
+         '<defs><clipPath id="rmc"><circle r="100"/></clipPath></defs><g clip-path="url(#rmc)" opacity=".55">'
+         f'<path d="{"".join(to(r) for r in geo["land"])}" fill="#EFE6D2" fill-rule="evenodd" stroke="#D2C4A3" stroke-width=".5"/>']
+    if geo.get('jetty'):
+        o.append(f'<path d="{"".join(to(r) for r in geo["jetty"])}" fill="#8E918B" stroke="#8E918B" stroke-width="1.2" stroke-linejoin="round"/>')
+    o.append('</g>')
+    for x, y, t, k in geo.get('labels', []):
+        st = 'font-size="5.2" font-style="italic" fill="#7D9AA8"' if k == 'water' else 'font-size="5.6" font-weight="700" fill="#9C8A66" fill-opacity=".85"'
+        o.append(f'<text x="{x * 100:.1f}" y="{y * 100:.1f}" {st} text-anchor="middle" font-family="Figtree,sans-serif">{html.escape(t)}</text>')
+    for gx, gy in geo.get('gauges', []):
+        o.append(f'<circle cx="{gx * 100:.1f}" cy="{gy * 100:.1f}" r="1.8" fill="{dot}" stroke="#fff" stroke-width=".6"/>')
+    return ''.join(o) + '</svg>'
+
+
 def sector(deg):
     return int(((deg % 360) + 11.25) // 22.5) % 16

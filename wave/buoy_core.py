@@ -207,6 +207,10 @@ class BuoyData:
 def clean(raw, spec, files):
     qc = {}
     raw = raw.drop_duplicates(subset=['t', 'src', 'hs', 'pres'])
+    # wave readings the station's people know are wrong (listed under "Known bad data" in its Box README): left out
+    for p in CFG.get('wave_bad_periods', []):
+        t0, t1 = pd.Timestamp(p['from']).tz_convert('UTC'), pd.Timestamp(p['to']).tz_convert('UTC')
+        raw = raw[~((raw['t'] >= t0) & (raw['t'] <= t1))]
 
     # --- where is the mooring? drop deployment transit / off-station points
     lat0, lon0 = raw['lat'].median(), raw['lon'].median()

@@ -78,8 +78,11 @@ def main():
         if r.returncode:
             print(f'::error::{b["name"]} failed to build (exit {r.returncode}); its previous page is not updated this hour')
             failed.append(b['name'])
+    TAKEN = {'saco-bay'}                  # addresses now used by other pages (saco-bay is the storybook): never write a redirect there
     for b in buoys:                       # old addresses of renamed buoys forward to the current page
         for old in b.get('aliases') or []:
+            if old in TAKEN:
+                continue
             os.makedirs(os.path.join(a.out, old), exist_ok=True)
             page = (f'<!doctype html><meta charset="utf-8"><title>Moved to {b["name"]}</title>'
                     f'<meta http-equiv="refresh" content="0; url=../{b["slug"]}/"><link rel="canonical" href="../{b["slug"]}/">'

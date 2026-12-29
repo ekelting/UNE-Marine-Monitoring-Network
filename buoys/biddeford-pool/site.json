@@ -8,8 +8,8 @@
   "deployed_utc": "2026-02-02T12:00:00Z",
   "settled_utc": "2026-02-03T00:00:00Z",
   "waves_fetch_start_utc": "2026-02-02T00:00:00Z",
-  "mooring_lat": 43.4376128,
-  "mooring_lon": -70.3492272,
+  "mooring_lat": 43.43769,
+  "mooring_lon": -70.3493,
   "depth_m": 7.92,
   "depth_note": "at low tide, from the NOAA nautical chart",
   "river_note": "",
@@ -125,9 +125,21 @@
   "color": "#4a3aa7",
   "sensor_bad_periods": [
     {
+      "from": "2026-07-09T12:45:00-04:00",
+      "to": "2026-07-09T13:45:00-04:00",
+      "note": "Jul 9: the mooring was disturbed for about an hour (probably a short service visit): the current meter measured its own motion (Box README)."
+    },
+    {
       "from": "2026-12-18T00:00:00-05:00",
       "note": "The buoy stopped sending waves and GPS on Dec 16; from Dec 18 the mooring sensors read temperatures seawater cannot reach (59 °F, then below freezing), so they are treated as out of the water."
     }
   ],
-  "wave_full": true
+  "wave_full": true,
+  "wave_bad_periods": [
+    {
+      "from": "2026-02-08T00:55:00-05:00",
+      "to": "2026-02-08T02:05:00-05:00",
+      "note": "Feb 8: three wave heights of 3.3 to 4.6 m in an hour between readings of about 1.1 m, while Camp Ellis read about 1.1 m all along: not real waves (Box README)."
+    }
+  ]
 }

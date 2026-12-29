@@ -3,8 +3,8 @@
     "slug": "camp-ellis",
     "kind": "wave",
     "name": "Camp Ellis",
-    "lat": 43.4727,
-    "lon": -70.36053,
+    "lat": 43.47372,
+    "lon": -70.3606,
     "color": "#2a78d6",
     "legacy_repo": "UNE-Camp-Ellis-SPOT-32787C"
   },
@@ -12,8 +12,8 @@
     "slug": "biddeford-pool",
     "kind": "wave",
     "name": "Biddeford Pool",
-    "lat": 43.4376128,
-    "lon": -70.3492272,
+    "lat": 43.43769,
+    "lon": -70.3493,
     "color": "#4a3aa7",
     "legacy_repo": "UNE-Biddeford-Pool-SPOT-32905C"
   },

@@ -213,11 +213,13 @@ ICONS = {
 }
 
 # (id, colour, icon, title, contents line, paragraphs, closing line, data link, link label, picture)
+_DIR16 = ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast',
+          'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest']   # where the most wave energy comes from (analysis: littoral drift)
 STORY = [
  ('c-instruments', '#00717A', ICONS['instruments'], 'Meet the Instruments', f'{_NINST_W} instruments, {_NPLACE_W} places', [
    f'Before the story begins, meet the storytellers. Around Saco Bay, UNE keeps {_NINST_W.lower()} instruments at {_NPLACE_W.lower()} places, on the water and on land, and every hour they send home what they have measured.',
-   'Out on the water, wave buoys off Camp Ellis and Biddeford Pool ride the swells and measure every wave. Water-quality buoys at Wood Island, Jordan Point, Old Orchard Beach, Goose Rocks Beach, and off Camp Ellis sample the water itself: how salty, how warm, how much oxygen, and how green.',
-   'On Ram Island, a weather station feels the wind and a radar watches the whole bay. In the salt marshes, sensors follow the water as it rises and falls, and in the 363 Acre Woods a weather station and buried thermometers follow the sun.',
+   'Out on the water, wave buoys off Camp Ellis and Biddeford Pool ride the swells and measure every wave. Water-quality buoys at Wood Island, Jordan Point, Old Orchard Beach, Goose Rocks Beach, and off Camp Ellis sample the water itself: how salty, how warm, how much oxygen, and how green. In spring 2026, two wave gauges sat on the sea floor beside the Camp Ellis jetty.',
+   'On Ram Island, a weather station feels the wind, a radar watches the whole bay, and a seismometer in the house feels the ground shake, from the surf on the rocks to earthquakes far away. In the salt marshes, sensors follow the water as it rises and falls, and in the 363 Acre Woods a weather station and buried thermometers follow the sun.',
    'For the long view, we borrow records from NOAA and the USGS, some reaching back more than a century.'],
    'Our story starts with the oldest of those records: a tide gauge in Portland.',
    '../#stations', 'on the station map', INSTR_SVG),
@@ -236,11 +238,13 @@ STORY = [
  ('c-waves', '#163E70', ICONS['waves'], 'The Waves', 'Swell from far away, chop from nearby', [
    'Every wave that reaches Camp Ellis brings a little news from somewhere else. Long, slow swells, with crests nine seconds or more apart, were raised by storms far out over the Gulf of Maine and the Atlantic. Short, choppy waves are made by today\u2019s wind, close to home.',
    f'Our wave buoy off Camp Ellis rides every one of them. In a typical hour the waves were about {L(h["hs_med"])} high, and in about {h["swell_pct"]:.0f}% of hours the strongest waves were long swells. The biggest, {L(h["wave"])}, arrived on {_wave_day}' + (', the same day as the year\u2019s biggest storm surge.' if _same_day else '.'),
-   f'From Ram Island, a radar keeps watch over the whole bay. Once the wind passes about 10 mph, the roughened water lights up on its screen, brighter as the waves build. It counts boats too: about {_boats:.0f}% more on weekends.'],
+   f'From Ram Island, a radar keeps watch over the whole bay. Once the wind passes about 10 mph, the roughened water lights up on its screen, brighter as the waves build. It counts boats too: about {_boats:.0f}% more on weekends.',
+   'In spring 2026, two gauges on the sea floor beside the Camp Ellis jetty met the same waves right at the rocks. By the time the waves got there, they were only about half to two-thirds as high as out at the buoy. On Ram Island, the seismometer feels big surf too, as a rumble in the ground.'],
    'Waves do more than splash. Each one picks up a little sand and sets it down a little farther along.',
    '../camp-ellis/', 'on the Camp Ellis wave buoy page', WAVES_SVG),
  ('c-sand', '#9A6B2E', ICONS['sand'], 'The Wandering Sand', f'{d["net_dir"].capitalize()}, away from Camp Ellis' if d['net_dir'] == 'north' else f'Mostly {d["net_dir"]}', [
-   'Waves at Camp Ellis roll in from the east, east-southeast, and southeast, a little south of straight on. Each one nudges the sand a few inches north, and over a year the beach moves like a slow conveyor belt.',
+   f'Waves at Camp Ellis roll in mostly from the {_DIR16[d["top_dirs"][0]]} and {_DIR16[d["top_dirs"][1]]}, on average a little south of straight on. Each one nudges the sand a few inches north, and over a year the beach moves like a slow conveyor belt.'
+   if d['net_dir'] == 'north' else f'Waves at Camp Ellis roll in mostly from the {_DIR16[d["top_dirs"][0]]} and {_DIR16[d["top_dirs"][1]]}.',
    'The jetty at the river mouth blocks new sand from the Saco River, so Camp Ellis loses sand while the beaches to the north gain it. The land keeps the same record: over decades, Pine Point has grown and Camp Ellis has worn away.',
    f'Storms do most of the carrying. They filled only {d["storm_hours"]:.0f}% of the hours but moved about {d["storm_share_k"]:.0f}% of the sand, and one storm, on {topstorm[0].rsplit(",", 1)[0]}, moved about {topstorm[1]/d["total"]*100:.0f}% of the whole year\u2019s sand by itself.',
    '<span class="tryit"><b>Try it yourself:</b> in the <a href="https://ekelting.github.io/shoreline-sandbox/">Shoreline Sandbox</a> you can build a jetty, send a nor\u2019easter, and watch the beach erode or grow.</span>'],

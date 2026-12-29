@@ -14,6 +14,7 @@ import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'shared'))
 import mapjs  # noqa: E402
 import chartfit  # noqa: E402
+import minipage  # noqa: E402
 import wavefull  # noqa: E402
 import explain  # noqa: E402
 import theme  # noqa: E402
@@ -343,7 +344,7 @@ def build_sensor_figs(SS):
     spd = [s for s in SS['series'] if s['group'] == 'cur_speed']
     drs = [s for s in SS['series'] if s['group'] == 'cur_dir']
     if spd and drs:
-        sp, dr = H[spd[0]['col']] * 100, H[drs[0]['col']]
+        sp, dr = H[spd[0]['col']] * 100, (H[drs[0]['col']] - 14.4) % 360   # the ZPulse current meter reads from magnetic north (its compass has no declination setting): turn to true north, 14.4° W (NOAA WMM2025), as UNE's data site does
         ok = sp.notna() & dr.notna()
         if ok.sum() > 10:
             sector = ((dr[ok] % 360 + 11.25) // 22.5 % 16).astype(int).map(lambda i: bc.COMPASS16[i])
@@ -359,8 +360,8 @@ def build_sensor_figs(SS):
                            radialaxis=dict(ticksuffix='%', angle=90)),
                 legend=dict(title=dict(text='Current speed'), x=0.72, y=0.5, yanchor='middle'), height=380))
             gparts.setdefault('cur_speed', []).append(theme.panel('Current direction', 'Which way the water flows. Distance from the centre = % of hours.',
-                '<div id="sens_rose" class="chart"></div><p class="t-sub" style="margin:6px 0 0">Direction as reported by the current sensor '
-                '(most current meters report the direction the water flows <i>toward</i>).</p>'))
+                '<div id="sens_rose" class="chart"></div><p class="t-sub" style="margin:6px 0 0">The direction the water flows <i>toward</i>, from the current sensor, '
+                'turned from magnetic to true north (14.4° west here), as UNE’s data site does, so it lines up with the faint map underneath.</p>'))
             parts.append(gparts['cur_speed'][-1])
     rng = f"{bc.local(pd.DatetimeIndex([SS['first']]))[0]:%b %d, %Y} → {bc.local(pd.DatetimeIndex([SS['last']]))[0]:%b %d, %Y}"
     table = ''.join(f"<tr><td>{s['emoji']} {esc(s['name'])}</td><td>{esc(s['pos_txt'])}</td><td>{esc(s['units'])}</td>"
@@ -801,10 +802,18 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     mapdata = figs.pop('_mapdata', None) or mapjs.mapdata(dict(lat=bc.CFG.get('mooring_lat'), lon=bc.CFG.get('mooring_lon'), kind='wave',
                                                                label=bc.SITE_SHORT), bc.SISTER_SITES)
     fig_json = json.dumps(figs, default=str, ensure_ascii=False)
+    # a real little map (coast, islands, jetties; OpenStreetMap) under the direction roses, made by tools/make_jetty_map.py
+    mp_path = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 'maps', slug_here + '.json')
+    rosemaps = {}
+    if _os.path.exists(mp_path):
+        msvg = minipage.map_svg(json.load(open(mp_path)), dot='#A07612')
+        rosemaps = {'rose': msvg, 'sens_rose': msvg}
+        BODY = BODY.replace('<div id="rose" class="chart"></div>', '<div id="rose" class="chart"></div><p class="t-sub" style="margin:6px 0 0">'
+                            'The faint map underneath shows the coast about 4 km (2.5 mi) around the buoy (dot), north up (OpenStreetMap).</p>', 1)
     page = TEMPLATE.replace('%%BODY%%', BODY)
     for k, v in {
         '%%MAPHEAD%%': mapjs.HEAD, '%%CHARTFIT%%': chartfit.JS, '%%MAPCSS%%': mapjs.CSS, '%%MAPJS%%': mapjs.JS.replace('%%MAPDATA%%', mapdata), '%%LEGEND%%': mapjs.LEGEND, '%%EXCSS%%': explain.CSS, '%%EXPLAIN%%': explain_html,
-        '%%PLOTLY_TAG%%': plotly_tag, '%%FIGS%%': fig_json, '%%SENSORS%%': sensor_block, '%%HOWTO%%': howto,
+        '%%PLOTLY_TAG%%': plotly_tag, '%%FIGS%%': fig_json, '%%ROSEMAPS%%': json.dumps(rosemaps), '%%SENSORS%%': sensor_block, '%%HOWTO%%': howto,
         '%%DOWNLOADS%%': dl, '%%TIDES%%': json.dumps(tides or []), '%%TIDE_ST%%': json.dumps(str(bc.CFG.get('tide_station') or '')),
         '%%TZ%%': json.dumps(str(bc.LOCAL_TZ)), '%%WHERE%%': where, '%%HEALTH_NOTE%%': health_note, '%%SISTERS%%': sisters,
         '%%FOOTSRC%%': (f'from <a href="{bc.REPO_URL}">{bc.GITHUB_USER}/{bc.GITHUB_REPO}</a> on GitHub' if mode == 'web'
@@ -990,6 +999,17 @@ code{background:var(--chip);padding:1px 5px;border-radius:5px}
 %%PLOTLY_TAG%%
 <script>
 const FIGS = %%FIGS%%;
+const ROSEMAPS = %%ROSEMAPS%%;
+// put the little map under a rose, lined up with its outer ring (re-done whenever Plotly redraws it)
+function placeRoseMap(el, svg){
+  const fl = el._fullLayout, sp = fl && fl.polar && fl.polar._subplot;
+  if (!sp || !sp.radius) return;
+  let m = el.querySelector(':scope > .rosemap');
+  if (!m){ m = document.createElement('div'); m.className = 'rosemap'; m.innerHTML = svg.replaceAll('rmc', el.id + '-rmc');
+           m.style.cssText = 'position:absolute;pointer-events:none;z-index:0'; el.style.position = 'relative'; el.prepend(m); }
+  const r = sp.radius;
+  Object.assign(m.style, {left:(sp.cx - r)+'px', top:(sp.cy - r)+'px', width:(2*r)+'px', height:(2*r)+'px'});
+}
 function unitKey(){ return unit==='m' ? 'metric' : 'us'; }
 %%MAPJS%%
 const M2FT = 3.28084;
@@ -1117,6 +1137,8 @@ function render(){
     if (id==='timeline') shadeByZoom(el, L);
     try {
       const p = Plotly.react(el,f.data,L,cfg);
+      if (ROSEMAPS[id]) { Promise.resolve(p).then(()=>placeRoseMap(el, ROSEMAPS[id]));
+        if (!el._rmHook && el.on){ el._rmHook = 1; el.on('plotly_afterplot', ()=>placeRoseMap(el, ROSEMAPS[id])); } }
       // raster layers must be added after the new base style has loaded, or MapLibre drops them
       if (L.map) { const lay = (mapMode==='chart') ? chartLayers : [];
         Promise.resolve(p).then(()=>setTimeout(()=>Plotly.relayout(el, {'map.layers': lay}), 150)); }

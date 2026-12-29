@@ -128,7 +128,8 @@ def build(data_dir, out_dir):
                 f'<p><b>Waves from the {mp.D16[worst]}</b> lose the most on the way in, keeping about {vals[worst] * 100:.0f}%.</p>'
                 f'<div class="wxkey" style="margin:14px 0 0"><span>less reaches the jetty</span><span class="gr" style="background:linear-gradient(90deg,{",".join(mp.ROSE)})"></span><span>more</span></div>'
                 f'<p class="t-sub" style="margin-top:8px">Wave direction (where the waves come from) at the Camp Ellis buoy, hours with waves over 0.25 m (10 in) offshore and at least 20 hours from a direction. '
-                f'The grey band round the edge shows how often waves came from each direction. The map underneath shows the coast and jetties about 1.3 km (0.8 mi) around the gauges (dots: west and east gauge; OpenStreetMap). Beach angle from the Maine Geological Survey. Hover for numbers.</p></div>')
+                f'The grey band round the edge shows how often waves came from each direction. The map underneath shows the coast and jetties about 1.3 km (0.8 mi) around the gauges (dots: west and east gauge; OpenStreetMap). Beach angle from the Maine Geological Survey. The new jetty spur is not on the map yet, and the gauge spots are approximate (within about 100 m). Hover for numbers.</p>'
+                f'<p class="t-sub" style="margin-top:6px">The direction is measured at the buoy, about 1.5 km (1 mi) offshore. On the way in, waves bend as the water gets shallower and around the end of the jetty, and the jetty blocks some of them, so the share reaching the gauges includes all of that.</p></div>')
         pb = theme.panel('Which waves reach the jetty?', 'How much of the offshore wave height arrives at the gauges, by the direction the waves come from.',
                          f'<div class="rose-wrap">{mp.rose(vals, tips, "jetty", "Share of offshore wave height reaching the jetty by direction", shore=SHORE_NORMAL, freq=list(share), geo=dict(JETTY_MAP, colors=[WEST, EAST]))}{side}</div>', wide=True)
     # tide: higher water lets bigger waves in
@@ -211,7 +212,7 @@ def build(data_dir, out_dir):
             ('patterns', 'patterns', f'<div class="panels">{pa}{pb}{pc}</div>'),
             ('big-events', 'big events', f'<div class="panels">{be}</div>'),
             ('full-record', 'full record', f'<div class="panels">{fr}</div>')]
-    dl = theme.dl_menu(f'<a href="data/{cfg["data_file"]}" download>Every burst, both gauges (CSV) ↓</a>')
+    dl = theme.dl_menu(f'<a href="data/{cfg["data_file"]}" download>Every burst, both gauges (CSV) ↓</a><a href="data/daily.csv" download>Daily CSV ↓</a>')
     data = mp.data_band(f'Every 5-minute burst, {cfg.get("deployed", "")}', tabs, dl,
                         help_html='<p class="t-sub tabhelp" style="color:inherit;opacity:.8;margin:-8px 0 16px"><b>overview</b>: the whole deployment · <b>patterns</b>: what usually happens · '
                                   '<b>big events</b>: the days that stood out · <b>full record</b>: every day and every month</p>')
@@ -234,6 +235,10 @@ def build(data_dir, out_dir):
     os.makedirs(os.path.join(out_dir, 'data'), exist_ok=True)
     open(os.path.join(out_dir, 'index.html'), 'w', encoding='utf-8').write(page)
     shutil.copy(os.path.join(data_dir, cfg['data_file']), os.path.join(out_dir, 'data', cfg['data_file']))
+    # one row a day for the Compare page (and anyone who wants daily numbers): average and biggest significant wave height, metres
+    dd = pd.DataFrame({'west_hs_mean': W[hs].resample('1D').mean(), 'east_hs_mean': E[hs].resample('1D').mean(),
+                       'west_hs_max': W[hs].resample('1D').max(), 'east_hs_max': E[hs].resample('1D').max()}).round(3)
+    dd.index = dd.index.strftime('%Y-%m-%d'); dd.to_csv(os.path.join(out_dir, 'data', 'daily.csv'), index_label='date')
     json.dump(dict(finished=True, first=str(t0), last=str(t1), hs_max_m=float(d[hs].max())), open(os.path.join(out_dir, 'data', 'latest.json'), 'w'))
     print(f'✅ Jetty wave gauges built — {len(d):,} bursts, {t0:%b %d} → {t1:%b %d %Y}')
 

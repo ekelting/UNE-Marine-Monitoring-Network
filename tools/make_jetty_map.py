@@ -68,3 +68,11 @@ make(s_['mooring_lat'], s_['mooring_lon'], [(s_['mooring_lat'], s_['mooring_lon'
      [(43.4760, -70.3905, 'Camp Ellis', 'land'), (43.4480, -70.3700, 'Biddeford', 'land'),
       (43.4800, -70.3500, 'Saco Bay', 'water')],
      os.path.join(ROOT, 'seismo', 'ram_map.json'), R=3000.0, island=True)
+
+# the two wave buoys: maps under their "Where the waves come from" and "Current direction" charts
+make(43.47372, -70.36060, [(43.47372, -70.36060)],
+     [(43.4805, -70.3905, 'Camp Ellis', 'land'), (43.4440, -70.3450, 'Biddeford Pool', 'land'), (43.4900, -70.3400, 'Saco Bay', 'water')],
+     os.path.join(ROOT, 'wave', 'maps', 'camp-ellis.json'), R=4000.0)
+make(43.43769, -70.34930, [(43.43769, -70.34930)],
+     [(43.4500, -70.3620, 'Biddeford Pool', 'land'), (43.4300, -70.3780, 'Fortunes Rocks', 'land'), (43.4400, -70.3150, 'Atlantic', 'water')],
+     os.path.join(ROOT, 'wave', 'maps', 'biddeford-pool.json'), R=4000.0)

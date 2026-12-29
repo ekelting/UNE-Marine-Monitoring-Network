@@ -141,11 +141,14 @@ MEASURES = {
                             ('great-pond', 'Great Pond', 'do_mgl_mean')]),
     'rain': ('Rain', 'rain', [('ram-island', 'Ram Island', 'rain_mm_total'), ('une-363-woods', '363 Acre Woods', 'rain_mm_total'),
                              ('great-pond', 'Great Pond', 'rain_mm_total'), ('old-orchard-beach-marsh', 'Old Orchard Beach marsh', 'rain_mm_total')]),
-    'wave': ('Wave height', 'len', [('camp-ellis', 'Camp Ellis', 'hs_mean'), ('biddeford-pool', 'Biddeford Pool', 'hs_mean')]),
+    'wave': ('Wave height', 'len', [('camp-ellis', 'Camp Ellis', 'hs_mean'), ('biddeford-pool', 'Biddeford Pool', 'hs_mean'),
+                                    ('camp-ellis-jetty-gauges', 'Jetty, west gauge (spring 2026)', 'west_hs_mean'),
+                                    ('camp-ellis-jetty-gauges#e', 'Jetty, east gauge (spring 2026)', 'east_hs_mean')]),
 }
 COLORS = {'wood-island': '#F26649', 'old-orchard-beach': '#0096D6', 'jordan-point': '#163E70', 'goose-rocks-beach': '#F79026',
           'biddeford-pool-marsh': '#2E9B80', 'great-pond': '#675894', 'ram-island': '#0097A0', 'une-363-woods': '#6A9F2A',
-          'camp-ellis': '#FFC425', 'biddeford-pool': '#B04530', 'old-orchard-beach-marsh': '#1F6E5B', 'old-orchard-beach-marsh#b': '#8CC9B6'}
+          'camp-ellis': '#FFC425', 'biddeford-pool': '#B04530', 'old-orchard-beach-marsh': '#1F6E5B', 'old-orchard-beach-marsh#b': '#8CC9B6',
+          'camp-ellis-jetty-gauges': '#B8417A', 'camp-ellis-jetty-gauges#e': '#8E2F5D'}
 
 
 def compare():

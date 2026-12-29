@@ -23,7 +23,7 @@ SONDES = {'wood-island': 'Wood Island', 'jordan-point': 'Jordan Point', 'old-orc
 SHORE_NORMAL = 78           # degrees: direction a wave comes from when it hits the beach straight on. Maine Geological Survey, Saco Bay
                             # beach morphology Table 5B: the shore from the Saco River north jetty to Long Pond (Camp Ellis, Ferry Beach)
                             # trends 168°/348°, so it faces 78°. Same angle as the Shoreline Sandbox's Camp Ellis preset.
-DECLINATION = -14.6         # magnetic declination at Saco Bay (degrees, west negative)
+DECLINATION = -14.4         # magnetic declination at Saco Bay (degrees, west negative): NOAA WMM2025, as on the data site (the ZPulse compass has no declination setting)
 
 
 class Ctx:
