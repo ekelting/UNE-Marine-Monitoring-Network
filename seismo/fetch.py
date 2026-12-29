@@ -87,8 +87,16 @@ class Shake:
     """Ground velocity from Raspberry Shake's public FDSN server."""
     def __init__(self):
         from obspy.clients.fdsn import Client
-        self.c = Client(base_url=CFG['fdsn'].replace('/fdsnws', ''), timeout=120)
-        self.inv = self.c.get_stations(network=CFG['network'], station=CFG['station'], level='response')
+        for attempt in range(3):            # the Raspberry Shake server is sometimes briefly down (502/504)
+            try:
+                self.c = Client(base_url=CFG['fdsn'].replace('/fdsnws', ''), timeout=120)
+                self.inv = self.c.get_stations(network=CFG['network'], station=CFG['station'], level='response')
+                return
+            except Exception as e:
+                print(f'::warning::Raspberry Shake server not answering ({str(e).splitlines()[0]}), attempt {attempt + 1} of 3')
+                if attempt == 2:
+                    raise
+                time.sleep(30)
 
     def trace(self, t0, t1):
         """Vertical ground velocity (m/s) between two UTC times, or None if there is no data."""
@@ -307,4 +315,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except Exception as e:      # never fail the hourly run: whatever was fetched is already saved, and the next run carries on
+        print(f'::warning::seismometer fetch stopped early ({str(e).splitlines()[0]}); carrying on next run')
