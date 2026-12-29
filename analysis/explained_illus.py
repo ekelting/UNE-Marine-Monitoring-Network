@@ -122,6 +122,17 @@ def sb_gull_fly(x, y, s=1):
     return (f'<path transform="translate({x} {y}) scale({s})" d="M-10 -2 Q-5 -7 0 0 Q5 -7 10 -2" stroke="var(--pp-ink2)" stroke-width="1.6" fill="none" stroke-linecap="round"/>')
 
 
+def sb_gull_glide(y, dur=30, delay=0, s=1, x0=-30, x1=350, rise=10):
+    """A gull gliding across the picture on a gentle curve, its wings flapping with eased timing."""
+    w = lambda k: (f'<path d="M0 0 C{k*3} -3.5 {k*7} -4 {k*10} -1.5" stroke="var(--pp-ink2)" stroke-width="{1.6/s:.2f}" fill="none" stroke-linecap="round">'
+                   f'<animate attributeName="d" dur="1.7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines=".45 0 .55 1;.45 0 .55 1" '
+                   f'values="M0 0 C{k*3} -3.5 {k*7} -4 {k*10} -1.5;M0 0 C{k*3} .6 {k*7} 1.6 {k*9.6} 3.2;M0 0 C{k*3} -3.5 {k*7} -4 {k*10} -1.5"/></path>')
+    mid = (x0 + x1) / 2
+    path = f'M{x0} {y} C{x0 + (x1 - x0) * .3:.0f} {y - rise} {mid:.0f} {y + rise} {mid + (x1 - x0) * .15:.0f} {y} S{x1 - (x1 - x0) * .1:.0f} {y - rise * .6:.0f} {x1} {y}'
+    return (f'<g><g transform="scale({s})">{w(1)}{w(-1)}</g>'
+            f'<animateMotion dur="{dur}s" begin="{-delay}s" repeatCount="indefinite" path="{path}"/></g>')
+
+
 def sb_tree(x, y, s=1):
     """A puffy, cloud-like tree: a cluster of round puffs on a short trunk."""
     return (f'<g transform="translate({x} {y}) scale({s})" {SH}><rect x="-1.5" y="-6" width="3" height="7" rx="1.5" fill="var(--pp-wood2)"/>'
@@ -130,12 +141,18 @@ def sb_tree(x, y, s=1):
 
 
 def sb_light(x, y, s=1):
-    """A tiny storybook lighthouse and cottage, base centre at x, y."""
+    """A tiny storybook Wood Island Light, drawn like the cover: a striped tower with a red gallery and cap, a glowing
+    lantern, and a white cottage with a red roof and round window. Base centre at x, y."""
     return (f'<g transform="translate({x} {y}) scale({s})" {SH}>'
-            f'<rect x="-15" y="-9" width="13" height="9" rx="2" fill="var(--pp-white)"/><path d="M-17 -8 L-8.5 -15 L0 -8Z" fill="var(--pp-red)"/>'
-            f'<path d="M0 0 L1.5 -22 L8.5 -22 L10 0Z" fill="var(--pp-white)"/><path d="M.5 -7 L.8 -11 L9.2 -11 L9.5 -7Z M1.2 -15 L1.4 -18 L8.6 -18 L8.8 -15Z" fill="var(--pp-red)"/>'
-            f'<rect x="-.5" y="-24" width="11" height="2.4" rx="1.2" fill="var(--pp-red)"/><rect x="2" y="-29" width="6" height="5" rx="1.5" fill="var(--pp-sun)"/>'
-            f'<path d="M1 -28.5 Q5 -34 9 -28.5Z" fill="var(--pp-red)"/></g>')
+            f'<rect x="-19" y="-11" width="15" height="11" rx="2.4" fill="var(--pp-white)"/>'
+            f'<path d="M-21 -10 Q-21 -12 -19 -13.4 L-13 -18 Q-11.5 -19 -10 -18 L-4 -13.4 Q-2 -12 -2 -10Z" fill="var(--pp-red)"/>'
+            f'<circle cx="-11.5" cy="-13" r="1.6" fill="var(--pp-sun)"/><rect x="-15" y="-7" width="3" height="3.4" rx="1" fill="var(--pp-sun)"/>'
+            f'<path d="M-.5 0 L1.2 -24 L9.8 -24 L11.5 0Z" fill="var(--pp-white)"/>'
+            f'<path d="M0 -6 L.35 -10.5 L10.65 -10.5 L11 -6Z M.8 -15 L1.05 -19 L9.95 -19 L10.2 -15Z" fill="var(--pp-red)"/>'
+            f'<circle cx="5.5" cy="-12.6" r="1.1" fill="#3d7fa6"/>'
+            f'<rect x="-1" y="-26.6" width="13" height="2.6" rx="1.3" fill="var(--pp-red)"/>'
+            f'<rect x="1.4" y="-32.4" width="8.2" height="6" rx="1.6" fill="var(--pp-white)"/><rect x="2.6" y="-31.4" width="5.8" height="4" rx="1.2" fill="var(--pp-sun)"/>'
+            f'<path d="M.6 -32 Q5.5 -38.6 10.4 -32Z" fill="var(--pp-red)"/><circle cx="5.5" cy="-37.6" r="1.2" fill="var(--pp-red)"/></g>')
 
 
 ILL_DEFS = '''<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -150,7 +167,7 @@ FRAME = 'class="svg il"'
 SEA_SVG = f'''<div class="sl-wrap">
 <svg viewBox="0 0 320 260" {FRAME} role="img" aria-label="A tide staff on a pier piling; the water climbs the staff as you drag the year slider. Height is exaggerated six times.">
   <rect width="320" height="260" fill="var(--pp-sky)"/>
-  <g transform="translate(112 30)">{sb_sun(10)}</g>{sb_cloud(22, 24, 1.1)}{sb_cloud(240, 44, .8, 4)}{sb_gull_fly(60, 70, .8)}{sb_gull_fly(80, 62, .6)}
+  <g transform="translate(112 30)">{sb_sun(10)}</g>{sb_cloud(22, 24, 1.1)}{sb_cloud(240, 44, .8, 4)}{sb_gull_glide(68, 34, 6, .85)}{sb_gull_glide(56, 42, 22, .65)}
   <g {SH}><path d="M0 128 C40 104 90 108 130 122 C160 110 190 108 220 122 V260 H0Z" fill="var(--pp-g1)"/>
     <path d="M0 136 C50 120 110 126 170 136 V260 H0Z" fill="var(--pp-g2)"/></g>
   <g {SH}><rect x="198" y="-6" width="34" height="272" rx="8" fill="var(--pp-wood)"/><path d="M207 -6 V266 M222 -6 V266" stroke="var(--pp-wood2)" stroke-width="1.6" stroke-linecap="round" opacity=".45"/><rect x="172" y="6" width="24" height="260" rx="2" fill="var(--pp-card)"/></g>
@@ -174,7 +191,7 @@ def _sand(x): return _yo(7 * 0.3048) + (_yo(2 * 0.3048) - _yo(7 * 0.3048)) * x /
 STORM_SVG = f'''<div class="st-wrap">
 <svg viewBox="0 0 320 260" {FRAME} role="img" aria-label="The Old Orchard Beach Pier on its pilings over the beach. The water rises to the level you pick; even the record storm tide stays below the deck, though storm waves on top of it reach the pier.">
   <rect width="320" height="260" fill="var(--pp-sky)"/>
-  {sb_cloud(200, 12, .9)}{sb_cloud(40, 70, .7, 4)}
+  {sb_gull_glide(22, 30, 4, .85)}{sb_gull_glide(58, 38, 19, .65)}{sb_gull_glide(36, 46, 33, .5)}
   <g {SH}>
     {''.join(f'<rect x="{x}" y="{_deck}" width="7" height="{_sand(x)-_deck+6:.1f}" rx="3.5" fill="var(--pp-wood2)"/>' for x in range(14, 320, 30))}
     <path d="{' '.join(f'M{x} {_deck+4} L{x+30} {_sand(x+30)-4:.1f} M{x+30} {_deck+4} L{x} {_sand(x)-4:.1f}' for x in range(17, 290, 60))}" stroke="var(--pp-wood2)" stroke-width="2" opacity=".7"/>
@@ -279,6 +296,7 @@ LAYER_SVG = f'''<div class="ly-wrap"><svg viewBox="0 0 320 240" {FRAME} role="im
   <g {SH}><rect x="237" y="216" width="18" height="10" rx="3" fill="var(--pp-rock)"/>{''.join(f'<rect x="240.5" y="{y-7}" width="11" height="14" rx="4" fill="var(--pp-card)"/>' for y in (82, 138, 194))}</g>
   {''.join(tab(22, y, 196, '', anchor='start', tid=f'lyt{j+1}') for j, y in enumerate((82, 138, 194)))}
 </svg><div class="st-btns" id="lybtns"></div><p class="sl-read" id="lyread"></p></div>'''
+
 
 # ------------------------------------------------------------------ 5. estuary: ocean paper waves slide up the river
 # Shoreline traced from a map of the Saco River mouth (north up, about 1 px = 6 m): the river enters from the
@@ -425,11 +443,11 @@ WAVES_SVG = f'''<svg viewBox="0 0 320 250" {FRAME} role="img" aria-label="Long, 
   <g transform="translate(286 30)">{sb_sun(9)}</g>
   {wind_lines()}
   {island_radar(250, 124)}
-  <g>{paperwave(120, 7, 150, 'var(--pp-w1)', 12)}</g>
+  <g>{paperwave(120, 7, 150, 'var(--pp-w3)', 12)}</g>
   <g>{paperwave(146, 6, 120, 'var(--pp-w2)', 10)}</g>
   <g class="bob">{sb_buoy(132, 166, .9)}</g>
-  <g>{paperwave(168, 2.6, 22, 'var(--pp-w3)', 3)}</g>
-  <g>{paperwave(198, 2.2, 18, 'var(--pp-w3)', 2.6, 60, 'opacity=".75"')}</g>
+  <g>{paperwave(168, 2.6, 22, 'var(--pp-w1)', 3)}</g>
+  <g>{paperwave(198, 2.2, 18, 'var(--pp-w1)', 2.6, 60, 'opacity=".75"')}</g>
   {tab(64, 86, 112, 'Swell: from far away', h=18, cls='il-s il-b')}
   {tab(250, 196, 128, 'Chop: from today’s wind', h=18, cls='il-s il-b')}
   {tab(132, 228, 106, 'Camp Ellis buoy', h=18, cls='il-s il-b')}

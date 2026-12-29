@@ -174,65 +174,103 @@ _NPLACE = len(theme.STATIONS_MENU)
 _BUOYS = os.path.join(HERE, '..', 'buoys')
 _NINST = len([x for x in os.listdir(_BUOYS) if os.path.isdir(os.path.join(_BUOYS, x))]) if os.path.isdir(_BUOYS) else 13   # one folder per instrument
 _NPLACE_W, _NINST_W = _NUMW[_NPLACE] if _NPLACE < len(_NUMW) else str(_NPLACE), _NUMW[_NINST] if _NINST < len(_NUMW) else str(_NINST)
+
+# ---------------------------------------------------------------- storybook chapter icons (cut paper, 24 x 24)
+def _ic(bg, inner):
+    """A chapter icon on a square tile. CSS gives it its shape (story.css): a circle on the contents page and an arch
+    beside the chapter title. Clipping with CSS, not an SVG clipPath, so it works on hidden pages and in every browser."""
+    return (f'<svg class="ic" width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;vertical-align:-0.28em;flex:none;overflow:hidden">'
+            f'<rect width="24" height="24" fill="{bg}"/>{inner}</svg>')
+_W = 'M-2 {y} q2.25 -1.8 4.5 0 t4.5 0 t4.5 0 t4.5 0 t4.5 0 t4.5 0 V26 H-2Z'
+def _wave(y, c): return f'<path d="{_W.format(y=y)}" fill="{c}"/>'
+ICONS = {
+ 'instruments': _ic('#DDF0F1', '<rect x="11.4" y="5.6" width="1.2" height="4.6" rx=".6" fill="#173a4c"/><circle cx="12" cy="5.4" r="1.3" fill="#F26649"/>'
+                   '<circle cx="12" cy="14.2" r="4.6" fill="#FFC425"/><path d="M7.4 13.4 H16.6 V15 H7.4Z" fill="#F26649"/>' + _wave(16.4, '#7cc3d6')),
+ 'sea':   _ic('#DDF0F1', '<rect x="14.5" y="4" width="3.6" height="15" rx="1.6" fill="#c8946a"/>' + _wave(13.5, '#4a9dbd') + _wave(16.5, '#7cc3d6')
+                   + '<path d="M8 11 V5.6 M5.8 7.6 L8 5.4 L10.2 7.6" stroke="#173a4c" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+ 'storm': _ic('#FDE3DC', '<rect x="3" y="8" width="18" height="2.2" rx="1.1" fill="#c8946a"/>' + ''.join(f'<rect x="{x}" y="10" width="1.8" height="12" rx=".9" fill="#a9774f"/>' for x in (5.5, 11.1, 16.7))
+                   + '<path d="M-2 12.6 q2.25 -2.4 4.5 0 t4.5 0 t4.5 0 t4.5 0 t4.5 0 t4.5 0 V26 H-2Z" fill="#4a9dbd"/><path d="M-2 16 q2.25 -1.8 4.5 0 t4.5 0 t4.5 0 t4.5 0 t4.5 0 t4.5 0 V26 H-2Z" fill="#7cc3d6"/>'
+                   + '<rect x="6" y="4" width="12" height="4" rx="1" fill="#fffdf7"/><path d="M5 4.6 L12 1.4 L19 4.6Z" fill="#e46a5a"/>'),
+ 'waves': _ic('#DCE5F0', _wave(12, '#2d7a9c') + _wave(15, '#4a9dbd') + _wave(18, '#9fd6d8')
+                   + '<path d="M4 6.6 H11 q2.2 0 2.2 -1.8 q0 -1.6 -1.6 -1.6 q-1.3 0 -1.3 1.2 M6 9.4 H15.4 q2.2 0 2.2 1.6 q0 1.5 -1.5 1.5 q-1.2 0 -1.2 -1.1" stroke="#fff" stroke-width="1.3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+ 'sand':  _ic('#F6EAD3', '<path d="M-2 15 C4 10 11 10 15.5 13.4 C18 15 21 15.6 26 15.6 V26 H-2Z" fill="#e2c084"/>'
+                   + ''.join(f'<circle cx="{x}" cy="{y}" r=".8" fill="#9A6B2E"/>' for x, y in ((7, 14), (10, 12.6), (13, 13.6), (9, 17), (14, 17.4), (17.5, 19.5), (5, 19)))
+                   + '<path d="M8 7.6 H15 M13 5.8 L15 7.6 L13 9.4" stroke="#9A6B2E" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'),
+ 'temp':  _ic('#DCEEF6', '<g fill="#ffd37a">' + ''.join(f'<rect x="-.6" y="-6.4" width="1.2" height="2" rx=".6" transform="translate(16.5 8) rotate({a})"/>' for a in range(0, 360, 45)) + '</g>'
+                   '<circle cx="16.5" cy="8" r="3" fill="#ffd37a"/><rect x="7" y="5" width="4" height="11" rx="2" fill="#fffdf7"/><circle cx="9" cy="16.6" r="3" fill="#F26649"/><rect x="8.2" y="9.5" width="1.6" height="7" rx=".8" fill="#F26649"/>'),
+ 'river': _ic('#b9e0b4', '<path d="M2 -1 C4 4 6 7 8.4 10.6 C10 13 9.6 16 8 20 L18 20 C16.2 15.6 14.8 12.2 12.2 9.4 C9.8 6.6 8 3.4 6.6 -1Z" fill="#7cc3d6"/>'
+                   + '<path d="M-2 26 V17 q2.25 -1.6 4.5 0 t4.5 0 t4.5 0 t4.5 0 t4.5 0 t4.5 0 V26Z" fill="#2d7a9c"/>'),
+ 'marsh': _ic('#F6EAD3', _wave(14, '#7cc3d6') + ''.join(f'<path d="M{x-.8} 15 Q{x-1.4} {15-h*.6:.1f} {x+l} {15-h} Q{x+1} {15-h*.5:.1f} {x+.8} 15Z" fill="{c}"/>' for x, h, l, c in
+                   ((7, 8, -1.5, '#5f9c70'), (9, 10, .5, '#79b388'), (11, 7, 1.6, '#9ccb96'), (14, 9, -1, '#5f9c70'), (16, 7.5, 1.4, '#79b388'), (18, 6, .8, '#9ccb96')))),
+ 'algae': _ic('#FDE3DC', _wave(8.5, '#9fd6d8')
+                   + '<path d="M9 23 C8.4 19 10.6 16 9.6 12.4" stroke="#2E9B80" stroke-width="1.3" fill="none" stroke-linecap="round"/>'
+                   + '<path d="M9.4 17.6 C6.8 17.4 5.6 15.6 5.8 14 C7.8 14 9.2 15.6 9.4 17.6Z M10 14.6 C12.4 14.2 13.4 12.4 13 10.8 C11.2 11.2 10 12.8 10 14.6Z M9.2 20.6 C11.6 20.6 12.8 19 12.8 17.4 C10.8 17.6 9.4 19 9.2 20.6Z" fill="#5fb08f"/>'
+                   + '<path d="M15.6 23 C15.2 20.4 16.6 18.4 16 16" stroke="#2E9B80" stroke-width="1.2" fill="none" stroke-linecap="round"/>'
+                   + '<path d="M15.8 19.4 C17.8 19.2 18.8 17.8 18.6 16.4 C17 16.6 15.9 17.8 15.8 19.4Z" fill="#8fd0b4"/>'
+                   + '<path d="M17 11 l.6 1.4 l1.4 .6 l-1.4 .6 l-.6 1.4 l-.6 -1.4 l-1.4 -.6 l1.4 -.6Z" fill="#fff" opacity=".9"/>'),
+ 'woods': _ic('#E3EEDB', '<rect x="11" y="13.5" width="2" height="5.5" rx="1" fill="#8a633f"/><g fill="#5B7F3A"><circle cx="9" cy="11" r="3.4"/><circle cx="15" cy="11" r="3.4"/><circle cx="12" cy="8" r="4.1"/><circle cx="12" cy="12" r="3.4"/></g>'
+                   '<circle cx="10.4" cy="6.9" r="1.6" fill="#8DBB86"/><circle cx="8.1" cy="9.8" r="1.1" fill="#8DBB86"/>'),
+}
+
 # (id, colour, icon, title, contents line, paragraphs, closing line, data link, link label, picture)
 STORY = [
- ('c-instruments', '#00717A', '<svg class="ic" width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;vertical-align:-0.28em;flex:none"><circle cx="12" cy="12" r="12" fill="#DDF0F1"/><path d="M4 17 q2 -1.6 4 0 t4 0 t4 0 t4 0" stroke="#0097A0" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M7.5 15.5 A4.5 4.5 0 0 1 16.5 15.5 Z" fill="#FFC425"/><path d="M7.7 14.2 H16.3 L16.1 13.2 H7.9Z" fill="#F26649"/><rect x="11.4" y="7" width="1.2" height="4.4" rx=".6" fill="#173a4c"/><circle cx="12" cy="6.6" r="1.3" fill="#F26649"/></svg>', 'Meet the Instruments', f'{_NINST_W} instruments, {_NPLACE_W} places', [
+ ('c-instruments', '#00717A', ICONS['instruments'], 'Meet the Instruments', f'{_NINST_W} instruments, {_NPLACE_W} places', [
    f'Before the story begins, meet the storytellers. Around Saco Bay, UNE keeps {_NINST_W.lower()} instruments at {_NPLACE_W.lower()} places, on the water and on land, and every hour they send home what they have measured.',
    'Out on the water, wave buoys off Camp Ellis and Biddeford Pool ride the swells and measure every wave. Water-quality buoys at Wood Island, Jordan Point, Ferry Beach, Goose Rocks Beach, and off Camp Ellis sample the water itself: how salty, how warm, how much oxygen, and how green.',
    'On Ram Island, a weather station feels the wind and a radar watches the whole bay. In the salt marshes, sensors follow the water as it rises and falls, and in the 363 Acre Woods a weather station and buried thermometers follow the sun.',
    'For the long view, we borrow records from NOAA and the USGS, some reaching back more than a century.'],
    'Our story starts with the oldest of those records: a tide gauge in Portland.',
    '../#stations', 'on the station map', INSTR_SVG),
- ('c-sea', 'var(--sea)', theme.icon('sea', 40), 'The Sea Creeps Up', f'Up {L(m["rise"])} since 1912', [
+ ('c-sea', 'var(--sea)', ICONS['sea'], 'The Sea Creeps Up', f'Up {L(m["rise"])} since 1912', [
    f'On a pier in Portland, NOAA has measured the tide every month since 1912. Over those years the sea has crept up about {L(m["rise"])}, slowly enough that no one would notice from one summer to the next.',
    f'It is creeping faster now. Over the last 30 years it rose {_times(m["slope30"]/m["slope"])} as the century average. Every high tide and every storm starts from higher water than it used to, and that is a big reason beaches and dunes wear away.',
    f'At 12 ft, low wharves and side streets near Portland Pier begin to flood. Before 1950 that happened {_flood_first}. Over the last ten years it happened about {R["flood"]["last"]:.0f} days a year.'],
    'A higher sea sets the stage. On some days the water climbs higher still.',
    HOME_DATA + '#a-sea-level-is-rising', 'on Connecting the Data: Is the sea rising?', SEA_SVG),
- ('c-storm', 'var(--accent)', theme.icon('storm', 40), 'The Highest Water', f'A record {L(_rec_m)} in {_rec_yr}', [
+ ('c-storm', 'var(--accent)', ICONS['storm'], 'The Highest Water', f'A record {L(_rec_m)} in {_rec_yr}', [
    f'In {_rec_yr} a storm drove the water at Portland to {L(_rec_m)}, the highest ever measured and {L(_rec_m - a["mhhw"])} above an ordinary high tide. It beat the Blizzard of \u201978 by about {_vs78_in:.0f} inches, and roughly {_sea_share:.0f}% of that difference was the higher sea from the last chapter.',
    f'{_hw_sentence} The biggest storm surge of the year added {L(sg["max"])} on {_surge_day}.',
    'Tap the buttons under the picture to see how high each one would reach on the Old Orchard Beach Pier.'],
    f'That {_surge_day.split()[0]} storm also sent the year\u2019s biggest waves rolling into the bay.' if _same_day else 'Storms also send big waves rolling into the bay.',
    HOME_DATA + '#a-how-high-can-the-water-get', 'on Connecting the Data: How high can the water get?', STORM_SVG),
- ('c-waves', '#163E70', theme.icon('wind', 40), 'The Waves', 'Swell from far away, chop from nearby', [
+ ('c-waves', '#163E70', ICONS['waves'], 'The Waves', 'Swell from far away, chop from nearby', [
    'Every wave that reaches Camp Ellis brings a little news from somewhere else. Long, slow swells, with crests nine seconds or more apart, were raised by storms far out over the Gulf of Maine and the Atlantic. Short, choppy waves are made by today\u2019s wind, close to home.',
    f'Our wave buoy off Camp Ellis rides every one of them. In a typical hour the waves were about {L(h["hs_med"])} high, and in about {h["swell_pct"]:.0f}% of hours the strongest waves were long swells. The biggest, {L(h["wave"])}, arrived on {_wave_day}' + (', the same day as the year\u2019s biggest storm surge.' if _same_day else '.'),
    f'From Ram Island, a radar keeps watch over the whole bay. Once the wind passes about 10 mph, the roughened water lights up on its screen, brighter as the waves build. It counts boats too: about {_boats:.0f}% more on weekends.'],
    'Waves do more than splash. Each one picks up a little sand and sets it down a little farther along.',
    '../camp-ellis/', 'on the Camp Ellis wave buoy page', WAVES_SVG),
- ('c-sand', '#9A6B2E', theme.icon('beach', 40), 'The Wandering Sand', f'{d["net_dir"].capitalize()}, away from Camp Ellis' if d['net_dir'] == 'north' else f'Mostly {d["net_dir"]}', [
+ ('c-sand', '#9A6B2E', ICONS['sand'], 'The Wandering Sand', f'{d["net_dir"].capitalize()}, away from Camp Ellis' if d['net_dir'] == 'north' else f'Mostly {d["net_dir"]}', [
    'Waves at Camp Ellis roll in from the east, east-southeast, and southeast, a little south of straight on. Each one nudges the sand a few inches north, and over a year the beach moves like a slow conveyor belt.',
    'The jetty at the river mouth blocks new sand from the Saco River, so Camp Ellis loses sand while the beaches to the north gain it. The land keeps the same record: over decades, Pine Point has grown and Camp Ellis has worn away.',
    f'Storms do most of the carrying. They filled only {d["storm_hours"]:.0f}% of the hours but moved about {d["storm_share_k"]:.0f}% of the sand, and one storm, on {topstorm[0].rsplit(",", 1)[0]}, moved about {topstorm[1]/d["total"]*100:.0f}% of the whole year\u2019s sand by itself.',
    '<span class="tryit"><b>Try it yourself:</b> in the <a href="https://ekelting.github.io/shoreline-sandbox/">Shoreline Sandbox</a> you can build a jetty, send a nor\u2019easter, and watch the beach erode or grow.</span>'],
    'Out past the breakers, the water itself was changing with the seasons.',
    HOME_DATA + '#a-littoral-drift-which-way-does-the-sand-go-and-why', 'on Connecting the Data: Which way does the sand go?', SAND_SVG),
- ('c-temp', 'var(--accent)', theme.icon('temp', 40), 'A Warm Year' if s['meanan'] >= 0.2 else ('A Cool Year' if s['meanan'] <= -0.2 else 'A Typical Year'),
+ ('c-temp', 'var(--accent)', ICONS['temp'], 'A Warm Year' if s['meanan'] >= 0.2 else ('A Cool Year' if s['meanan'] <= -0.2 else 'A Typical Year'),
    f'About {dT(abs(s["meanan"]))} {"above" if s["meanan"] >= 0 else "below"} normal', [
    f'All year, sensors on the Camp Ellis mooring took the sea\u2019s temperature near the surface, in the middle, and near the bottom. The sea ran about {dT(abs(s["meanan"]))} {"above" if s["meanan"] >= 0 else "below"} normal, and warmest for the time of year in {_temp_warm}.',
    f'The Gulf of Maine has been warming for decades, about {dT(s["slope"]*10)} every ten years since 1990. Summer at Camp Ellis brought {h["swim"]} swimming days with water at least {T(18.3)}, from {h["swim_first"]} to {h["swim_last"]}, and {h["lob"]} hours warm enough to stress lobsters, above {T(20)}.',
    'In summer the sea settles into layers, warm on top and cold below, like oil on vinegar. Pick a month under the picture to see them.'],
    'Not all of the bay\u2019s water comes from the sea. Some of it comes down the river.',
    HOME_DATA + '#a-was-the-sea-warmer-than-normal', 'on Connecting the Data: Was the sea warmer than normal?', LAYER_SVG),
- ('c-river', 'var(--sea)', theme.icon('river', 40), 'Where the River Meets the Sea', 'The ocean flows in twice a day', [
+ ('c-river', 'var(--sea)', ICONS['river'], 'Where the River Meets the Sea', 'The ocean flows in twice a day', [
    'Twice a day the ocean pushes up the Saco River, and twice a day the river pushes it back out. The meeting place slides back and forth right past our buoy at Jordan Point.',
    f'In {EST_START:%B}, the tides made the swing dramatic. With every tide, the water at the buoy went from {_lo_words} to {_hi_words} and back again, in about six hours each way.',
    f'Bigger tides push the sea farther upstream, and after heavy rain the river pushes it back toward the bay. Press play under the map to watch two of those {EST_START:%B} days.'],
    'The same tides fill the salt marshes behind the beaches.',
    HOME_DATA + '#a-rain-river-and-tide-what-moves-the-estuary', 'on Connecting the Data: What moves the estuary?', RIVER_SVG),
- ('c-marsh', 'var(--kelp)', theme.icon('marsh', 40), 'The Marsh and the Tide', 'In fast, out slow', [
+ ('c-marsh', 'var(--kelp)', ICONS['marsh'], 'The Marsh and the Tide', 'In fast, out slow', [
    f'Behind the beaches, Biddeford Pool Marsh fills and empties with every tide, like a long, slow breath. The water floods in over about {mr["rise"]:.0f} hours and drains out over about {mr["fall"]:.1f}.'.replace('.5.', '\u00bd.'),
    f'That slow draining matters. While the water lingers, the mud it carries settles out, and the marsh builds itself up a little at a time, which helps it keep pace with the rising sea. The tide explains {mr["r2"]*100:.0f}% of the marsh\u2019s water level; the rest is weather.'],
    'Out in the open water, the tides carry something else: life too small to see.',
    '../biddeford-pool-marsh/', 'on the Biddeford Pool Marsh page', MARSH_SVG),
- ('c-algae', 'var(--kelp)', theme.icon('algae', 40), 'The Tiny Gardens', 'Low, healthy algae levels', [
+ ('c-algae', 'var(--kelp)', ICONS['algae'], 'The Tiny Gardens', 'Low, healthy algae levels', [
    f'The bay is full of tiny gardens: microscopic algae, drifting in the water and feeding almost everything else. Our sensors find them by their green pigment, chlorophyll. This fall they stayed at low, healthy levels, \u201clow\u201d on NOAA\u2019s scale on {W["cls"][0]} of {W["nn"]} nights at Wood Island and {J["cls"][0]} of {J["nn"]} at Jordan Point.',
    f'In bright sun the algae protect themselves and glow less, so at midday the reading at Wood Island drops to about {W["ratio"]*100:.0f}% of its night-time value. Nothing has gone anywhere; by evening the glow returns.',
    'At Jordan Point the saltiest water carried the most algae, so this fall the gardens drifted in from the bay rather than down the river.'],
    'The sun sets the rhythm on land, too, a little way inland in the woods.',
    HOME_DATA + '#a-chlorophyll-how-much-algae-and-where-does-it-come-from', 'on Connecting the Data: Where does the algae come from?', ALGAE_SVG),
- ('c-woods', '#5B7F3A', '<svg class="ic" width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" style="display:inline-block;vertical-align:-0.28em;flex:none"><circle cx="12" cy="12" r="12" fill="#E3EEDB"/><rect x="11" y="13.5" width="2" height="5.5" rx="1" fill="#8a633f"/><g fill="#5B7F3A"><circle cx="9" cy="11" r="3.4"/><circle cx="15" cy="11" r="3.4"/><circle cx="12" cy="8" r="4.1"/><circle cx="12" cy="12" r="3.4"/></g><circle cx="10.4" cy="6.9" r="1.6" fill="#8DBB86"/><circle cx="8.1" cy="9.8" r="1.1" fill="#8DBB86"/></svg>',
+ ('c-woods', '#5B7F3A', ICONS['woods'],
    'The Warm Woods', 'Warmth sinks slowly into the soil', [
    'In the woods at UNE, sensors buried at several depths take the soil\u2019s temperature all day long. Each afternoon the sun warms the forest floor, and the warmth begins a slow trip downward.',
    f'It travels about 10 cm every {so["lag10"]:.1f} hours, fading as it goes. Just under the leaves the soil swings about {dT(so["amp"][0])} each day; by 45 cm the swing is almost gone, and the deep soil hardly knows night from day.'],

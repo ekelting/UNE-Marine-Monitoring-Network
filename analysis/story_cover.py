@@ -185,7 +185,7 @@ def svg(animated=True):
           +movewave(372,7,240,'#2d7a9c','cv-a')
           +movewave(410,9,300,'#4a9dbd','cv-b')+buoy()
           +movewave(455,10,360,'#7cc3d6','cv-c')+pier()+movewave(505,8,280,'#e9f7fa','cv-d',.92)
-          +grass()+f'<rect width="{W}" height="{H}" fill="url(#cv-paper)"/>')
+          +grass())
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice" role="img" '
             f'aria-label="Cut-paper picture of Saco Bay: the sun over the sea, Wood Island Light and its cottage, the Old Orchard Beach Pier, a wave buoy bobbing, gulls, and dune grass.">{DEFS}{CSS if animated else ""}{body}</svg>')
 

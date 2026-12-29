@@ -256,9 +256,12 @@ def map_bands_css():
     """The home page bands borrow the map's look: the storybook band in the map's aqua, the findings in matte deep blue
     with faint contours, the stations on the map's light water with contours, Meet the instruments on its dotted land.
     Waves join each band; every edge sits inside the lower band so it never covers the cards above."""
-    edge_top = _uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 1440 42" preserveAspectRatio="none">'
-                    '<path d="M0 14 C120 0 240 0 360 12 S600 28 720 12 S960 -2 1080 10 S1320 26 1440 8 V40 H0Z" fill="#0097A0"/>'
-                    '<path d="M0 24 C120 8 240 8 360 22 S600 38 720 22 S960 6 1080 20 S1320 36 1440 18 V40 H0Z" fill="#d8eeef"/></svg>')
+    curve = 'M0 14 C120 0 240 0 360 12 S600 28 720 12 S960 -2 1080 10 S1320 26 1440 8'
+    # the band's picture runs right up to the top of the wave edge: a mask cuts it to the wave shape,
+    # and a teal crest line is drawn over it along the wave
+    edge_mask = _uri(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 1440 42" preserveAspectRatio="none"><path d="{curve} V40 H0Z" fill="#000"/></svg>')
+    edge_top = _uri(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -2 1440 42" preserveAspectRatio="none">'
+                    f'<path d="{curve}" transform="translate(0 4)" fill="none" stroke="#0097A0" stroke-width="7" vector-effect="non-scaling-stroke"/></svg>')
     teal_navy = _uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 90" preserveAspectRatio="none">'
                      '<path d="M0 40 C180 6 360 6 540 40 S900 74 1080 40 S1320 12 1440 30 V90 H0Z" fill="#0097A0"/>'
                      '<path d="M0 54 C180 20 360 20 540 54 S900 88 1080 54 S1320 26 1440 44 V90 H0Z" fill="#0B2A4A"/></svg>')
@@ -268,8 +271,10 @@ def map_bands_css():
     teal_land = _uri('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 60" preserveAspectRatio="none">'
                      '<path d="M0 0 H1440 V33 C1300 51 1100 55 900 39 S520 17 340 35 S100 53 0 41Z" fill="#0097A0"/>'
                      '<path d="M0 0 H1440 V22 C1300 40 1100 44 900 28 S520 6 340 24 S100 42 0 30Z" fill="#9fd6d8"/></svg>')
-    return (f'.sbband{{background:#d8eeef}}.sbband::before{{background-image:url("{edge_top}")}}'
-            f'.sbband::after{{content:"";position:absolute;left:0;right:0;bottom:-1px;height:44px;background:#8ECFD2 url("{teal_navy}") center/100% 100% no-repeat;z-index:1}}'
+    return (f'.sbband{{background:transparent}}.sbband::before{{background-image:url("{edge_top}");filter:none}}'
+            f'.sbband .art{{top:-32px;-webkit-mask:url("{edge_mask}") top/100% 34px no-repeat,linear-gradient(#000,#000) bottom/100% calc(100% - 33px) no-repeat;'
+            f'mask:url("{edge_mask}") top/100% 34px no-repeat,linear-gradient(#000,#000) bottom/100% calc(100% - 33px) no-repeat}}'
+            f'.sbband::after{{content:"";position:absolute;left:0;right:0;bottom:-1px;height:44px;background:url("{teal_navy}") center/100% 100% no-repeat;z-index:1}}'
             f'.finds.mid{{margin-top:0;padding-top:40px;background-color:#0B2A4A;background-image:url("{_contours("#8FD3F5", .07)}");background-size:600px 300px}}.finds.mid .wv,.finds.mid .deep{{display:none}}'
             f'.stband.deepest{{position:relative;background-color:#9fd6d8;background-image:url("{_contours("#0B6F78", .16)}");background-size:600px 300px;color:#173a4c;padding-top:96px}}'
             f'.stband.deepest::before{{content:"";position:absolute;left:0;right:0;top:-1px;height:64px;background:url("{navy_teal}") center/100% 100% no-repeat}}'
