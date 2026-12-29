@@ -8,7 +8,7 @@ on:
   workflow_dispatch:            # "Run workflow" button on the Actions tab
   push:
     branches: [main]
-    paths: ["wave/**", "sonde/**", "station/**", "radar/**", "shared/**", "web/**", "tools/**", "analysis/*.py", "analysis/*.js", "analysis/*.css", "analysis/ext/saco_jetty.json", "buoys.json", "buoys/*/site.json",
+    paths: ["wave/**", "sonde/**", "station/**", "radar/**", "seismo/**", "gauges/**", "shared/**", "web/**", "tools/**", "analysis/*.py", "analysis/*.js", "analysis/*.css", "analysis/ext/saco_jetty.json", "buoys.json", "buoys/*/site.json",
             "requirements.txt", ".github/workflows/**"]
 
 permissions:
@@ -60,6 +60,8 @@ jobs:
             wave)    python wave/fetch.py --max-minutes 40 ;;
             station) if jq -e .licor "$BUOY_DIR/site.json" >/dev/null && [ -n "$LICOR_TOKEN" ]; then python station/fetch_licor.py --max-minutes 40; else python station/fetch.py --max-minutes 40; fi ;;
             radar)   python radar/fetch.py --max-minutes 35 ;;
+            seismo)  python seismo/fetch.py --max-minutes 40 ;;
+            gauge)   echo "Finished deployment: its data file is already in the repository." ;;
             *)       python sonde/fetch.py ;;
           esac
       - name: 📦 Package the new / changed data files

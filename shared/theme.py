@@ -18,10 +18,10 @@ PAPER, INK, INK2, MUTED = '#F6F5F0', '#231F20', '#4E5E66', '#5B6B73'
 BAND = "#0097A0"          # fallback data band (pages use their instrument colour)
 DEEP = "#00717A"          # deep UNE teal: "The stations" / "Nearby" bands
 LIVE_TEAL = '#0097A0'     # "Saco Bay · Live"
-ACC = {'wave': '#FFC425', 'wq': '#F26649', 'wx': '#0096D6', 'marsh': '#2E9B80', 'pond': '#2E9B80', 'radar': '#675894'}
-LABEL = {'wave': '#A07612', 'wq': '#B04530', 'wx': '#00669A', 'marsh': '#1F6E5B', 'pond': '#1F6E5B', 'radar': '#4E4170'}
+ACC = {'wave': '#FFC425', 'wq': '#F26649', 'wx': '#0096D6', 'marsh': '#2E9B80', 'pond': '#2E9B80', 'radar': '#675894', 'seis': '#163E70', 'gauge': '#B8417A'}
+LABEL = {'wave': '#A07612', 'wq': '#B04530', 'wx': '#00669A', 'marsh': '#1F6E5B', 'pond': '#1F6E5B', 'radar': '#4E4170', 'seis': '#163E70', 'gauge': '#8E2F5D'}
 NAMES = {'wave': 'Wave buoy', 'wq': 'Water-quality buoy', 'wx': 'Weather station', 'marsh': 'Salt marsh station',
-         'pond': 'Pond station', 'radar': 'Wave radar'}
+         'pond': 'Pond station', 'radar': 'Wave radar', 'seis': 'Seismometer', 'gauge': 'Wave gauges'}
 GOOD, WARN, BAD = '#2E9B80', '#FFC425', '#F26649'
 # bright chart blues (no teal), darkest first
 BLUES = ['#163E70', '#0096D6', '#7DB7D2', '#B8DDF4']
@@ -52,7 +52,8 @@ def tint(kind, t=.14):
 # Which instruments share a place (one photo, several ring icons) and which photo each page uses.
 KIND_OF = {'camp-ellis': 'wave', 'biddeford-pool': 'wave', 'ram-island-radar': 'radar', 'wood-island': 'wq',
            'jordan-point': 'wq', 'old-orchard-beach': 'wq', 'goose-rocks-beach': 'wq', 'fathom-buoy': 'wq',
-           'ram-island': 'wx', 'une-363-woods': 'wx', 'biddeford-pool-marsh': 'marsh', 'great-pond': 'pond', 'old-orchard-beach-marsh': 'marsh'}
+           'ram-island': 'wx', 'une-363-woods': 'wx', 'biddeford-pool-marsh': 'marsh', 'great-pond': 'pond', 'old-orchard-beach-marsh': 'marsh',
+           'ram-island-seismometer': 'seis', 'camp-ellis-jetty-gauges': 'gauge'}
 PHOTO = {'camp-ellis': 'camp-ellis', 'wood-island': 'wood-island', 'jordan-point': 'jordan-point',
          'ram-island': 'ram-island', 'ram-island-radar': 'ram-island', 'une-363-woods': 'une-363-woods',
          'biddeford-pool': 'biddeford-pool', 'biddeford-pool-marsh': 'biddeford-pool', 'great-pond': 'biddeford-pool',
@@ -84,6 +85,13 @@ def buoys():
 # ---------------- icons ----------------
 def glyph(kind, ink=INK, acc=None):
     acc = acc or ACC.get(kind, ACC['wave'])
+    if kind == 'seis':      # a seismogram
+        return (f'<path d="M1.5 13 H5 L6.5 9 L8.5 18 L10.5 4 L12.6 20 L14.6 7 L16.3 15.5 L17.6 11 L19 13 H22.5" stroke="{acc}" stroke-width="2" '
+                f'fill="none" stroke-linejoin="round" stroke-linecap="round"/>')
+    if kind == 'gauge':     # a pressure gauge strapped to a block on the sea floor, waves above
+        return (f'<path d="M2 6.5 q2.5 -2.2 5 0 t5 0 t5 0 t5 0" stroke="{acc}" stroke-width="1.8" fill="none" stroke-linecap="round"/>'
+                f'<rect x="3" y="16" width="18" height="5.5" rx="1" fill="{ink}"/>'
+                f'<rect x="5.6" y="11.6" width="12.8" height="4.4" rx="2.2" fill="{ink}"/><rect x="7.6" y="11.6" width="8.8" height="4.4" fill="{acc}"/>')   # black rounded ends, coloured sleeve between
     if kind == 'wave':
         return (f'<path d="M3 12.5 L5 18 C6.6 20.2 9 21 12 21 C15 21 17.4 20.2 19 18 L21 12.5Z" fill="{acc}"/>'
                 f'<path d="M3 12.5 L6.6 8.6 H17.4 L21 12.5Z" fill="{acc}"/>'
@@ -115,9 +123,9 @@ def ring(kind, size=40, title=None):
             f'<g transform="translate(-12 -12)">{glyph(kind)}</g></svg>')
 
 
-PLACE_LABELS = {'camp-ellis': [('wave', 'Wave buoy'), ('wq', 'Fathom buoy')],
+PLACE_LABELS = {'camp-ellis': [('wave', 'Wave buoy'), ('wq', 'Fathom buoy'), ('gauge', 'Jetty gauges')],
                 'biddeford-pool': [('wave', 'Wave buoy'), ('marsh', 'Marsh + pond')],
-                'ram-island': [('wx', 'Weather station'), ('radar', 'Wave radar')],
+                'ram-island': [('wx', 'Weather'), ('radar', 'Wave radar'), ('seis', 'Seismometer')],
                 'old-orchard-beach': [('wq', 'Water-quality buoy'), ('marsh', 'Salt marsh')]}
 
 
@@ -187,10 +195,10 @@ NAV = [('stations', 'Stations', '#stations'), ('analyses', 'Analyses', 'analysis
 LIVE_URL = 'https://data.iceandclimate.org/'
 STATIONS_MENU = [('363 Acre Woods', 'Weather station', 'une-363-woods', ['#0096D6']),
                  ('Biddeford Pool', 'Wave buoy, salt marsh, and Great Pond', 'biddeford-pool', ['#FFC425', '#2E9B80']),
-                 ('Camp Ellis', 'Wave buoy and Fathom buoy', 'camp-ellis', ['#FFC425', '#F26649']),
+                 ('Camp Ellis', 'Wave buoy, Fathom buoy, and jetty wave gauges', 'camp-ellis', ['#FFC425', '#F26649', '#B8417A']),
                  ('Goose Rocks Beach', 'Water quality', 'goose-rocks-beach', ['#F26649']),
                  ('Jordan Point', 'Water quality', 'jordan-point', ['#F26649']), ('Old Orchard Beach', 'Water-quality buoy and salt marsh', 'old-orchard-beach', ['#F26649', '#2E9B80']),
-                 ('Ram Island', 'Weather station and wave radar', 'ram-island', ['#0096D6', '#675894']), ('Wood Island', 'Water quality', 'wood-island', ['#F26649'])]
+                 ('Ram Island', 'Weather station, wave radar, and seismometer', 'ram-island', ['#0096D6', '#675894', '#163E70']), ('Wood Island', 'Water quality', 'wood-island', ['#F26649'])]
 ANALYSES_MENU = [('Connecting the Data', 'analysis/'), ('Compare the stations', 'compare/'), ('Once Upon a Tide', 'saco-bay/')]
 
 
@@ -255,7 +263,7 @@ header.site nav a[aria-current]{border-bottom-color:var(--ink)}
 .navdd .ddm a:hover,.navdd .ddm a:focus-visible{background:#DDF0F1;color:#00626A;opacity:1;outline:0}
 .navdd .ddm.st .ddb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:620px;padding:12px 14px;gap:4px 10px}.navdd .ddm.st a{padding:10px 14px}
 .navdd .ddm.st a.all{grid-column:1/-1;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;margin-bottom:2px}
-.navdd .ddm.st a span.sdots{display:flex;flex-direction:row;align-items:center;gap:3px;width:23px;flex:none}.navdd .ddm.st a i{width:10px;height:10px;border-radius:50%;flex:none}
+.navdd .ddm.st a span.sdots{display:flex;flex-direction:row;align-items:center;gap:3px;width:36px;flex:none}.navdd .ddm.st a i{width:10px;height:10px;border-radius:50%;flex:none}
 .navdd .ddm.st a span{display:flex;flex-direction:column;line-height:1.15}.navdd .ddm.st a small{font-weight:600;font-size:12px;color:#5B6B73}
 .navdd .ddm.st a:hover small{color:#00626A}
 .navdd:hover .ddm,.navdd:focus-within .ddm{display:block}
@@ -608,7 +616,8 @@ def drawing_src(kind, base='../'):
 
 def kinds_at(slug):
     """Ring icons to show on a photo: every instrument at that place."""
-    place = {'ram-island': ['wx', 'radar'], 'ram-island-radar': ['wx', 'radar'], 'camp-ellis': ['wave', 'wq'], 'fathom-buoy': ['wave', 'wq'],
+    place = {'ram-island': ['wx', 'radar', 'seis'], 'ram-island-radar': ['wx', 'radar', 'seis'], 'ram-island-seismometer': ['wx', 'radar', 'seis'],
+             'camp-ellis': ['wave', 'wq', 'gauge'], 'fathom-buoy': ['wave', 'wq', 'gauge'], 'camp-ellis-jetty-gauges': ['wave', 'wq', 'gauge'],
              'biddeford-pool': ['wave', 'marsh', 'pond'], 'biddeford-pool-marsh': ['wave', 'marsh', 'pond'], 'great-pond': ['wave', 'marsh', 'pond'],
              'old-orchard-beach': ['wq', 'marsh'], 'old-orchard-beach-marsh': ['wq', 'marsh']}
     return place.get(slug, [KIND_OF.get(slug, 'wave')])
@@ -639,7 +648,8 @@ DETAIL = {'camp-ellis': 'Spotter wave buoy · Saco Bay', 'biddeford-pool': 'Spot
           'goose-rocks-beach': 'BlueSonde · Goose Rocks Beach', 'fathom-buoy': 'Water sensors + fish-tag receiver',
           'ram-island': 'Wind, rain, and sunlight on the island', 'une-363-woods': 'Weather and soil in the woods',
           'biddeford-pool-marsh': 'Water level in the salt marsh', 'great-pond': 'Water level and oxygen in Great Pond',
-          'old-orchard-beach-marsh': 'Water levels across the West Grand marsh'}
+          'old-orchard-beach-marsh': 'Water levels across the West Grand marsh', 'ram-island-seismometer': 'Earthquakes and storm surf',
+          'camp-ellis-jetty-gauges': 'Waves at the jetty, spring 2026'}
 
 
 def nearby(slug, base='../', n=3):
@@ -648,11 +658,13 @@ def nearby(slug, base='../', n=3):
     if not me:
         return ''
     k = math.cos(math.radians(me['lat']))
-    same = set(s for s in [slug] + ({'ram-island': ['ram-island-radar'], 'ram-island-radar': ['ram-island'],
+    same = set(s for s in [slug] + ({'ram-island': ['ram-island-radar', 'ram-island-seismometer'], 'ram-island-radar': ['ram-island', 'ram-island-seismometer'],
+                                      'ram-island-seismometer': ['ram-island', 'ram-island-radar'], 'camp-ellis-jetty-gauges': ['camp-ellis', 'fathom-buoy'],
                                       'biddeford-pool-marsh': ['great-pond'], 'great-pond': ['biddeford-pool-marsh'],
-                                      'camp-ellis': ['fathom-buoy'], 'fathom-buoy': ['camp-ellis'],
+                                      'camp-ellis': ['fathom-buoy', 'camp-ellis-jetty-gauges'], 'fathom-buoy': ['camp-ellis', 'camp-ellis-jetty-gauges'],
                                       'old-orchard-beach': ['old-orchard-beach-marsh'], 'old-orchard-beach-marsh': ['old-orchard-beach']}.get(slug, [])))
     PLACE = {'ram-island-radar': 'ram-island', 'biddeford-pool-marsh': 'biddeford-pool', 'great-pond': 'biddeford-pool', 'fathom-buoy': 'camp-ellis',
+             'ram-island-seismometer': 'ram-island', 'camp-ellis-jetty-gauges': 'camp-ellis',
              'old-orchard-beach-marsh': 'old-orchard-beach'}
     mine = PLACE.get(slug, slug)
     cand = sorted((b for b in bs if b['slug'] not in same and PLACE.get(b['slug'], b['slug']) != mine),
@@ -703,7 +715,7 @@ def glossary(keys, here=None):
     return ''.join(out)
 
 
-DRAWING_FOR = {'great-pond': 'pond', 'fathom-buoy': 'fathom', 'old-orchard-beach-marsh': 'oob'}   # stations whose card lists different measurements
+DRAWING_FOR = {'great-pond': 'pond', 'fathom-buoy': 'fathom', 'old-orchard-beach-marsh': 'oob', 'ram-island-seismometer': 'seis', 'camp-ellis-jetty-gauges': 'gauge'}   # stations whose card lists different measurements
 
 
 def about(kind, how_html, gloss_html, data_html, title='About this buoy', slug=''):
@@ -721,8 +733,8 @@ CREDITS = ('<p><b>Questions:</b> Dr. Will Kochtitzky (monitoring network) · Dr.
 
 # instruments that share a place: the page header lets visitors switch between them
 SIBLINGS = {'biddeford-pool': [('biddeford-pool', 'wave', 'Wave buoy'), ('biddeford-pool-marsh', 'marsh', 'Salt marsh station'), ('great-pond', 'pond', 'Great Pond station')],
-            'ram-island': [('ram-island', 'wx', 'Weather station'), ('ram-island-radar', 'radar', 'Wave radar')],
-            'camp-ellis': [('camp-ellis', 'wave', 'Wave buoy'), ('fathom-buoy', 'wq', 'Fathom buoy')],
+            'ram-island': [('ram-island', 'wx', 'Weather station'), ('ram-island-radar', 'radar', 'Wave radar'), ('ram-island-seismometer', 'seis', 'Seismometer')],
+            'camp-ellis': [('camp-ellis', 'wave', 'Wave buoy'), ('fathom-buoy', 'wq', 'Fathom buoy'), ('camp-ellis-jetty-gauges', 'gauge', 'Jetty wave gauges')],
             'old-orchard-beach': [('old-orchard-beach', 'wq', 'Water-quality buoy'), ('old-orchard-beach-marsh', 'marsh', 'Salt marsh station')]}
 SIB_OF = {s: k for k, v in SIBLINGS.items() for s, _, _ in v}
 
@@ -743,13 +755,14 @@ OFFICIAL = {'camp-ellis': 'Camp Ellis wave buoy', 'biddeford-pool': 'Biddeford P
             'une-363-woods': 'UNE 363-acre forest station', 'jordan-point': 'Saco River water-quality buoy (Jordan Point)',
             'wood-island': 'Wood Island water-quality buoy', 'old-orchard-beach': 'Old Orchard Beach water-quality buoy',
             'goose-rocks-beach': 'Goose Rocks Beach water-quality buoy', 'old-orchard-beach-marsh': 'Old Orchard Beach Marsh',
-            'ram-island-radar': 'Ram Island wave radar', 'fathom-buoy': 'Camp Ellis Fathom buoy'}
+            'ram-island-radar': 'Ram Island wave radar', 'fathom-buoy': 'Camp Ellis Fathom buoy',
+            'ram-island-seismometer': 'Ram Island seismometer (Raspberry Shake)', 'camp-ellis-jetty-gauges': 'Jetty wave gauges'}
 # the line above each page's heading: what the instrument is (the heading already names the place)
 KICKER = {'fathom-buoy': 'Fathom buoy · Water sensors + fish-tag receiver', 'camp-ellis': 'Wave buoy', 'biddeford-pool': 'Wave buoy',
           'ram-island': 'Weather station', 'ram-island-radar': 'Wave radar', 'biddeford-pool-marsh': 'Marsh tide gauge',
           'great-pond': 'Great Pond water-quality station', 'une-363-woods': 'Forest station', 'jordan-point': 'Saco River water-quality buoy',
           'wood-island': 'Water-quality buoy', 'old-orchard-beach': 'Water-quality buoy', 'goose-rocks-beach': 'Water-quality buoy',
-          'old-orchard-beach-marsh': 'Salt marsh station'}
+          'old-orchard-beach-marsh': 'Salt marsh station', 'ram-island-seismometer': 'Seismometer', 'camp-ellis-jetty-gauges': 'Jetty wave gauges · spring 2026'}
 
 
 RING_NAME = {'great-pond': 'The Great Pond station', 'biddeford-pool-marsh': 'The salt marsh station', 'fathom-buoy': 'The Fathom buoy'}
@@ -785,6 +798,10 @@ INSTR_PHOTOS = {
                       ('une-363-woods-pool-23', 'Vernal pool 23'),
                       ('une-363-woods-pool-24', 'Vernal pool 24'),
                       ('une-363-woods-tree', 'Air temperature and humidity sensors on a tree')],
+    'ram-island-seismometer': [('ram-island-seismometer', 'The Raspberry Shake seismometer in the house on Ram Island'),
+                               ('ram-island-drone', 'Ram Island from the air')],
+    'camp-ellis-jetty-gauges': [('camp-ellis-jetty-gauges', 'A wave gauge strapped to its concrete block, ready to be lowered to the sea floor'),
+                                ('camp-ellis-jetty-gauges-deploy', 'Lowering a gauge over the side to the sea floor beside the jetty, March 2026')],
     'old-orchard-beach-marsh': [('oob-marsh-gate', 'Sensors on the New Salt Road tide gate'),
                                 ('oob-marsh-install', 'Installing the sensors at the tide gate'),
                                 ('oob-marsh-randall', 'The water-level sensor at Randall Avenue'),

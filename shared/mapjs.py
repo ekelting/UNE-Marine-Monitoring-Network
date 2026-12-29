@@ -65,7 +65,7 @@ BUOY_SVG.radar = s => `<svg width="${s}" height="${s*1.15}" viewBox="0 0 40 46" 
     <ellipse cx="20" cy="43" rx="10" ry="2.5" fill="#000" opacity=".2"/><path d="M20 22v21M20 43l-7 1M20 43l7 1" stroke="#4d5966" stroke-width="2.2" stroke-linecap="round"/>
     <rect x="4" y="13" width="32" height="7" rx="3.5" fill="#c81944" stroke="#7a0e29" stroke-width="1.2"/><rect x="16" y="19" width="8" height="5" fill="#4d5966"/>
     <path d="M9 8a16 16 0 0 1 22 0M12.5 11a11 11 0 0 1 15 0" fill="none" stroke="#c81944" stroke-width="1.6" stroke-linecap="round" opacity=".8"/></svg>`;
-const KIND_TXT = {radar:'Wave radar (SeaSignals X-band)', wave:'Wave buoy (Sofar Spotter)', wq:'Water-quality buoy (BlueSonde)', wx:'Weather station', env:'Marsh / pond station'};
+const KIND_TXT = {radar:'Wave radar (SeaSignals X-band)', wave:'Wave buoy (Sofar Spotter)', wq:'Water-quality buoy (BlueSonde)', wx:'Weather station', env:'Marsh / pond station', seis:'Seismometer (Raspberry Shake)', gauge:'Wave gauges on the sea floor (spring 2026)'};
 let LMAP=null, LBASE=null, LBASE_KEY='';
 function buoyIcon(kind, me, off){
   const k = kind==='env' ? 'marsh' : (kind||'wq'); const [dx, dy] = off || [0, 0];
@@ -75,9 +75,11 @@ function buoyIcon(kind, me, off){
 }
 // a weather station that shares its spot with the wave radar (Ram Island) is drawn a little off to the side, so both show
 function nudge(o, all, me){
-  if (o.kind !== 'wx') return [0, 0];
+  // instruments that share Ram Island with the wave radar sit a little off to either side of it, so all three show
+  if (o.kind !== 'wx' && o.kind !== 'seis') return [0, 0];
   const near = all.some(p => p !== o && p.kind === 'radar' && Math.abs(p.lat - o.lat) < 0.002 && Math.abs(p.lon - o.lon) < 0.002);
-  return near ? (me ? [22, 13] : [11, 8]) : [0, 0];
+  if (!near) return [0, 0];
+  return o.kind === 'wx' ? (me ? [22, 13] : [11, 8]) : (me ? [-22, 13] : [-11, 8]);
 }
 function mapIsDark(){ return getComputedStyle(document.body).backgroundColor.match(/\d+/g).slice(0,3).reduce((a,c)=>a+ +c,0) < 300; }
 function esc(t){ return String(t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -150,8 +152,8 @@ function renderMap(){
 # the map backgrounds (ocean map that turns into a street map when zoomed in, satellite, NOAA chart) come from
 # web/basemaps.js, shared with the main page and the trip check
 import theme as _theme  # noqa: E402
-_RINGS = {k: _theme.ring(k, 46) for k in ('wave', 'wq', 'wx', 'marsh', 'radar')}
-JS = ('const RINGS = ' + json.dumps(_RINGS) + ';\nconst DOTC = ' + json.dumps({k: _theme.ACC[k] for k in ('wave', 'wq', 'wx', 'marsh', 'radar')}) + ';\n' + JS)
+_RINGS = {k: _theme.ring(k, 46) for k in ('wave', 'wq', 'wx', 'marsh', 'radar', 'seis', 'gauge')}
+JS = ('const RINGS = ' + json.dumps(_RINGS) + ';\nconst DOTC = ' + json.dumps({k: _theme.ACC[k] for k in ('wave', 'wq', 'wx', 'marsh', 'radar', 'seis', 'gauge')}) + ';\n' + JS)
 JS = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'web', 'basemaps.js'), encoding='utf-8').read() + JS
 
 
@@ -161,6 +163,8 @@ LEGEND = ('<div class="maplegend">'
           '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#0096D6"></i>Weather station</span>'
           '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#2E9B80"></i>Marsh / pond station</span>'
           '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#675894"></i>Wave radar</span>'
+          '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#163E70"></i>Seismometer</span>'
+          '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#B8417A"></i>Wave gauges (spring 2026)</span>'
           '<span>The ring is this station. Hover over a dot for its name; click to visit its page.</span></div>')
 
 
@@ -168,14 +172,14 @@ def kind_of(site):
     return site.get('kind') or ('wave' if 'SPOT' in site.get('url', '') else 'wq')
 
 
-KIND_EMOJI = {'wave': '🌊', 'radar': '📡', 'wq': '💧', 'wx': '🌦️', 'env': '🌿'}
+KIND_EMOJI = {'wave': '🌊', 'radar': '📡', 'wq': '💧', 'wx': '🌦️', 'env': '🌿', 'seis': '〰️', 'gauge': '📏'}
 
 
 def nav_buttons(sisters, extra=''):
     """Top navigation in two rows: the two big story pages, then home + every other station grouped by kind.
     Also makes the units and theme switches below a little smaller (same on every station page)."""
     import html
-    order = {'wave': 0, 'radar': 1, 'wq': 2, 'wx': 3, 'env': 4}
+    order = {'wave': 0, 'radar': 1, 'wq': 2, 'wx': 3, 'env': 4, 'seis': 5, 'gauge': 6}
     row = 'display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%;align-items:center'
     top = ('<a class="btn" style="font-size:15px;font-weight:700;padding:8px 18px;border-width:1.5px" href="https://ekelting.github.io/UNE-Marine-Monitoring-Network/saco-bay/">🌊 Once Upon a Tide</a>'
            '<a class="btn" style="font-size:15px;font-weight:700;padding:8px 18px;border-width:1.5px" href="https://ekelting.github.io/UNE-Marine-Monitoring-Network/analysis/">📊 Connecting the Data</a>')

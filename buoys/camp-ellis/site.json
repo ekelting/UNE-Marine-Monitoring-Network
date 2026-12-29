@@ -98,6 +98,21 @@
       "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/old-orchard-beach-marsh/",
       "lat": 43.4995,
       "lon": -70.3985
+    },
+    {
+      "label": "Ram Island Seismometer",
+      "kind": "seis",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/ram-island-seismometer/",
+      "lat": 43.46692,
+      "lon": -70.35671
+    },
+    {
+      "label": "Camp Ellis Jetty Gauges",
+      "kind": "gauge",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/camp-ellis-jetty-gauges/",
+      "lat": 43.4629,
+      "lon": -70.3734,
+      "offline": true
     }
   ],
   "tide_station": "8418606",

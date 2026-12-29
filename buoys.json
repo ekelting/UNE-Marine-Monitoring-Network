@@ -129,5 +129,23 @@
     "lon": -70.3985,
     "color": "#2E9B80",
     "legacy_repo": null
+  },
+  {
+    "slug": "ram-island-seismometer",
+    "kind": "seismo",
+    "name": "Ram Island Seismometer",
+    "lat": 43.46692,
+    "lon": -70.35671,
+    "color": "#163E70",
+    "legacy_repo": null
+  },
+  {
+    "slug": "camp-ellis-jetty-gauges",
+    "kind": "gauge",
+    "name": "Camp Ellis Jetty Gauges",
+    "lat": 43.4629,
+    "lon": -70.3734,
+    "color": "#0097A0",
+    "legacy_repo": null
   }
 ]

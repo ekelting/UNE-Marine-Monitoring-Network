@@ -5,3 +5,4 @@ plotly>=5.20
 requests>=2.31
 pillow>=10.4
 scipy>=1.11
+obspy>=1.4

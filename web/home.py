@@ -17,18 +17,18 @@ sys.path.insert(0, os.path.join(HERE, '..', 'shared'))
 import theme  # noqa: E402
 
 # the places on the home page, with the reading chosen for each photo's pill
-PLACES = [('camp-ellis', 'camp-ellis', 'hs_m', 'wave height', 'len', 'Waves, plus the Fathom buoy'),
+PLACES = [('camp-ellis', 'camp-ellis', 'hs_m', 'wave height', 'len', 'Waves, the Fathom buoy, and the jetty gauges'),
           ('wood-island', 'wood-island', 'water_temp_c', 'water', 'temp', 'Water quality, mouth of the bay'),
           ('jordan-point', 'jordan-point', 'sal_psu', 'salinity', 'psu', 'Water quality, Saco River Estuary'),
           ('old-orchard-beach', 'old-orchard-beach', 'water_temp_c', 'water', 'temp', 'Water-quality buoy and the West Grand marsh'),
           ('goose-rocks-beach', 'goose-rocks-beach', 'water_temp_c', 'water', 'temp', 'Water quality off the beach'),
-          ('ram-island', 'ram-island', 'wind_ms', 'wind', 'wind', 'Weather and the wave radar'),
+          ('ram-island', 'ram-island', 'wind_ms', 'wind', 'wind', 'Weather, the wave radar, and the seismometer'),
           ('une-363-woods', 'une-363-woods', 'air_temp_c', 'air', 'temp', 'Weather and soil in the woods'),
           ('biddeford-pool', 'biddeford-pool-marsh', 'water_level_m', 'marsh level', 'len', 'Waves, the marsh, and Great Pond')]
 PLACES.sort(key=lambda p: next((x['name'] for x in theme.buoys() if x['slug'] == p[0]), p[0]).lower())   # alphabetical on the page
 
 
-INSTR = [('wave', 'Wave buoy'), ('wq', 'Water-quality buoy'), ('wx', 'Weather station'), ('marsh', 'Marsh &amp; pond station'), ('radar', 'Wave radar')]
+INSTR = [('wave', 'Wave buoy'), ('wq', 'Water-quality buoy'), ('wx', 'Weather station'), ('marsh', 'Marsh &amp; pond station'), ('radar', 'Wave radar'), ('gauge', 'Jetty wave gauges'), ('seis', 'Seismometer')]
 
 
 def card(slug, src, key, lbl, kind, detail):
@@ -62,6 +62,10 @@ def hero_map():
     # link to the weather station; the wave radar's marker, on top, links to the radar
     svg = re.sub(r'(<g transform="translate\(1044\.8 265\.1\)"><circle[^>]*/><g transform="translate\(-12 -12\)">.*?</g></g>)',
                  lambda m: f'<a href="./ram-island-radar/" class="mk">{m.group(1)}</a>', svg, count=1, flags=re.S)
+    # the seismometer (beside the radar) and the jetty wave gauges link to their own pages
+    for xy, slug in (('1024\\.8 278\\.1', 'ram-island-seismometer'), ('976\\.1 288\\.6', 'camp-ellis-jetty-gauges')):
+        svg = re.sub(r'(<g transform="translate\(' + xy + r'\)"><title>.*?</title><circle[^>]*/><g transform="translate\(-12 -12\)">.*?</g></g>)',
+                     lambda m, slug=slug: f'<a href="./{slug}/" class="mk">{m.group(1)}</a>', svg, count=1, flags=re.S)
     # Old Orchard Beach: the label and the water-quality buoy link to the buoy; the marsh station's marker beside it links to the marsh
     svg = re.sub(r'(<g transform="translate\(916\.9 73\.7\)"><circle[^>]*/><g transform="translate\(-12 -12\)">.*?</g></g>)',
                  lambda m: f'<a href="./old-orchard-beach-marsh/" class="mk">{m.group(1)}</a>', svg, count=1, flags=re.S)
@@ -372,9 +376,9 @@ def build(out, order='story-findings-stations'):
 .meet{{padding-top:48px;padding-bottom:56px}}
 .meet.darkband{{position:relative;padding-top:104px;background-color:#231F20;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.2px),linear-gradient(180deg,#0B2A4A 0,#0B2A4A 46px,#172435 46px,#231F20 100%);background-size:9px 9px,100% 100%;color:#F6F5F0}}.meet .wv3{{position:absolute;left:0;top:0;width:100%;height:70px;display:block}}.meet.darkband .inner{{position:relative}}@media (max-width:760px){{.meet.darkband{{padding-top:76px}}.meet .wv3{{height:50px}}}}body.fitbands .meet.darkband{{padding-top:104px}}.meet.darkband h2{{color:#fff}}.meet.darkband .carnav{{color:#fff}}
 .meet h2{{margin:0;font-weight:800;font-size:clamp(24px,2.1vw,32px);letter-spacing:-.02em;line-height:1}}
-.instr{{margin-top:22px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;align-items:start}}
+.instr{{margin-top:22px;display:flex;flex-wrap:wrap;justify-content:center;gap:14px;align-items:flex-start}}.instr figure{{flex:0 0 calc((100% - 42px)/4)}}
 .instr figure{{margin:0}}.instr .ic{{border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(11,60,79,.16)}}.instr svg{{display:block;height:auto}}
-@media (max-width:1000px){{.instr{{grid-template-columns:repeat(3,minmax(0,1fr))}}}}
+@media (max-width:1000px){{.instr figure{{flex-basis:calc((100% - 28px)/3)}}}}@media (max-width:600px){{.car .instr{{flex-wrap:nowrap;justify-content:flex-start}}}}
 .stband .bandhead{{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}}.cmpl{{margin-left:auto;color:var(--paper);font-weight:700;font-size:15px;text-decoration:none;border:2px solid rgba(246,245,240,.6);border-radius:999px;padding:6px 14px}}.cmpl:hover{{background:rgba(246,245,240,.12);opacity:1}}
 .finds{{position:relative;z-index:3;margin-top:-118px;padding-top:150px;padding-bottom:60px;background:transparent;color:#fff}}
 .finds .wv{{position:absolute;left:0;top:0;width:100%;height:132px;display:block}}
@@ -414,7 +418,7 @@ body.fitbands .scard{{min-height:0}}
 body.fitbands .scard .ph{{aspect-ratio:auto;flex:1;min-height:0}}
 body.fitbands .meet{{padding-top:40px;padding-bottom:44px}}
 body.fitbands .meet .inner{{width:100%}}
-body.fitbands .instr{{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
 body.fitbands .instr figure{{display:flex;justify-content:center}}
 @media (max-width:760px){{
  .hero{{height:auto;background:transparent}}
@@ -447,7 +451,7 @@ body.fitbands .instr figure{{display:flex;justify-content:center}}
 
 {TOP}
 <section class="stband pad{STCLS}" id="stations">{STWAVE}<div class="inner">
- <div class="bandhead"><h2>The stations</h2><span class="sub" style="color:#B9C7CE">Eight places around Saco Bay, thirteen instruments</span><a class="cmpl" href="./compare/">Compare the stations →</a></div>
+ <div class="bandhead"><h2>The stations</h2><span class="sub" style="color:#B9C7CE">Eight places around Saco Bay, fifteen instruments</span><a class="cmpl" href="./compare/">Compare the stations →</a></div>
  <div class="car"><div class="cards4">{stations}</div><div class="carnav"><button class="p" aria-label="Previous station">‹</button><span class="cd"></span><button class="n" aria-label="Next station">›</button></div></div>
 </div></section>
 {AFTER}

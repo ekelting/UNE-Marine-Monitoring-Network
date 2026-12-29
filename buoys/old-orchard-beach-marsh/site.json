@@ -331,6 +331,21 @@
       "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/great-pond/",
       "lat": 43.44379,
       "lon": -70.348578
+    },
+    {
+      "label": "Ram Island Seismometer",
+      "kind": "seis",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/ram-island-seismometer/",
+      "lat": 43.46692,
+      "lon": -70.35671
+    },
+    {
+      "label": "Camp Ellis Jetty Gauges",
+      "kind": "gauge",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/camp-ellis-jetty-gauges/",
+      "lat": 43.4629,
+      "lon": -70.3734,
+      "offline": true
     }
   ],
   "bad_periods": [
