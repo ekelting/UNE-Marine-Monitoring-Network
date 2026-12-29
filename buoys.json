@@ -51,13 +51,16 @@
     ]
   },
   {
-    "slug": "ferry-beach",
+    "slug": "old-orchard-beach",
     "kind": "wq",
-    "name": "Ferry Beach",
+    "name": "Old Orchard Beach",
     "lat": 43.497213,
     "lon": -70.379113,
     "color": "#e87ba4",
-    "legacy_repo": null
+    "legacy_repo": null,
+    "aliases": [
+      "ferry-beach"
+    ]
   },
   {
     "slug": "goose-rocks-beach",
@@ -92,8 +95,8 @@
     "slug": "une-363-woods",
     "kind": "station",
     "name": "363 Acre Woods",
-    "lat": 43.457447,
-    "lon": -70.411302,
+    "lat": 43.45727,
+    "lon": -70.41054,
     "color": "#6b8e23",
     "legacy_repo": null,
     "icon": "wx"
@@ -121,7 +124,7 @@
   {
     "slug": "old-orchard-beach-marsh",
     "kind": "station",
-    "name": "Old Orchard Beach",
+    "name": "Old Orchard Beach Marsh",
     "lat": 43.4995,
     "lon": -70.3985,
     "color": "#2E9B80",

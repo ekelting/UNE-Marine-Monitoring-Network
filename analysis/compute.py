@@ -19,7 +19,7 @@ ROOT = os.path.dirname(HERE)
 EXT = os.path.join(HERE, 'ext')
 TZ = 'America/New_York'
 g = 9.81
-SONDES = {'wood-island': 'Wood Island', 'jordan-point': 'Jordan Point', 'ferry-beach': 'Ferry Beach', 'goose-rocks-beach': 'Goose Rocks Beach'}
+SONDES = {'wood-island': 'Wood Island', 'jordan-point': 'Jordan Point', 'old-orchard-beach': 'Old Orchard Beach', 'goose-rocks-beach': 'Goose Rocks Beach'}
 SHORE_NORMAL = 78           # degrees: direction a wave comes from when it hits the beach straight on. Maine Geological Survey, Saco Bay
                             # beach morphology Table 5B: the shore from the Saco River north jetty to Long Pond (Camp Ellis, Ferry Beach)
                             # trends 168°/348°, so it faces 78°. Same angle as the Shoreline Sandbox's Camp Ellis preset.
@@ -504,7 +504,7 @@ def a_coast(C):
     """Saco Bay coastline (OpenStreetMap) plus each water-quality buoy's recent average salinity, for the map."""
     co = json.load(open(os.path.join(EXT, 'saco_coast.json')))
     pos = {'wood-island': ((43.455593, -70.317699), 'bottom center'), 'jordan-point': ((43.460893, -70.389691), 'bottom left'),
-           'ferry-beach': ((43.497213, -70.379113), 'top right'), 'goose-rocks-beach': ((43.396733, -70.402301), 'bottom right')}
+           'old-orchard-beach': ((43.497213, -70.379113), 'top right'), 'goose-rocks-beach': ((43.396733, -70.402301), 'bottom right')}
     buoys = []
     for slug, name in SONDES.items():
         h = C.H(slug); end = h.sal_psu.dropna().index.max()

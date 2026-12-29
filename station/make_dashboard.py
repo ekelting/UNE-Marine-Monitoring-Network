@@ -555,7 +555,9 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     where = ''.join(f'<div class="kv"><span>{k}</span><b>{v}</b></div>' for k, v in rows) + theme.measure_pills(_pill_names(df))
     me = dict(lat=bc.CFG['mooring_lat'], lon=bc.CFG['mooring_lon'], kind=bc.CFG.get('kind', 'wx'), label=bc.SITE_SHORT,
               sub=bc.CFG.get('station_desc', 'UNE monitoring station'))
-    mapdata = mapjs.mapdata(me, bc.SISTER_SITES, zoom=11)
+    _pp = theme.POSITION_PHOTOS.get(_slug, [])
+    pieces = [dict(p, photo=(f'../img/instr/{_pp[i]}.jpg' if i < len(_pp) and _pp[i] else '')) for i, p in enumerate(bc.CFG.get('positions') or [])]
+    mapdata = mapjs.mapdata(me, bc.SISTER_SITES, zoom=11, pieces=pieces)
     here = {}
     for v in bc.VARS:
         k, ek = v['key'], explain.FOR_KEY.get(v['key'])
@@ -806,7 +808,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                'A cellular logger at the tide gate collects everything every 5 minutes.</p>'
                '<p>The gate\'s flaps open to let the marsh drain and close when the tide outside rises above the water behind them, so comparing the two sides '
                'of the gate with the spots up the marsh shows how much tide gets through and how fast the marsh drains.</p>')
-    howto = ('<li>This page updates itself <b>every hour</b> from the UNE monitoring data service. All times are US Eastern.</li>'
+    howto = ('<li>This page updates itself <b>every hour</b> from the UNE monitoring data service. All times are Eastern (EST/EDT).</li><li>The full record from this and every other station is in <a href="https://une.box.com/s/6gm2pq078kwrdsxzy94zenltzu4gppmy">our Box folder</a>, and archived with a DOI on <a href="https://doi.org/10.5281/zenodo.25543061">Zenodo</a> for citing.</li>'
              '<li>Use the download links above for CSV files and a spreadsheet. Google Sheets: <code>=IMPORTDATA("' + bc.SITE_URL + 'data/daily.csv")</code></li>'
              + (f'<li>The complete raw archive (one file per day) is on <a href="{esc(archive_url)}">UNE Box</a>.</li>' if archive_url else '')
              + ''.join(f'<li>{esc(n)}</li>' for n in bc.CFG.get('notes', [])))
@@ -832,10 +834,10 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         '%%ROSE%%': ('<section><h2>🧭 Where the wind comes from</h2><p class="lede">Each wedge shows how often the wind blows from that '
                      'direction; colours show how strong. Distance from the centre = % of the time.</p>'
                      '<div class="card"><div id="rose" class="chart"></div></div></section>') if has('rose') else '',
-        '%%HOWTO%%': (('<li>This page updates itself <b>every hour</b> from LI-COR Cloud, where the station sends its readings. All times are US Eastern.</li>'
+        '%%HOWTO%%': (('<li>This page updates itself <b>every hour</b> from LI-COR Cloud, where the station sends its readings. All times are Eastern (EST/EDT).</li><li>The full record from this and every other station is in <a href="https://une.box.com/s/6gm2pq078kwrdsxzy94zenltzu4gppmy">our Box folder</a>, and archived with a DOI on <a href="https://doi.org/10.5281/zenodo.25543061">Zenodo</a> for citing.</li>'
                        if bc.CFG.get('licor') else
                        '<li>This page updates itself <b>every hour</b> from the UNE monitoring data service (the same data behind UNE\'s '
-                       'ArcGIS dashboards). All times are US Eastern.</li>')
+                       'ArcGIS dashboards). All times are Eastern (EST/EDT).</li><li>The full record from this and every other station is in <a href="https://une.box.com/s/6gm2pq078kwrdsxzy94zenltzu4gppmy">our Box folder</a>, and archived with a DOI on <a href="https://doi.org/10.5281/zenodo.25543061">Zenodo</a> for citing.</li>')
                       + '<li>Use the download buttons at the top for CSV files and a spreadsheet. '
                       'Google Sheets: <code>=IMPORTDATA("' + bc.SITE_URL + 'data/daily.csv")</code></li>'
                       + (f'<li>The complete raw archive (one file per day) is on <a href="{esc(archive_url)}">UNE Box</a>.</li>' if archive_url else '')

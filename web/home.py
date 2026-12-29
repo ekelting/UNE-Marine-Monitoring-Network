@@ -16,16 +16,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', 'shared'))
 import theme  # noqa: E402
 
-# the six places on the home page, with the reading chosen for each photo's pill
+# the places on the home page, with the reading chosen for each photo's pill
 PLACES = [('camp-ellis', 'camp-ellis', 'hs_m', 'wave height', 'len', 'Waves, plus the Fathom buoy'),
           ('wood-island', 'wood-island', 'water_temp_c', 'water', 'temp', 'Water quality, mouth of the bay'),
           ('jordan-point', 'jordan-point', 'sal_psu', 'salinity', 'psu', 'Water quality, Saco River Estuary'),
-          ('ferry-beach', 'ferry-beach', 'water_temp_c', 'water', 'temp', 'Water quality, northern bay'),
+          ('old-orchard-beach', 'old-orchard-beach', 'water_temp_c', 'water', 'temp', 'Water-quality buoy and the West Grand marsh'),
           ('goose-rocks-beach', 'goose-rocks-beach', 'water_temp_c', 'water', 'temp', 'Water quality off the beach'),
           ('ram-island', 'ram-island', 'wind_ms', 'wind', 'wind', 'Weather and the wave radar'),
           ('une-363-woods', 'une-363-woods', 'air_temp_c', 'air', 'temp', 'Weather and soil in the woods'),
-          ('biddeford-pool', 'biddeford-pool-marsh', 'water_level_m', 'marsh level', 'len', 'Waves, the marsh, and Great Pond'),
-          ('old-orchard-beach-marsh', 'old-orchard-beach-marsh', 'wl1_m', 'water level at the tide gate', 'len', 'Water levels across the West Grand marsh')]
+          ('biddeford-pool', 'biddeford-pool-marsh', 'water_level_m', 'marsh level', 'len', 'Waves, the marsh, and Great Pond')]
 PLACES.sort(key=lambda p: next((x['name'] for x in theme.buoys() if x['slug'] == p[0]), p[0]).lower())   # alphabetical on the page
 
 
@@ -59,6 +58,13 @@ def hero_map():
         pat = re.compile(r'(<g><rect[^>]*/><text[^>]*>' + re.escape(html.escape(name)) + r'</text></g><g transform="translate\([^)]*\)">'
                          r'<circle[^>]*/><g transform="translate\(-12 -12\)">.*?</g></g>)', re.S)
         svg = pat.sub(lambda m: f'<a href="./{slug}/" class="mk">{m.group(1)}</a>', svg, count=1)
+    # Ram Island has two instruments on one spot: the label and the weather station (drawn a little off to the side)
+    # link to the weather station; the wave radar's marker, on top, links to the radar
+    svg = re.sub(r'(<g transform="translate\(1044\.8 265\.1\)"><circle[^>]*/><g transform="translate\(-12 -12\)">.*?</g></g>)',
+                 lambda m: f'<a href="./ram-island-radar/" class="mk">{m.group(1)}</a>', svg, count=1, flags=re.S)
+    # Old Orchard Beach: the label and the water-quality buoy link to the buoy; the marsh station's marker beside it links to the marsh
+    svg = re.sub(r'(<g transform="translate\(916\.9 73\.7\)"><circle[^>]*/><g transform="translate\(-12 -12\)">.*?</g></g>)',
+                 lambda m: f'<a href="./old-orchard-beach-marsh/" class="mk">{m.group(1)}</a>', svg, count=1, flags=re.S)
     return svg
 
 
@@ -95,12 +101,12 @@ def _sea_anomaly():
 
 
 def _river_series(out):
-    """Last five months of daily salinity at Wood Island and Ferry Beach, with Saco River flow (USGS Cornish)."""
+    """Last five months of daily salinity at Wood Island and Old Orchard Beach, with Saco River flow (USGS Cornish)."""
     import pandas as pd
     try:
         rd = lambda s: pd.read_csv(os.path.join(out, s, 'data', 'daily.csv'), parse_dates=['date']).set_index('date').sal_psu_mean
         q = pd.read_csv(os.path.join(HERE, '..', 'analysis', 'ext', 'saco_daily.csv'), parse_dates=['date']).set_index('date').q_cfs
-        j = pd.concat([rd('wood-island').rename('wi'), rd('ferry-beach').rename('fb'), q.rename('q')], axis=1, sort=True).dropna(subset=['wi', 'fb'])
+        j = pd.concat([rd('wood-island').rename('wi'), rd('old-orchard-beach').rename('fb'), q.rename('q')], axis=1, sort=True).dropna(subset=['wi', 'fb'])
         j = j[j.index >= j.index.max() - pd.Timedelta(days=150)]
         return j if len(j) > 20 else None
     except Exception:
@@ -156,9 +162,9 @@ def finds_band(out):
         qq = rj.q.fillna(0); qmax = max(qq.max(), 1)
         area = 'M0 58 ' + ' '.join(f'L{x:.1f} {58 - 16 * v / qmax:.1f}' for x, v in zip(xs, qq)) + ' L220 58Z'
         line = lambda col, ser: '<path d="M' + ' L'.join(f'{x:.1f} {Y(v):.1f}' for x, v in zip(xs, ser)) + f'" fill="none" stroke="{col}" stroke-width="1.8" stroke-linejoin="round"/>'
-        river = (f'<svg class="mini" viewBox="0 0 220 70" {T} role="img" aria-label="Salinity at Wood Island and Ferry Beach over the last five months, with Saco River flow">'
+        river = (f'<svg class="mini" viewBox="0 0 220 70" {T} role="img" aria-label="Salinity at Wood Island and Old Orchard Beach over the last five months, with Saco River flow">'
                  f'<text x="0" y="8" font-size="10" fill="#AFC3D6">salinity</text>'
-                 f'<text x="220" y="8" font-size="9.5" font-weight="700" text-anchor="end"><tspan fill="#F9A08A">Wood Island</tspan><tspan fill="#8FD3F5" dx="6">Ferry Beach</tspan></text>'
+                 f'<text x="220" y="8" font-size="9.5" font-weight="700" text-anchor="end"><tspan fill="#F9A08A">Wood Island</tspan><tspan fill="#8FD3F5" dx="6">Old Orchard Beach</tspan></text>'
                  f'<path d="{area}" fill="#2C6A9A" opacity=".6"/>{line("#0096D6", rj.fb)}{line("#F26649", rj.wi)}'
                  f'<text x="2" y="68" font-size="9" fill="#AFC3D6">Saco River flow, last 5 months</text></svg>')
     else:
@@ -213,7 +219,7 @@ def finds_band(out):
         sea, sea_n, sea_u = '', '12', 'ft'
         sea_a = 'Count the days each year Portland’s water reached 12 ft, the level where low wharves start to flood, back to 1912.'
     cards = [('#F9A08A', 'RIVER AND BAY', '2', 'PSU fresher', 'Does the Saco reach the beaches?', river,
-              'When the river runs high, Wood Island freshens by 2 PSU. Ferry Beach, north of the jetty, doesn’t change.', './analysis/#t-river'),
+              'When the river runs high, Wood Island freshens by 2 PSU. Old Orchard Beach, north of the jetty, doesn’t change.', './analysis/#t-river'),
              ('#FFD866', 'WARMING SEA', warm_n, 'warmer', 'Was the sea warmer than normal?', warm,
               'Over the past year the sea off Portland ran warmer than its 1991–2020 normal, most of all this fall.', './analysis/#a-was-the-sea-warmer-than-normal'),
              ('#8FD3F5', 'SAND AND SEABED', f'{win:.0f}%', 'of winter hours', 'When does the seabed move?', seabed,
@@ -402,8 +408,8 @@ def build(out, order='story-findings-stations'):
 body.fitbands .stband{{height:calc(var(--mapH) + var(--hh,58px));display:flex;flex-direction:column;padding-top:clamp(18px,3vh,36px);padding-bottom:clamp(18px,3vh,36px)}}body.fitbands .stband.deepest{{padding-top:76px}}
 body.fitbands .stband .inner{{flex:1;display:flex;flex-direction:column;min-height:0;width:100%}}
 body.fitbands .stband .car{{flex:1;min-height:0}}
-@media (min-width:1001px){{.stband .cards4{{grid-template-columns:repeat(3,minmax(0,1fr))}}}}
-body.fitbands .stband .cards4{{height:100%;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}}
+@media (min-width:1001px){{.stband .cards4{{grid-template-columns:repeat(4,minmax(0,1fr))}}}}
+body.fitbands .stband .cards4{{height:100%;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}}
 body.fitbands .scard{{min-height:0}}
 body.fitbands .scard .ph{{aspect-ratio:auto;flex:1;min-height:0}}
 body.fitbands .meet{{padding-top:40px;padding-bottom:44px}}
@@ -441,7 +447,7 @@ body.fitbands .instr figure{{display:flex;justify-content:center}}
 
 {TOP}
 <section class="stband pad{STCLS}" id="stations">{STWAVE}<div class="inner">
- <div class="bandhead"><h2>The stations</h2><span class="sub" style="color:#B9C7CE">Nine places around Saco Bay, thirteen instruments</span><a class="cmpl" href="./compare/">Compare the stations →</a></div>
+ <div class="bandhead"><h2>The stations</h2><span class="sub" style="color:#B9C7CE">Eight places around Saco Bay, thirteen instruments</span><a class="cmpl" href="./compare/">Compare the stations →</a></div>
  <div class="car"><div class="cards4">{stations}</div><div class="carnav"><button class="p" aria-label="Previous station">‹</button><span class="cd"></span><button class="n" aria-label="Next station">›</button></div></div>
 </div></section>
 {AFTER}
@@ -473,7 +479,7 @@ HOME_JS = r"""
   const compass=d=>fin(d)?COMP[Math.round(((d%360)+360)%360/22.5)%16]:'';
   const $=id=>document.getElementById(id);
   const tm=d=>d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
-  const D={}, slugs=['camp-ellis','biddeford-pool','wood-island','jordan-point','ferry-beach','goose-rocks-beach','ram-island','une-363-woods'];
+  const D={}, slugs=['camp-ellis','biddeford-pool','wood-island','jordan-point','old-orchard-beach','goose-rocks-beach','ram-island','une-363-woods'];
   const fresh=(d,h)=>d&&Date.now()-Date.parse(d.last_obs)<h*36e5;
   const get=s=>fetch('./'+s+'/data/latest.json?t='+Math.floor(Date.now()/300000),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{D[s]=j;}).catch(()=>{});
 
@@ -494,7 +500,7 @@ HOME_JS = r"""
       const m=g.getAttribute('transform').match(/translate\(([-\d.]+)[ ,]+([-\d.]+)\)/); if(!m) return;
       const cx=+m[1], cy=+m[2]; a.setAttribute('transform',`translate(${cx} ${cy}) scale(${k.toFixed(3)}) translate(${-cx} ${-cy})`); });
   }
-  // map size follows the window width; it is just tall enough to reach from above Ferry Beach to below Goose Rocks Beach
+  // map size follows the window width; it is just tall enough to reach from above Old Orchard Beach to below Goose Rocks Beach
   let MK=1;
   function fit(pass){
     if(!map) return;
@@ -634,7 +640,7 @@ HOME_JS = r"""
     await Promise.all(slugs.map(get));
     let newest=0;
     const pick=(list,key,h=6)=>{ for(const s of list){ const d=D[s]; if(fresh(d,h)&&d.now&&fin(d.now[key])){ newest=Math.max(newest,Date.parse(d.last_obs)); return [d.now,s]; } } return [null,null]; };
-    const [w]=pick(['wood-island','jordan-point','ferry-beach','goose-rocks-beach','camp-ellis'],'water_temp_c');
+    const [w]=pick(['wood-island','jordan-point','old-orchard-beach','goose-rocks-beach','camp-ellis'],'water_temp_c');
     const [v]=pick(['camp-ellis','biddeford-pool'],'hs_m');
     let [wd]=pick(['ram-island','une-363-woods'],'wind_ms'); let est=false;
     if(!wd){ [wd]=pick(['camp-ellis','biddeford-pool'],'wind_ms'); est=!!wd; }

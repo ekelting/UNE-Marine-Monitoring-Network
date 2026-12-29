@@ -238,7 +238,7 @@ def build_figs(S):
         f_, S['riverrain'] = sondefull.river_rain(S['df'])
         if f_:
             figs['riverrain'] = f_
-    if _slug == 'ferry-beach':
+    if _slug == 'old-orchard-beach':
         f_, _ = sondefull.oxygen_temp(S['df'])
         if f_:
             figs['oxytemp'] = f_
@@ -430,7 +430,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
                        [('temp', '🌡️ Temperature'), ('sal', '💧 Salinity'), ('do', '🫧 Oxygen'), ('chl', '🌿 Chlorophyll'), ('trp', '🔬 Tryptophan')]
                        if 'cal_' + k in figs)
     howto = ('<li>This page updates itself <b>every hour</b> with the buoy\'s newest readings from the public '
-             f'<a href="{esc(bc.CFG["cumulus_url"])}">CUMULUS (Coastal Measures)</a> sensor page. All times are US Eastern.</li>'
+             f'<a href="{esc(bc.CFG["cumulus_url"])}">CUMULUS (Coastal Measures)</a> sensor page. All times are Eastern (EST/EDT).</li><li>The full record from this and every other station is in <a href="https://une.box.com/s/6gm2pq078kwrdsxzy94zenltzu4gppmy">our Box folder</a>, and archived with a DOI on <a href="https://doi.org/10.5281/zenodo.25543061">Zenodo</a> for citing.</li>'
              '<li>Want the numbers? Use the download buttons at the top: a spreadsheet plus CSV files (every reading, hourly, daily, monthly).</li>'
              '<li>Tip: to keep a Google Sheet that stays current on its own, type this into any cell: '
              f'<code>=IMPORTDATA("{bc.SITE_URL}data/daily.csv")</code></li>')
@@ -622,6 +622,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
         '%%GENERATED%%': f'{now:%b %d, %Y %I:%M %p %Z}',
     }.items():
         page = page.replace(k, v)
+    page = theme.fix_title(page)
     with open(path, 'w', encoding='utf-8') as fh:
         fh.write(page)
 

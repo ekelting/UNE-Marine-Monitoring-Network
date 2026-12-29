@@ -253,7 +253,7 @@ def build(R):
             pr = A[v]['pairs']; sig = [p for p in pr if p[4] < 0.05]
             return f'<b>{name}:</b> ' + (f'{len(sig)} of {len(pr)} pairs of buoys clearly differ.' if sig else 'no pair of buoys reliably differs.')
         jp = [p for p in A['temp_c']['pairs'] if 'Jordan Point' in p[:2] and p[4] < 0.05]
-        add(g='compare', t='Are the four water-quality buoys really different?', w='Wood Island, Jordan Point, Ferry Beach, Goose Rocks Beach · statistical tests', c=[MA, MS, OC],
+        add(g='compare', t='Are the four water-quality buoys really different?', w='Wood Island, Jordan Point, Old Orchard Beach, Goose Rocks Beach · statistical tests', c=[MA, MS, OC],
             plain='We want to know whether places truly differ, or whether we are just seeing random wiggles. The catch: each day\'s reading is a lot like the day before, so the data hold less independent evidence than their count suggests. Ignoring that makes tiny differences look "highly significant." These tests account for it.',
             read='The map shows each buoy coloured by its 30-day average of the measurement you pick: blue for salinity, orange-red for temperature, green for oxygen (darker = higher). Below, each dot is how different two buoys are on average, and its line is the range we are confident in. If the line crosses the dark zero line, we cannot say those two differ; orange dots are clearly different.',
             found=[verdict('sal_psu', 'Salinity'), verdict('temp_c', 'Temperature'), verdict('do_mgl', 'Oxygen'),

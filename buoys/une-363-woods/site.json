@@ -12,8 +12,8 @@
   "site_url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/une-363-woods/",
   "repo_url": "https://github.com/ekelting/UNE-Marine-Monitoring-Network/tree/main/buoys/une-363-woods",
   "timezone": "America/New_York",
-  "mooring_lat": 43.457447,
-  "mooring_lon": -70.411302,
+  "mooring_lat": 43.45727,
+  "mooring_lon": -70.41054,
   "arcgis_url": "https://services7.arcgis.com/0vd30ZJwMECKNLFu/arcgis/rest/services/UNE_observations_data_layer_view/FeatureServer/0",
   "start_utc": "2025-12-01T00:00:00Z",
   "source_url": "https://www.licor.cloud/dashboards/54d0ff91-f31d-4ff6-8525-20be888a9e16/true",
@@ -407,9 +407,9 @@
       "lon": -70.389691
     },
     {
-      "label": "Ferry Beach",
+      "label": "Old Orchard Beach",
       "kind": "wq",
-      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/ferry-beach/",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/old-orchard-beach/",
       "lat": 43.497213,
       "lon": -70.379113
     },
@@ -450,7 +450,7 @@
       "lon": -70.348578
     },
     {
-      "label": "Old Orchard Beach",
+      "label": "Old Orchard Beach Marsh",
       "kind": "env",
       "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/old-orchard-beach-marsh/",
       "lat": 43.4995,
@@ -499,5 +499,42 @@
       "22531485-1": "une363_temperature_4"
     }
   },
-  "source_label": "LI-COR Cloud"
+  "source_label": "LI-COR Cloud",
+  "positions": [
+    {
+      "label": "1. Weather station",
+      "lat": 43.45727,
+      "lon": -70.41054
+    },
+    {
+      "label": "2. Soil probe",
+      "lat": 43.45709,
+      "lon": -70.41042
+    },
+    {
+      "label": "3. Vernal pool 23",
+      "lat": 43.45784,
+      "lon": -70.40984
+    },
+    {
+      "label": "4. Vernal pool 24",
+      "lat": 43.45806,
+      "lon": -70.41042
+    },
+    {
+      "label": "5. Tree temperature, sensor 1",
+      "lat": 43.45663,
+      "lon": -70.40881
+    },
+    {
+      "label": "6. Tree temperature, sensor 2",
+      "lat": 43.45759,
+      "lon": -70.40605
+    },
+    {
+      "label": "7. Air temperature, sensor 3",
+      "lat": 43.45757,
+      "lon": -70.40737
+    }
+  ]
 }

@@ -237,9 +237,9 @@ _pt = _SM['pts']
 _STN_COL = {'wave': '#FFC425', 'wq': '#F26649', 'wx': '#0096D6', 'marsh': '#2E9B80', 'radar': '#675894'}
 _STATIONS = [('camp-ellis', 'wave', -70.36053, 43.4727), ('biddeford-pool', 'wave', -70.3492272, 43.4376128),
              ('wood-island', 'wq', -70.317699, 43.455593), ('jordan-point', 'wq', -70.389691, 43.460893),
-             ('ferry-beach', 'wq', -70.379113, 43.497213), ('fathom-buoy', 'wq', -70.3509, 43.4769),
+             ('old-orchard-beach', 'wq', -70.379113, 43.497213), ('fathom-buoy', 'wq', -70.3509, 43.4769),
              ('ram-island', 'wx', -70.356328, 43.467126), ('ram-island-radar', 'radar', -70.356464, 43.467048),
-             ('une-363-woods', 'wx', -70.411302, 43.457447), ('biddeford-pool-marsh', 'marsh', -70.372845, 43.453479),
+             ('une-363-woods', 'wx', -70.41054, 43.45727), ('biddeford-pool-marsh', 'marsh', -70.372845, 43.453479),
              ('great-pond', 'marsh', -70.348578, 43.44379)]
 def _ring(x, y, col, r=3.6):
     return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" fill="#FFFFFF" stroke="{col}" stroke-width="2.2"/>'

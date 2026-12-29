@@ -8,7 +8,7 @@ const Lm=m=>m==null?null:(unit==='us'? m*3.28084 : m), Lu=()=>unit==='us'?'ft':'
 const Rm=mm=>mm==null?null:(unit==='us'? mm/25.4 : mm), Ru=()=>unit==='us'?'in':'mm';
 const Wm=v=>v==null?null:(unit==='us'? v*2.23694 : v), Wu=()=>unit==='us'?'mph':'m/s';
 const Qc=v=>v==null?null:(unit==='us'? v*35.3147 : v), Qu=()=>unit==='us'?'cfs':'m³/s';
-const SITE={'Wood Island':'--wi','Jordan Point':'--jp','Ferry Beach':'--fb','Goose Rocks Beach':'--grb'};
+const SITE={'Wood Island':'--wi','Jordan Point':'--jp','Old Orchard Beach':'--fb','Goose Rocks Beach':'--grb'};
 const CFG={displaylogo:false,responsive:true,modeBarButtonsToRemove:['lasso2d','select2d','autoScale2d','toggleSpikelines']};
 if (window.innerWidth < 600) CFG.displayModeBar=false;   // phones: the floating toolbar sits on top of legends and titles
 function base(extra){ const ink=css('--ink2'), grid=css('--grid');
@@ -199,7 +199,7 @@ CH.map=()=>{ if(!document.getElementById('pmap')||!R.coast) return; const k=Math
             do_mgl:{f:'do',cv:x=>x,u:'mg/L',t:'dissolved oxygen',w:'average oxygen',d:1,cs:[[0,'#DDEB97'],[0.5,'#2E9B80'],[1,'#0E4A3C']]}}[mv];
   const sal=B.map(b=>MS.cv(b[MS.f])), spread=Math.max(...sal)-Math.min(...sal), padv=Math.max(spread*.25,.3);
   tr.push({x:[-70.3605],y:[43.4727],text:['Camp Ellis wave buoy'],type:'scatter',mode:'markers+text',textposition:'middle right',marker:{size:10,color:css('--muted'),symbol:'diamond'},textfont:{color:css('--ink2'),size:11},hoverinfo:'text',showlegend:false});
-  tr.push({x:B.map(b=>b.lon),y:B.map(b=>b.lat),text:B.map(b=>`<b>${b.name}</b>`),type:'scatter',mode:'markers+text',textposition:B.map(b=>({'Jordan Point':'middle left','Wood Island':'bottom center','Ferry Beach':'middle right','Goose Rocks Beach':'middle right'})[b.name]||'top right'),
+  tr.push({x:B.map(b=>b.lon),y:B.map(b=>b.lat),text:B.map(b=>`<b>${b.name}</b>`),type:'scatter',mode:'markers+text',textposition:B.map(b=>({'Jordan Point':'middle left','Wood Island':'bottom center','Old Orchard Beach':'middle right','Goose Rocks Beach':'middle right'})[b.name]||'top right'),
     textfont:{color:css('--ink'),size:12},marker:{size:20,color:sal,colorscale:MS.cs,cmin:Math.min(...sal)-padv,cmax:Math.max(...sal)+padv*.5,line:{color:css('--card'),width:2},
     colorbar:{title:{text:MS.t+' ('+MS.u+')',side:'right'},thickness:10,len:.55,y:.3}},customdata:sal,hovertemplate:'%{text}: '+MS.w+' %{customdata:.1f} '+MS.u+'<extra></extra>',showlegend:false});
   P('pmap',tr,base({margin:{l:4,r:4,t:4,b:4},xaxis:{visible:false,range:[-70.45,-70.29]},yaxis:{visible:false,range:[43.385,43.555],scaleanchor:'x',scaleratio:1/k},

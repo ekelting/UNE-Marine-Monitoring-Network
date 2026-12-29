@@ -216,7 +216,7 @@ ICONS = {
 STORY = [
  ('c-instruments', '#00717A', ICONS['instruments'], 'Meet the Instruments', f'{_NINST_W} instruments, {_NPLACE_W} places', [
    f'Before the story begins, meet the storytellers. Around Saco Bay, UNE keeps {_NINST_W.lower()} instruments at {_NPLACE_W.lower()} places, on the water and on land, and every hour they send home what they have measured.',
-   'Out on the water, wave buoys off Camp Ellis and Biddeford Pool ride the swells and measure every wave. Water-quality buoys at Wood Island, Jordan Point, Ferry Beach, Goose Rocks Beach, and off Camp Ellis sample the water itself: how salty, how warm, how much oxygen, and how green.',
+   'Out on the water, wave buoys off Camp Ellis and Biddeford Pool ride the swells and measure every wave. Water-quality buoys at Wood Island, Jordan Point, Old Orchard Beach, Goose Rocks Beach, and off Camp Ellis sample the water itself: how salty, how warm, how much oxygen, and how green.',
    'On Ram Island, a weather station feels the wind and a radar watches the whole bay. In the salt marshes, sensors follow the water as it rises and falls, and in the 363 Acre Woods a weather station and buried thermometers follow the sun.',
    'For the long view, we borrow records from NOAA and the USGS, some reaching back more than a century.'],
    'Our story starts with the oldest of those records: a tide gauge in Portland.',

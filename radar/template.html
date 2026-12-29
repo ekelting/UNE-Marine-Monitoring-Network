@@ -299,7 +299,10 @@ function initMap(){
   L.marker([lat,lon],{icon:ico('📡',24),zIndexOffset:1000}).addTo(map).bindTooltip('Radar on Ram Island',{className:'lbl',direction:'top'});
   const b=C.buoy; if(b) L.marker([b.lat,b.lon],{icon:ico('🟠',16),zIndexOffset:1000}).addTo(map).bindTooltip(`${esc(b.label)}`,{className:'lbl',direction:'top'})
     .bindPopup(`<b>${esc(b.label)}</b><br>Waves: ${L0.buoy_hs!=null?H(L0.buoy_hs).toFixed(1)+' '+Hu():'—'}<br><a href="${esc(b.url)}">Open the buoy's page →</a>`);
-  (C.sister_sites||[]).filter(s=>!b||s.label!==b.label).forEach(s=>L.marker([s.lat,s.lon],{icon:ico('⚪',13)}).addTo(map).bindTooltip(esc(s.label),{className:'lbl',direction:'top'}));
+  // a station on the same spot as the radar (the Ram Island weather station) sits a little off to the side so both show
+  const icoOff=(t,s,dx,dy)=>L.divIcon({html:`<div style="font-size:${s}px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))">${t}</div>`,className:'',iconSize:[s,s],iconAnchor:[s/2-dx,s/2-dy]});
+  (C.sister_sites||[]).filter(s=>!b||s.label!==b.label).forEach(s=>{ const same=Math.abs(s.lat-lat)<0.002&&Math.abs(s.lon-lon)<0.002;
+    L.marker([s.lat,s.lon],{icon:same?icoOff('⚪',13,11,8):ico('⚪',13)}).addTo(map).bindTooltip(esc(s.label),{className:'lbl',direction:'top'}); });
   document.querySelectorAll('[data-base]').forEach(btn=>btn.onclick=()=>{
     Object.values(baseLayers).forEach(l=>map.removeLayer(l)); baseLayers[btn.dataset.base].addTo(map); baseLayers[btn.dataset.base].bringToBack();
     document.querySelectorAll('[data-base]').forEach(x=>x.setAttribute('aria-pressed',x===btn));});
@@ -447,7 +450,8 @@ function initBoats(){
     `<b>Wave rhythm (experimental):</b> for patches of sea that light up often, the flicker of the echo over the 5 minutes is turned into a frequency spectrum. A peak between 4 and 16 s is shown only when it stands at least 2.2× above the flat background noise.`,
     `<b>Tides:</b> NOAA predictions for ${esc(C.tide_station_name||'the nearest station')}, as height above MLLW (mean lower low water).`,
     `<b>Use it in Google Sheets:</b> <code>=IMPORTDATA("${repo}data/collects.csv")</code>`,
-    `<b>Times</b> are US Eastern on this page and UTC in the CSV files.`,
+    `<b>Times</b> are Eastern (EST/EDT) on this page and UTC in the CSV files.`,
+    `<b>Full record:</b> the full record from this and every other station is in <a href="https://une.box.com/s/6gm2pq078kwrdsxzy94zenltzu4gppmy">our Box folder</a>, and archived with a DOI on <a href="https://doi.org/10.5281/zenodo.25543061">Zenodo</a> for citing.`,
   ];
   $('about').innerHTML=li.map(x=>`<li>${x}</li>`).join('');
   $('foot').innerHTML=`Updated ${esc(fmtTime(D.generated_utc))} · ${D.n_scans.toLocaleString()} scans measured${D.first_utc?` since ${esc(fmtTime(D.first_utc,{hour:undefined,minute:undefined,year:'numeric'}))}`:''}. Radar: ${esc(C.radar_model||'')} by SeaSignals Technology via ${C.cumulus_url?`<a href="${esc(C.cumulus_url)}">CUMULUS (Coastal Measures)</a>`:'CUMULUS (Coastal Measures)'}, sponsored by the University of New England. Not for navigation.`;

@@ -44,9 +44,9 @@
       "lon": -70.317699
     },
     {
-      "label": "Ferry Beach",
+      "label": "Old Orchard Beach",
       "kind": "wq",
-      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/ferry-beach/",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/old-orchard-beach/",
       "lat": 43.497213,
       "lon": -70.379113
     },
@@ -76,8 +76,8 @@
       "label": "363 Acre Woods",
       "kind": "wx",
       "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/une-363-woods/",
-      "lat": 43.457447,
-      "lon": -70.411302
+      "lat": 43.45727,
+      "lon": -70.41054
     },
     {
       "label": "Biddeford Pool Marsh",
@@ -94,7 +94,7 @@
       "lon": -70.348578
     },
     {
-      "label": "Old Orchard Beach",
+      "label": "Old Orchard Beach Marsh",
       "kind": "env",
       "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/old-orchard-beach-marsh/",
       "lat": 43.4995,

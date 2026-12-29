@@ -51,23 +51,23 @@ def tint(kind, t=.14):
 # ---------------- what is where ----------------
 # Which instruments share a place (one photo, several ring icons) and which photo each page uses.
 KIND_OF = {'camp-ellis': 'wave', 'biddeford-pool': 'wave', 'ram-island-radar': 'radar', 'wood-island': 'wq',
-           'jordan-point': 'wq', 'ferry-beach': 'wq', 'goose-rocks-beach': 'wq', 'fathom-buoy': 'wq',
+           'jordan-point': 'wq', 'old-orchard-beach': 'wq', 'goose-rocks-beach': 'wq', 'fathom-buoy': 'wq',
            'ram-island': 'wx', 'une-363-woods': 'wx', 'biddeford-pool-marsh': 'marsh', 'great-pond': 'pond', 'old-orchard-beach-marsh': 'marsh'}
 PHOTO = {'camp-ellis': 'camp-ellis', 'wood-island': 'wood-island', 'jordan-point': 'jordan-point',
          'ram-island': 'ram-island', 'ram-island-radar': 'ram-island', 'une-363-woods': 'une-363-woods',
          'biddeford-pool': 'biddeford-pool', 'biddeford-pool-marsh': 'biddeford-pool', 'great-pond': 'biddeford-pool',
-         'fathom-buoy': 'fathom-buoy', 'ferry-beach': 'ferry-beach', 'goose-rocks-beach': 'goose-rocks-beach',
+         'fathom-buoy': 'fathom-buoy', 'old-orchard-beach': 'ferry-beach', 'goose-rocks-beach': 'goose-rocks-beach',
          'old-orchard-beach-marsh': 'old-orchard-beach-marsh'}
 PHOTO_ALT = {'camp-ellis': 'Spotter wave buoy off Camp Ellis', 'wood-island': 'Wood Island lighthouse and boardwalk',
              'jordan-point': 'Jordan Point on the Saco River estuary', 'ram-island': 'Ram Island keeper’s house and boardwalk',
              'une-363-woods': 'Autumn canopy in the 363 Acre Woods', 'biddeford-pool': 'Aerial view of the Biddeford Pool salt marsh',
-             'ferry-beach': 'Sunset over the waves at Ferry Beach', 'goose-rocks-beach': 'A wave breaking at Goose Rocks Beach under a grey sky',
+             'ferry-beach': 'Sunset over the waves at Ferry Beach, Old Orchard Beach', 'goose-rocks-beach': 'A wave breaking at Goose Rocks Beach under a grey sky',
              'fathom-buoy': 'The Fathom plankton buoy, with its solar panel, on the water off Camp Ellis',
              'old-orchard-beach-marsh': 'A water-level sensor’s radio on a post beside a marsh channel at Randall Avenue, Old Orchard Beach'}
 # the reading shown as a pill on each station photo: (latest.json key, label, kind of number)
 PILL = {'camp-ellis': ('hs_m', 'wave height', 'len'), 'biddeford-pool': ('hs_m', 'wave height', 'len'),
         'wood-island': ('water_temp_c', 'water', 'temp'), 'jordan-point': ('sal_psu', 'salinity', 'psu'),
-        'ferry-beach': ('water_temp_c', 'water', 'temp'), 'goose-rocks-beach': ('water_temp_c', 'water', 'temp'),
+        'old-orchard-beach': ('water_temp_c', 'water', 'temp'), 'goose-rocks-beach': ('water_temp_c', 'water', 'temp'),
         'fathom-buoy': ('water_temp_c', 'water', 'temp'), 'ram-island': ('wind_ms', 'wind', 'wind'),
         'une-363-woods': ('air_temp_c', 'air', 'temp'), 'biddeford-pool-marsh': ('water_level_m', 'marsh level', 'len'),
         'great-pond': ('do_mgl', 'oxygen', 'do'), 'ram-island-radar': ('n_tracks', 'boats seen', 'count'),
@@ -117,7 +117,8 @@ def ring(kind, size=40, title=None):
 
 PLACE_LABELS = {'camp-ellis': [('wave', 'Wave buoy'), ('wq', 'Fathom buoy')],
                 'biddeford-pool': [('wave', 'Wave buoy'), ('marsh', 'Marsh + pond')],
-                'ram-island': [('wx', 'Weather station'), ('radar', 'Wave radar')]}
+                'ram-island': [('wx', 'Weather station'), ('radar', 'Wave radar')],
+                'old-orchard-beach': [('wq', 'Water-quality buoy'), ('marsh', 'Salt marsh')]}
 
 
 def place_labels(slug):
@@ -147,7 +148,9 @@ def type_labels(kinds):
 
 
 # ---------------- page chrome ----------------
-FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
+FONTS = ('<meta name="color-scheme" content="light only"><style>:root{color-scheme:light only}</style>'
+         "<script>try{localStorage.removeItem('buoy-theme');}catch(e){};document.documentElement.dataset.theme='light';</script>"
+         '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
          '<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">')
 # logo: wave-on-axes mark. Header = line version T4 (teal outline, ink axes, teal wave); footer = T2 (deep teal tile, white axes, sea-teal wave).
 def logo_mark(size=36, style='line', small=False):
@@ -185,8 +188,8 @@ LIVE_URL = 'https://data.iceandclimate.org/'
 STATIONS_MENU = [('363 Acre Woods', 'Weather station', 'une-363-woods', ['#0096D6']),
                  ('Biddeford Pool', 'Wave buoy, salt marsh, and Great Pond', 'biddeford-pool', ['#FFC425', '#2E9B80']),
                  ('Camp Ellis', 'Wave buoy and Fathom buoy', 'camp-ellis', ['#FFC425', '#F26649']),
-                 ('Ferry Beach', 'Water quality', 'ferry-beach', ['#F26649']), ('Goose Rocks Beach', 'Water quality', 'goose-rocks-beach', ['#F26649']),
-                 ('Jordan Point', 'Water quality', 'jordan-point', ['#F26649']), ('Old Orchard Beach', 'Salt marsh', 'old-orchard-beach-marsh', ['#2E9B80']),
+                 ('Goose Rocks Beach', 'Water quality', 'goose-rocks-beach', ['#F26649']),
+                 ('Jordan Point', 'Water quality', 'jordan-point', ['#F26649']), ('Old Orchard Beach', 'Water-quality buoy and salt marsh', 'old-orchard-beach', ['#F26649', '#2E9B80']),
                  ('Ram Island', 'Weather station and wave radar', 'ram-island', ['#0096D6', '#675894']), ('Wood Island', 'Water quality', 'wood-island', ['#F26649'])]
 ANALYSES_MENU = [('Connecting the Data', 'analysis/'), ('Compare the stations', 'compare/'), ('Once Upon a Tide', 'saco-bay/')]
 
@@ -220,7 +223,8 @@ def footer(extra=''):
             '<div><b>Data</b><br>Monitoring network: <a href="mailto:wkochtitzky@une.edu">Dr. Will Kochtitzky</a>. '
             'Fathom buoy: <a href="mailto:pthibodeau1@une.edu">Dr. Tricia Thibodeau</a>. Both School of Marine and Environmental Programs, University of New England. Plus NOAA, USGS, and NWS.</div>'
             '<div><b>Analysis and website</b><br><a href="mailto:ekelting@une.edu">Dr. Emily Kelting</a>, School of Mathematics and Data Science, University of New England</div>'
-            '<div><b>Using these data</b><br>Please credit the University of New England Marine and Environmental Monitoring program.'
+            '<div><b>Using these data</b><br>Please credit the University of New England Marine and Environmental Monitoring program. '
+            'To cite the full record, use its DOI on <a href="https://doi.org/10.5281/zenodo.25543061">Zenodo</a>.'
             f'{("<br>" + extra) if extra else ""}</div></footer>')
 
 
@@ -305,7 +309,24 @@ header.site nav a.live{background:#0097A0;color:#fff;border-radius:999px;padding
 .sibl{font-weight:700;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-right:4px}
 .sib{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13.5px;padding:3px 12px 3px 3px;border-radius:999px;background:#fff;color:var(--ink);text-decoration:none;border:1.5px solid var(--line)}
 .sib:hover{border-color:var(--ink);opacity:1}.sib.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.photo .rings a{display:block;border-radius:50%}.photo .rings a:hover{transform:scale(1.08)}
+.photo .rings a{display:block;border-radius:50%}
+.iph{margin:0}.iph figcaption{font-size:13px;color:var(--muted);margin:8px 2px 0;line-height:1.4}
+.iph .all{text-decoration:underline;cursor:pointer;color:var(--ink2)}
+.pmos{display:grid;gap:6px;background:transparent}
+.pmos.n2{grid-template-columns:2fr 1fr}.pmos.n3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr}
+.pmos .pt{position:relative;padding:0;border:0;margin:0;overflow:hidden;cursor:zoom-in;background:var(--tint);min-height:0;border-radius:0}
+.pmos .pt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
+.pmos .pt:hover img{transform:scale(1.03)}
+.pmos.n3 .pt:first-child{grid-row:1/3}.pmos.n1 .pt{grid-column:1/-1}
+.pmos .more{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,30,40,.5);color:#fff;font:800 clamp(15px,1.6vw,22px) Figtree,sans-serif}
+.pview{position:fixed;inset:0;z-index:999;background:rgba(10,20,28,.92);display:flex;align-items:center;justify-content:center;gap:12px;padding:20px}
+.pview[hidden]{display:none}
+.pview figure{margin:0;max-width:min(1200px,86vw);display:flex;flex-direction:column;align-items:center}
+.pview img{max-width:100%;max-height:82vh;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.pview figcaption{color:#E8EEF0;font-size:14px;margin-top:10px;text-align:center}
+.pview button{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:50%;width:46px;height:46px;font-size:28px;line-height:1;cursor:pointer;flex:none}
+.pview button:hover{background:rgba(255,255,255,.25)}.pview .x{position:absolute;top:16px;right:16px}
+@media (max-width:600px){.pview .pv{position:absolute;bottom:18px}.pview .p{left:30%}.pview .n{right:30%}}
 /* reading tiles */
 .grid{display:grid;gap:12px}
 .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -527,6 +548,26 @@ document.addEventListener('click',function(e){var b=e.target.closest('.mpills-b 
   const hd=document.querySelector('header.site'), setH=()=>hd&&document.documentElement.style.setProperty('--hh', hd.offsetHeight+'px');
   setH(); addEventListener('resize', setH);
 })();
+// station photos: any tile opens a full-size viewer with every photo (arrows, swipe, Esc)
+(function(){
+  var box=document.querySelector('.pmos'); if(!box) return;
+  var P=JSON.parse(box.dataset.photos), i=0, v=document.createElement('div');
+  v.className='pview'; v.hidden=true; v.setAttribute('role','dialog'); v.setAttribute('aria-modal','true'); v.setAttribute('aria-label','Station photos');
+  v.innerHTML='<button class="x" aria-label="Close">×</button><button class="pv p" aria-label="Previous photo">‹</button><figure><img alt=""><figcaption></figcaption></figure><button class="pv n" aria-label="Next photo">›</button>';
+  document.body.appendChild(v);
+  var img=v.querySelector('img'), cap=v.querySelector('figcaption');
+  function show(k){ i=(k+P.length)%P.length; img.src=P[i][0]; img.alt=P[i][1]; cap.textContent=P[i][1]+'  ·  '+(i+1)+' of '+P.length; }
+  function open(k){ show(k); v.hidden=false; document.body.style.overflow='hidden'; v.querySelector('.x').focus(); }
+  function close(){ v.hidden=true; document.body.style.overflow=''; }
+  box.querySelectorAll('.pt').forEach(function(b){ b.addEventListener('click',function(){ open(+b.dataset.i); }); });
+  var all=document.querySelector('.iph .all'); if(all){ all.addEventListener('click',function(){ open(0); }); }
+  v.querySelector('.x').onclick=close; v.querySelector('.p').onclick=function(){show(i-1)}; v.querySelector('.n').onclick=function(){show(i+1)};
+  v.addEventListener('click',function(e){ if(e.target===v) close(); });
+  document.addEventListener('keydown',function(e){ if(v.hidden) return; if(e.key==='Escape') close(); if(e.key==='ArrowLeft') show(i-1); if(e.key==='ArrowRight') show(i+1); });
+  var x0=null; v.addEventListener('touchstart',function(e){x0=e.touches[0].clientX},{passive:true});
+  v.addEventListener('touchend',function(e){ if(x0===null) return; var dx=e.changedTouches[0].clientX-x0; if(Math.abs(dx)>40) show(i+(dx<0?1:-1)); x0=null; });
+  if(P.length<2) v.querySelectorAll('.pv').forEach(function(b){b.hidden=true});
+})();
 """
 
 # fills the reading pill on every station card from that station's latest.json
@@ -568,7 +609,8 @@ def drawing_src(kind, base='../'):
 def kinds_at(slug):
     """Ring icons to show on a photo: every instrument at that place."""
     place = {'ram-island': ['wx', 'radar'], 'ram-island-radar': ['wx', 'radar'], 'camp-ellis': ['wave', 'wq'], 'fathom-buoy': ['wave', 'wq'],
-             'biddeford-pool': ['wave', 'marsh', 'pond'], 'biddeford-pool-marsh': ['wave', 'marsh', 'pond'], 'great-pond': ['wave', 'marsh', 'pond']}
+             'biddeford-pool': ['wave', 'marsh', 'pond'], 'biddeford-pool-marsh': ['wave', 'marsh', 'pond'], 'great-pond': ['wave', 'marsh', 'pond'],
+             'old-orchard-beach': ['wq', 'marsh'], 'old-orchard-beach-marsh': ['wq', 'marsh']}
     return place.get(slug, [KIND_OF.get(slug, 'wave')])
 
 
@@ -593,7 +635,7 @@ def station_card(b, base='../', detail=''):
 
 DETAIL = {'camp-ellis': 'Spotter wave buoy · Saco Bay', 'biddeford-pool': 'Spotter wave buoy off the Pool',
           'ram-island-radar': 'X-band radar watching the sea surface', 'wood-island': 'BlueSonde · mouth of Saco Bay',
-          'jordan-point': 'BlueSonde · Saco River estuary', 'ferry-beach': 'BlueSonde · northern Saco Bay',
+          'jordan-point': 'BlueSonde · Saco River estuary', 'old-orchard-beach': 'BlueSonde · northern Saco Bay',
           'goose-rocks-beach': 'BlueSonde · Goose Rocks Beach', 'fathom-buoy': 'Water sensors + fish-tag receiver',
           'ram-island': 'Wind, rain, and sunlight on the island', 'une-363-woods': 'Weather and soil in the woods',
           'biddeford-pool-marsh': 'Water level in the salt marsh', 'great-pond': 'Water level and oxygen in Great Pond',
@@ -608,8 +650,10 @@ def nearby(slug, base='../', n=3):
     k = math.cos(math.radians(me['lat']))
     same = set(s for s in [slug] + ({'ram-island': ['ram-island-radar'], 'ram-island-radar': ['ram-island'],
                                       'biddeford-pool-marsh': ['great-pond'], 'great-pond': ['biddeford-pool-marsh'],
-                                      'camp-ellis': ['fathom-buoy'], 'fathom-buoy': ['camp-ellis']}.get(slug, [])))
-    PLACE = {'ram-island-radar': 'ram-island', 'biddeford-pool-marsh': 'biddeford-pool', 'great-pond': 'biddeford-pool', 'fathom-buoy': 'camp-ellis'}
+                                      'camp-ellis': ['fathom-buoy'], 'fathom-buoy': ['camp-ellis'],
+                                      'old-orchard-beach': ['old-orchard-beach-marsh'], 'old-orchard-beach-marsh': ['old-orchard-beach']}.get(slug, [])))
+    PLACE = {'ram-island-radar': 'ram-island', 'biddeford-pool-marsh': 'biddeford-pool', 'great-pond': 'biddeford-pool', 'fathom-buoy': 'camp-ellis',
+             'old-orchard-beach-marsh': 'old-orchard-beach'}
     mine = PLACE.get(slug, slug)
     cand = sorted((b for b in bs if b['slug'] not in same and PLACE.get(b['slug'], b['slug']) != mine),
                   key=lambda b: (b['lat'] - me['lat']) ** 2 + ((b['lon'] - me['lon']) * k) ** 2)
@@ -678,7 +722,8 @@ CREDITS = ('<p><b>Questions:</b> Dr. Will Kochtitzky (monitoring network) · Dr.
 # instruments that share a place: the page header lets visitors switch between them
 SIBLINGS = {'biddeford-pool': [('biddeford-pool', 'wave', 'Wave buoy'), ('biddeford-pool-marsh', 'marsh', 'Salt marsh station'), ('great-pond', 'pond', 'Great Pond station')],
             'ram-island': [('ram-island', 'wx', 'Weather station'), ('ram-island-radar', 'radar', 'Wave radar')],
-            'camp-ellis': [('camp-ellis', 'wave', 'Wave buoy'), ('fathom-buoy', 'wq', 'Fathom buoy')]}
+            'camp-ellis': [('camp-ellis', 'wave', 'Wave buoy'), ('fathom-buoy', 'wq', 'Fathom buoy')],
+            'old-orchard-beach': [('old-orchard-beach', 'wq', 'Water-quality buoy'), ('old-orchard-beach-marsh', 'marsh', 'Salt marsh station')]}
 SIB_OF = {s: k for k, v in SIBLINGS.items() for s, _, _ in v}
 
 
@@ -691,9 +736,20 @@ def siblings(slug, base='../'):
     return f'<nav class="sibs" aria-label="Instruments at this place"><span class="sibl">At this place</span>{out}</nav>'
 
 
-PLACE_NAME = {'biddeford-pool': 'Biddeford Pool', 'ram-island': 'Ram Island', 'camp-ellis': 'Camp Ellis'}
-KICKER = {'great-pond': 'Great Pond Station', 'biddeford-pool-marsh': 'Salt Marsh Station', 'old-orchard-beach-marsh': 'Salt Marsh Station',
-          'fathom-buoy': 'Fathom buoy · Water sensors + fish-tag receiver'}
+PLACE_NAME = {'biddeford-pool': 'Biddeford Pool', 'ram-island': 'Ram Island', 'camp-ellis': 'Camp Ellis', 'old-orchard-beach': 'Old Orchard Beach'}
+# each instrument's name as UNE's marine monitoring site lists it (data.iceandclimate.org/stations); pages use it, maps keep the short place name
+OFFICIAL = {'camp-ellis': 'Camp Ellis wave buoy', 'biddeford-pool': 'Biddeford Pool wave buoy', 'ram-island': 'Ram Island weather station',
+            'biddeford-pool-marsh': 'Biddeford Pool marsh tide gauge', 'great-pond': 'Great Pond water-quality station',
+            'une-363-woods': 'UNE 363-acre forest station', 'jordan-point': 'Saco River water-quality buoy (Jordan Point)',
+            'wood-island': 'Wood Island water-quality buoy', 'old-orchard-beach': 'Old Orchard Beach water-quality buoy',
+            'goose-rocks-beach': 'Goose Rocks Beach water-quality buoy', 'old-orchard-beach-marsh': 'Old Orchard Beach Marsh',
+            'ram-island-radar': 'Ram Island wave radar', 'fathom-buoy': 'Camp Ellis Fathom buoy'}
+# the line above each page's heading: what the instrument is (the heading already names the place)
+KICKER = {'fathom-buoy': 'Fathom buoy · Water sensors + fish-tag receiver', 'camp-ellis': 'Wave buoy', 'biddeford-pool': 'Wave buoy',
+          'ram-island': 'Weather station', 'ram-island-radar': 'Wave radar', 'biddeford-pool-marsh': 'Marsh tide gauge',
+          'great-pond': 'Great Pond water-quality station', 'une-363-woods': 'Forest station', 'jordan-point': 'Saco River water-quality buoy',
+          'wood-island': 'Water-quality buoy', 'old-orchard-beach': 'Water-quality buoy', 'goose-rocks-beach': 'Water-quality buoy',
+          'old-orchard-beach-marsh': 'Salt marsh station'}
 
 
 RING_NAME = {'great-pond': 'The Great Pond station', 'biddeford-pool-marsh': 'The salt marsh station', 'fathom-buoy': 'The Fathom buoy'}
@@ -705,17 +761,64 @@ def ring_name(name):
     return RING_NAME.get(by_name.get(name, ''), name)
 
 
+# photos of the instruments themselves, for their own pages (the home page keeps the landscape views above).
+# (file in img/instr/, caption); the first is the main photo, any others show as thumbnails beneath it
+INSTR_PHOTOS = {
+    'camp-ellis': [('camp-ellis', 'The Spotter wave buoy and its white marker off Camp Ellis')],
+    'biddeford-pool': [('biddeford-pool', 'The Spotter wave buoy and its white marker off Biddeford Pool')],
+    'ram-island': [('ram-island-hd', 'The weather station on its tripod on Ram Island'), ('ram-island', 'The wind sensors and rain gauge on the mast'),
+                   ('ram-island-drone', 'Ram Island from the air')],
+    'ram-island-radar': [('ram-island-radar', 'The wave radar on its tower, with its solar panel'), ('ram-island-radar-1', 'Raising the radar tower'),
+                         ('ram-island-radar-2', 'Bolting the tower in place'), ('ram-island-radar-3', 'Checking the finished radar'),
+                         ('ram-island-drone', 'Ram Island from the air')],
+    'wood-island': [('wood-island', 'The yellow marker buoy and the BlueSonde off Wood Island')],
+    'jordan-point': [('jordan-point', 'The yellow marker buoy and the BlueSonde at Jordan Point')],
+    'goose-rocks-beach': [('goose-rocks-beach', 'The yellow marker buoy and the BlueSonde off Goose Rocks Beach')],
+    'old-orchard-beach': [('old-orchard-beach', 'The yellow UNE marker buoy, tethered by an orange line to the round BlueSonde')],
+    'biddeford-pool-marsh': [('biddeford-pool-marsh', 'The marsh station’s logger and sensors on a dock post at Biddeford Pool')],
+    'great-pond': [('great-pond', 'Great Pond, with the water sensor’s post at the right'),
+                   ('great-pond-anemometer', 'The wind sensor by Great Pond'),
+                   ('great-pond-rain-gauge', 'The rain gauge by Great Pond')],
+    'une-363-woods': [('une-363-woods-closeup', 'The weather station’s wind, rain, and air sensors'),
+                      ('une-363-woods', 'The weather station on its tripod in the 363 Acre Woods'),
+                      ('une-363-woods-team', 'Dr. Will Kochtitzky and the students who installed the station'),
+                      ('une-363-woods-pool-23', 'Vernal pool 23'),
+                      ('une-363-woods-pool-24', 'Vernal pool 24'),
+                      ('une-363-woods-tree', 'Air temperature and humidity sensors on a tree')],
+    'old-orchard-beach-marsh': [('oob-marsh-gate', 'Sensors on the New Salt Road tide gate'),
+                                ('oob-marsh-install', 'Installing the sensors at the tide gate'),
+                                ('oob-marsh-randall', 'The water-level sensor at Randall Avenue'),
+                                ('oob-marsh-ancona', 'The water-level sensor at Ancona Avenue'),
+                                ('oob-marsh-casco', 'The water-level sensor at Casco Avenue'),
+                                ('oob-marsh-tunis', 'The salinity sensor at Tunis Avenue')]}
+# which photo goes with each numbered spot on a station's map (site.json "positions")
+POSITION_PHOTOS = {'une-363-woods': ['une-363-woods-closeup', '', 'une-363-woods-pool-23', 'une-363-woods-pool-24'],
+                   'old-orchard-beach-marsh': ['oob-marsh-install', 'oob-marsh-gate', 'oob-marsh-randall', 'oob-marsh-ancona', 'oob-marsh-casco', 'oob-marsh-tunis']}
+
+
 def hero(slug, kind, name, sub_label, intro, pills, tiles_html, n_tiles, extra='', base='../'):
     # every instrument at a shared place carries the place's name; the kicker says which instrument it is
     name = PLACE_NAME.get(SIB_OF.get(slug), name)
-    sub_label = KICKER.get(slug, sub_label)
+    sub_label = KICKER.get(slug) or html.escape(OFFICIAL.get(slug, '')) or sub_label
     src = photo_src(slug, base)
     grp = SIBLINGS.get(SIB_OF.get(slug))
     if grp:     # the ring icons on the photo link to each instrument at this place
         rings = ''.join((ring(k, 44, n) if s == slug else f'<a href="{base}{s}/" title="{html.escape(n)}">{ring(k, 44, n)}</a>') for s, k, n in grp)
     else:
         rings = ''.join(ring(k, 40, NAMES[k]) for k in kinds_at(slug))
-    if src:
+    ips = INSTR_PHOTOS.get(slug)
+    if ips:     # one big photo, up to two beside it; the last tile shows how many more; any tile opens them all
+        n = len(ips)
+        def tile(k, f, c, pos='', more=0):
+            m = f'<span class="more">+{more} photo{"s" if more > 1 else ""}</span>' if more else ''
+            return (f'<button type="button" class="pt" data-i="{k}" aria-label="Open photo: {html.escape(c)}">'
+                    f'<img src="{base}img/instr/{f}.jpg" alt="{html.escape(c)}"{"" if k == 0 else " loading=lazy"}{f' style="object-position:{pos}"' if pos else ''}>{m}</button>')
+        tiles = tile(0, *ips[0]) + ''.join(tile(k, *ips[k], more=(n - 3 if k == 2 and n > 3 else 0)) for k in range(1, min(n, 3)))
+        data = html.escape(json.dumps([[f'{base}img/instr/{x[0]}.jpg', x[1]] for x in ips]))
+        cap = html.escape(ips[0][1]) + (f' · <span class="all">see all {n} photos</span>' if n > 3 else '')
+        ph = (f'<figure class="iph"><div class="photo pmos n{min(n, 3)}" data-photos="{data}">{tiles}<div class="rings">{rings}</div></div>'
+              f'<figcaption>{cap}</figcaption></figure>')
+    elif src:
         ph = f'<div class="photo"><img src="{src}" alt="{html.escape(PHOTO_ALT.get(PHOTO[slug], name))}"><div class="rings">{rings}</div></div>'
     else:
         ph = (f'<div class="photo drawing" style="background:{tint(kind, .22)}"><img src="{drawing_src(kind, base)}" alt="Labelled drawing of a {NAMES[kind].lower()}">'
@@ -780,7 +883,11 @@ def health_tile(value_txt, status, status_cls, what, hist_svg):
 
 
 TITLE_FIX = {'Ram Island Radar wave radar': 'Ram Island wave radar', 'Fathom Buoy': 'Camp Ellis Fathom buoy',
-             'Great Pond': 'Biddeford Pool Great Pond station', 'Biddeford Pool Marsh': 'Biddeford Pool salt marsh station'}
+             'Great Pond': OFFICIAL['great-pond'], 'Biddeford Pool Marsh': OFFICIAL['biddeford-pool-marsh'],
+             'Ram Island': OFFICIAL['ram-island'], '363 Acre Woods': OFFICIAL['une-363-woods'],
+             'Jordan Point water-quality buoy': OFFICIAL['jordan-point'], 'Wood Island water-quality buoy': OFFICIAL['wood-island'],
+             'Old Orchard Beach water-quality buoy': OFFICIAL['old-orchard-beach'], 'Goose Rocks Beach water-quality buoy': OFFICIAL['goose-rocks-beach'],
+             'Old Orchard Beach Marsh': OFFICIAL['old-orchard-beach-marsh']}
 
 
 def fix_title(page):
@@ -884,7 +991,12 @@ def dl_panel(downloads, note=''):
     if not downloads:
         return ''
     items = ''.join(f'<li><a href="{html.escape(h)}" download>{html.escape(strip_emoji(l))}</a></li>' for l, h in downloads)
-    return panel('Download the data', 'Every reading, ready for a spreadsheet. Times are US Eastern.', f'<ul style="margin:0;padding-left:20px;line-height:1.9">{items}</ul>{note}')
+    return panel('Download the data', 'Every reading, ready for a spreadsheet.', f'<ul style="margin:0;padding-left:20px;line-height:1.9">{items}</ul>{note}{ARCHIVE_NOTE}')
+
+
+ARCHIVE_NOTE = ('<p class="t-sub" style="margin-top:12px">Times are Eastern (EST/EDT). The full record from this and every other station is in '
+                '<a href="https://une.box.com/s/6gm2pq078kwrdsxzy94zenltzu4gppmy">our Box folder</a>, and archived with a DOI on '
+                '<a href="https://doi.org/10.5281/zenodo.25543061">Zenodo</a> for citing.</p>')
 
 
 def events_table(title, lede, headers, rows):

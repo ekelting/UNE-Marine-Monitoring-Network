@@ -600,7 +600,7 @@ def height_period(bd):
 
 
 
-SONDES = [('jordan-point', 'Jordan Point', '#163E70'), ('wood-island', 'Wood Island', '#0097A0'), ('ferry-beach', 'Ferry Beach', '#F7941D'), ('goose-rocks-beach', 'Goose Rocks', '#6A9F2A')]
+SONDES = [('jordan-point', 'Jordan Point', '#163E70'), ('wood-island', 'Wood Island', '#0097A0'), ('old-orchard-beach', 'Old Orchard Beach', '#F7941D'), ('goose-rocks-beach', 'Goose Rocks', '#6A9F2A')]
 
 
 def _river():

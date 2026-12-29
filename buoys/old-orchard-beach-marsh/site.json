@@ -4,8 +4,8 @@
   "timezone": "America/New_York",
   "kind": "env",
   "emoji": "🌾",
-  "short_name": "Old Orchard Beach",
-  "page_title": "Old Orchard Beach",
+  "short_name": "Old Orchard Beach Marsh",
+  "page_title": "Old Orchard Beach Marsh",
   "site_name": "West Grand Marsh, Old Orchard Beach, Maine",
   "site_phrase": "in the salt marsh behind West Grand Avenue, Old Orchard Beach, Maine",
   "station_desc": "UNE salt marsh water-level network",
@@ -290,9 +290,9 @@
       "lon": -70.389691
     },
     {
-      "label": "Ferry Beach",
+      "label": "Old Orchard Beach",
       "kind": "wq",
-      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/ferry-beach/",
+      "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/old-orchard-beach/",
       "lat": 43.497213,
       "lon": -70.379113
     },
@@ -322,8 +322,8 @@
       "label": "363 Acre Woods",
       "kind": "wx",
       "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/une-363-woods/",
-      "lat": 43.457447,
-      "lon": -70.411302
+      "lat": 43.45727,
+      "lon": -70.41054
     },
     {
       "label": "Great Pond",

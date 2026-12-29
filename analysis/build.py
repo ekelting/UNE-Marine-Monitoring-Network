@@ -273,7 +273,7 @@ def questions(R):
           'To know how fresh the estuary will be tomorrow, watch the river gauge, not the rain gauge.')
     except Exception: pass
     q('river', 'Are the four water-quality buoys really different?', 'Yes, in salinity and temperature.', 'Not in oxygen.', 'Even after allowing for readings being linked from one day to the next, the buoys differ in salinity and temperature.', ['wq'], 'growing', 'Are the four water-quality buoys',
-      'Jordan Point, Wood Island, Ferry Beach, and Goose Rocks really are different waters: the river’s reach varies across the bay.')
+      'Jordan Point, Wood Island, Old Orchard Beach, and Goose Rocks really are different waters: the river’s reach varies across the bay.')
     q('river', 'Can we predict salinity at Jordan Point?', 'Partly.', 'About 80%', 'of the ups and downs come from river flow and tide range. The error bars are still wide; a spring freshet will sharpen them.', ['wq', 'out'], 'early', 'A salinity model for Jordan Point',
       'With a few more months, the river gauge and tide tables could give a salinity forecast for the estuary.')
     q('river', 'Do bigger tides mean bigger salinity swings?', 'Yes.', 'About 5 PSU', 'more swing in salinity for each extra metre of tide range at Jordan Point.', ['wq', 'out'], 'solid', 'Bigger tides, bigger salinity swings',

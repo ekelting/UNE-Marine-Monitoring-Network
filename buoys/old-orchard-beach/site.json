@@ -3,10 +3,10 @@
   "device_model": "BlueSonde water-quality buoy",
   "device_uuid": "b4ce2d2f-f6dd-4752-890e-4cfccbc7e557",
   "cumulus_url": "https://cumulus.coastalmeasures.com/bluesonde/b4ce2d2f-f6dd-4752-890e-4cfccbc7e557",
-  "short_name": "Ferry Beach",
-  "site_name": "Saco Bay off Ferry Beach, Maine",
-  "site_phrase": "off Ferry Beach in Saco Bay, Maine",
-  "file_stem": "Ferry_Beach_BlueSonde",
+  "short_name": "Old Orchard Beach",
+  "site_name": "Saco Bay off Old Orchard Beach, Maine",
+  "site_phrase": "off Old Orchard Beach in Saco Bay, Maine",
+  "file_stem": "Old_Orchard_Beach_BlueSonde",
   "github_user": "ekelting",
   "github_repo": "UNE-Marine-Monitoring-Network",
   "timezone": "America/New_York",
@@ -76,8 +76,8 @@
       "label": "363 Acre Woods",
       "kind": "wx",
       "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/une-363-woods/",
-      "lat": 43.457447,
-      "lon": -70.411302
+      "lat": 43.45727,
+      "lon": -70.41054
     },
     {
       "label": "Biddeford Pool Marsh",
@@ -94,7 +94,7 @@
       "lon": -70.348578
     },
     {
-      "label": "Old Orchard Beach",
+      "label": "Old Orchard Beach Marsh",
       "kind": "env",
       "url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/old-orchard-beach-marsh/",
       "lat": 43.4995,
@@ -103,10 +103,10 @@
   ],
   "tide_station": "8418606",
   "tide_station_name": "Camp Ellis, Saco River entrance",
-  "site_url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/ferry-beach/",
-  "repo_url": "https://github.com/ekelting/UNE-Marine-Monitoring-Network/tree/main/buoys/ferry-beach",
+  "site_url": "https://ekelting.github.io/UNE-Marine-Monitoring-Network/old-orchard-beach/",
+  "repo_url": "https://github.com/ekelting/UNE-Marine-Monitoring-Network/tree/main/buoys/old-orchard-beach",
   "legacy_repo": null,
   "kind": "wq",
-  "slug": "ferry-beach",
+  "slug": "old-orchard-beach",
   "color": "#e87ba4"
 }

@@ -77,6 +77,7 @@ def about():
 <p>UNE instruments report through Sofar (wave buoys), CUMULUS (water-quality buoys and the wave radar), and LI-COR Cloud (weather, marsh, and pond stations). Outside records come from NOAA (Portland tide gauge, buoy 44007, tide predictions), USGS (river flow and the Camp Ellis tide gauge), and the National Weather Service. Pages update every hour. The complete daily archive, with notes on every sensor, is in the network’s <a href="https://une.app.box.com/s/6gm2pq078kwrdsxzy94zenltzu4gppmy">Box folder</a>.</p>
 <h2>Using these data</h2>
 <p>Please credit the <b>University of New England Marine and Environmental Monitoring program</b>. Every station page has CSV downloads, and a Google Sheets formula to pull the daily file straight into a spreadsheet.</p>
+<p>Times are Eastern (EST/EDT). The full record from every station is in <a href="https://une.box.com/s/6gm2pq078kwrdsxzy94zenltzu4gppmy">our Box folder</a>, and archived with a DOI on <a href="https://doi.org/10.5281/zenodo.25543061">Zenodo</a> for citing.</p>
 <h2>Funders</h2><ul class="list">{li(FUNDERS)}</ul>
 <h2>Partners</h2><ul class="list">{li(PARTNERS)}</ul>
 </div>"""
@@ -91,8 +92,8 @@ ACTS = [
      'Fit a sine curve to a week of the Biddeford Pool marsh water level, find the tide’s period, and use the derivative to find when the water rises fastest.',
      ['periodic functions', 'curve fitting', 'rates of change'], [('Biddeford Pool marsh hourly', '../biddeford-pool-marsh/data/hourly.csv')]),
     ('Marine science', 'Does the Saco River reach the beaches?',
-     'Compare salinity at Jordan Point, Wood Island, and Ferry Beach. Which buoys freshen after heavy rain, and how many days later?',
-     ['correlation', 'lag', 'estuaries'], [('Jordan Point daily', '../jordan-point/data/daily.csv'), ('Wood Island daily', '../wood-island/data/daily.csv'), ('Ferry Beach daily', '../ferry-beach/data/daily.csv')]),
+     'Compare salinity at Jordan Point, Wood Island, and Old Orchard Beach. Which buoys freshen after heavy rain, and how many days later?',
+     ['correlation', 'lag', 'estuaries'], [('Jordan Point daily', '../jordan-point/data/daily.csv'), ('Wood Island daily', '../wood-island/data/daily.csv'), ('Old Orchard Beach daily', '../old-orchard-beach/data/daily.csv')]),
     ('Probability', 'How big is a big storm?',
      'Use the Camp Ellis wave buoy’s storms to describe how often waves reach 5, 8, or 10 ft, and what a “once a year” storm looks like.',
      ['distributions', 'exceedance', 'extremes'], [('Camp Ellis daily', '../camp-ellis/data/daily.csv'), ('Camp Ellis storms', '../camp-ellis/data/storms.csv')]),
@@ -125,24 +126,24 @@ def teach():
 
 # measure → (label, unit kind, [(slug, name, column)])
 MEASURES = {
-    'wt': ('Water temperature', 'temp', [('wood-island', 'Wood Island', 'temp_c_mean'), ('ferry-beach', 'Ferry Beach', 'temp_c_mean'),
+    'wt': ('Water temperature', 'temp', [('wood-island', 'Wood Island', 'temp_c_mean'), ('old-orchard-beach', 'Old Orchard Beach', 'temp_c_mean'),
                                        ('jordan-point', 'Jordan Point', 'temp_c_mean'), ('goose-rocks-beach', 'Goose Rocks Beach', 'temp_c_mean'),
                                        ('biddeford-pool-marsh', 'Biddeford Pool marsh', 'water_temp_c_mean'), ('old-orchard-beach-marsh', 'Old Orchard Beach marsh (tide gate)', 'wt1_c_mean'),
                                        ('great-pond', 'Great Pond', 'water_temp_c_mean')]),
-    'sal': ('Salinity', 'psu', [('wood-island', 'Wood Island', 'sal_psu_mean'), ('ferry-beach', 'Ferry Beach', 'sal_psu_mean'),
+    'sal': ('Salinity', 'psu', [('wood-island', 'Wood Island', 'sal_psu_mean'), ('old-orchard-beach', 'Old Orchard Beach', 'sal_psu_mean'),
                                ('jordan-point', 'Jordan Point', 'sal_psu_mean'), ('goose-rocks-beach', 'Goose Rocks Beach', 'sal_psu_mean'),
                                ('old-orchard-beach-marsh', 'Old Orchard Beach marsh (tide gate)', 'sala_psu_mean'),
                                ('old-orchard-beach-marsh#b', 'Old Orchard Beach marsh (Tunis Ave)', 'salb_psu_mean'), ('great-pond', 'Great Pond', 'sal_psu_mean')]),
     'air': ('Air temperature', 'temp', [('ram-island', 'Ram Island', 'air_temp_c_mean'), ('une-363-woods', '363 Acre Woods', 'air_temp_c_mean'),
                                        ('biddeford-pool-marsh', 'Biddeford Pool marsh', 'air_temp_c_mean')]),
-    'do': ('Oxygen', 'mgl', [('wood-island', 'Wood Island', 'do_mgl_mean'), ('ferry-beach', 'Ferry Beach', 'do_mgl_mean'),
+    'do': ('Oxygen', 'mgl', [('wood-island', 'Wood Island', 'do_mgl_mean'), ('old-orchard-beach', 'Old Orchard Beach', 'do_mgl_mean'),
                             ('jordan-point', 'Jordan Point', 'do_mgl_mean'), ('goose-rocks-beach', 'Goose Rocks Beach', 'do_mgl_mean'),
                             ('great-pond', 'Great Pond', 'do_mgl_mean')]),
     'rain': ('Rain', 'rain', [('ram-island', 'Ram Island', 'rain_mm_total'), ('une-363-woods', '363 Acre Woods', 'rain_mm_total'),
                              ('great-pond', 'Great Pond', 'rain_mm_total'), ('old-orchard-beach-marsh', 'Old Orchard Beach marsh', 'rain_mm_total')]),
     'wave': ('Wave height', 'len', [('camp-ellis', 'Camp Ellis', 'hs_mean'), ('biddeford-pool', 'Biddeford Pool', 'hs_mean')]),
 }
-COLORS = {'wood-island': '#F26649', 'ferry-beach': '#0096D6', 'jordan-point': '#163E70', 'goose-rocks-beach': '#F79026',
+COLORS = {'wood-island': '#F26649', 'old-orchard-beach': '#0096D6', 'jordan-point': '#163E70', 'goose-rocks-beach': '#F79026',
           'biddeford-pool-marsh': '#2E9B80', 'great-pond': '#675894', 'ram-island': '#0097A0', 'une-363-woods': '#6A9F2A',
           'camp-ellis': '#FFC425', 'biddeford-pool': '#B04530', 'old-orchard-beach-marsh': '#1F6E5B', 'old-orchard-beach-marsh#b': '#8CC9B6'}
 

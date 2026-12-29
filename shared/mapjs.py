@@ -67,11 +67,17 @@ BUOY_SVG.radar = s => `<svg width="${s}" height="${s*1.15}" viewBox="0 0 40 46" 
     <path d="M9 8a16 16 0 0 1 22 0M12.5 11a11 11 0 0 1 15 0" fill="none" stroke="#c81944" stroke-width="1.6" stroke-linecap="round" opacity=".8"/></svg>`;
 const KIND_TXT = {radar:'Wave radar (SeaSignals X-band)', wave:'Wave buoy (Sofar Spotter)', wq:'Water-quality buoy (BlueSonde)', wx:'Weather station', env:'Marsh / pond station'};
 let LMAP=null, LBASE=null, LBASE_KEY='';
-function buoyIcon(kind, me){
-  const k = kind==='env' ? 'marsh' : (kind||'wq');
-  if (me) return L.divIcon({className:'buoy-ic me', html:RINGS[k]||RINGS.wq, iconSize:[46,46], iconAnchor:[23,23], tooltipAnchor:[0,-24], popupAnchor:[0,-22]});
+function buoyIcon(kind, me, off){
+  const k = kind==='env' ? 'marsh' : (kind||'wq'); const [dx, dy] = off || [0, 0];
+  if (me) return L.divIcon({className:'buoy-ic me', html:RINGS[k]||RINGS.wq, iconSize:[46,46], iconAnchor:[23-dx,23-dy], tooltipAnchor:[0,-24], popupAnchor:[0,-22]});
   return L.divIcon({className:'buoy-ic dot', html:`<span style="display:block;width:16px;height:16px;border-radius:50%;background:${DOTC[k]||DOTC.wq};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35)"></span>`,
-    iconSize:[16,16], iconAnchor:[8,8], tooltipAnchor:[8,0], popupAnchor:[0,-8]});
+    iconSize:[16,16], iconAnchor:[8-dx,8-dy], tooltipAnchor:[8,0], popupAnchor:[0,-8]});
+}
+// a weather station that shares its spot with the wave radar (Ram Island) is drawn a little off to the side, so both show
+function nudge(o, all, me){
+  if (o.kind !== 'wx') return [0, 0];
+  const near = all.some(p => p !== o && p.kind === 'radar' && Math.abs(p.lat - o.lat) < 0.002 && Math.abs(p.lon - o.lon) < 0.002);
+  return near ? (me ? [22, 13] : [11, 8]) : [0, 0];
 }
 function mapIsDark(){ return getComputedStyle(document.body).backgroundColor.match(/\d+/g).slice(0,3).reduce((a,c)=>a+ +c,0) < 300; }
 function esc(t){ return String(t).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -93,18 +99,40 @@ function renderMap(){
     if (MAPDATA.anchor)
       L.marker(MAPDATA.anchor, {icon:L.divIcon({className:'buoy-ic', html:'<div style="width:10px;height:10px;border-radius:50%;background:#231F20;border:2px solid #fff"></div>', iconSize:[16,16], iconAnchor:[8,8]})})
         .addTo(LMAP).bindTooltip('Mooring (anchor)');
+    const ALL = (MAPDATA.others||[]).concat([MAPDATA.me]);
     for (const o of (MAPDATA.others||[])){
-      L.marker([o.lat, o.lon], {icon:buoyIcon(o.kind, false), title:o.label, opacity:o.offline?0.45:1}).addTo(LMAP)
+      L.marker([o.lat, o.lon], {icon:buoyIcon(o.kind, false, nudge(o, ALL, false)), title:o.label, opacity:o.offline?0.45:1}).addTo(LMAP)
         .bindTooltip(esc(o.label) + (o.offline ? ' · offline' : ''), {direction:'right', offset:[4,-12], className:'blabel'})
         .bindPopup(`<b>${esc(o.label)}</b>${o.offline?' <i>(offline)</i>':''}<br>${KIND_TXT[o.kind]||''}<br><a href="${esc(o.url)}">Open its dashboard →</a>`);
     }
-    const me = MAPDATA.me;
-    L.marker([me.lat, me.lon], {icon:buoyIcon(me.kind, true), zIndexOffset:1000, title:me.label}).addTo(LMAP)
-      .bindTooltip(esc(me.label) + ' · you are here', {direction:'top', className:'blabel me'})
-      .bindPopup(`<b>${esc(me.label)}</b><br>${esc(me.sub||'')}`);
+    const me = MAPDATA.me, PC = MAPDATA.pieces||[];
+    if (PC.length){   // a station spread over several spots: a numbered marker for each, with its photo
+      const col = (DOTC[me.kind==='env'?'marsh':me.kind]||'#2E9B80');
+      PC.forEach((p, i)=>{
+        const n = (p.label.match(/^(\d+)\./)||[])[1] || (i+1), nm = p.label.replace(/^\d+\.\s*/, '');
+        // two spots a few steps apart (the two sides of the tide gate) sit side by side so both numbers show
+        const close = PC.slice(0, i).filter(q => LMAP.distance([q.lat, q.lon], [p.lat, p.lon]) < 40).length;
+        L.marker([p.lat, p.lon], {zIndexOffset:1000+i, title:nm, icon:L.divIcon({className:'buoy-ic',
+            html:`<div style="width:26px;height:26px;border-radius:50%;background:${col};color:#fff;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);font:800 13px/21px Figtree,sans-serif;text-align:center">${n}</div>`,
+            iconSize:[26,26], iconAnchor:[13 - 24*close, 13 + 6*close]})}).addTo(LMAP)
+          .bindTooltip(esc(nm), {direction:'right', offset:[12,0], className:'blabel'})
+          .bindPopup((p.photo?`<img src="${esc(p.photo)}" alt="" style="display:block;width:220px;height:165px;object-fit:cover;border-radius:8px;margin-bottom:6px">`:'') + `<b>${n}. ${esc(nm)}</b>`, {maxWidth:240});
+      });
+    } else {
+      L.marker([me.lat, me.lon], {icon:buoyIcon(me.kind, true, nudge(me, ALL, true)), zIndexOffset:1000, title:me.label}).addTo(LMAP)
+        .bindTooltip(esc(me.label) + ' · you are here', {direction:'top', className:'blabel me'})
+        .bindPopup(`<b>${esc(me.label)}</b><br>${esc(me.sub||'')}`);
+    }
     LMAP.on('zoomend moveend', declutter);
-    const pts = [[me.lat, me.lon]].concat((MAPDATA.others||[]).map(o=>[o.lat, o.lon])).concat(MAPDATA.track||[]);
-    if (pts.length > 1) LMAP.fitBounds(pts, {padding:[40, 60], maxZoom:15});
+    LMAP._fit = ()=>{
+      if (PC.length) LMAP.fitBounds(PC.map(p=>[p.lat, p.lon]), {padding:[50, 50], maxZoom:16});
+      else if (MAPDATA.zoomIn) LMAP.setView([me.lat, me.lon], MAPDATA.zoomIn);
+      else {
+        const pts = [[me.lat, me.lon]].concat((MAPDATA.others||[]).map(o=>[o.lat, o.lon])).concat(MAPDATA.track||[]);
+        if (pts.length > 1) LMAP.fitBounds(pts, {padding:[40, 60], maxZoom:15});
+      }
+    };
+    LMAP._fit();
   }
   const key = mapMode + '|' + (mapMode==='chart' ? unitKey() : mapMode==='satellite' ? '' : (mapIsDark()?'dark':'light'));
   if (key !== LBASE_KEY){
@@ -112,7 +140,10 @@ function renderMap(){
     LBASE = UNEBASE(mapMode, mapIsDark(), unitKey()==='metric');
     LBASE.addTo(LMAP); LBASE_KEY = key;
   }
-  setTimeout(()=>{ LMAP.invalidateSize(); declutter(); }, 80);
+  setTimeout(()=>{ LMAP.invalidateSize();
+    // the map may have been drawn while hidden (zero size): fit it again the first time it has a real size
+    if (!LMAP._fitted && el.clientWidth > 50 && el.clientHeight > 50){ LMAP._fit(); LMAP._fitted = true; }
+    declutter(); }, 80);
 }
 """
 
@@ -157,7 +188,8 @@ def nav_buttons(sisters, extra=''):
     return f'{small}<div style="{row}">{top}</div><div style="{row};margin-top:4px">{st}{extra}</div>'
 
 
-def mapdata(me, others, center=None, zoom=12, track=None, anchor=None):
+def mapdata(me, others, center=None, zoom=12, track=None, anchor=None, pieces=None, zoom_in=None):
+    """pieces: the separate sensors of one station [{label, lat, lon, photo}], drawn as numbered markers; the map then zooms to them."""
     return json.dumps(dict(me=me, others=[dict(o, kind=kind_of(o)) for o in others if o.get('lat') and o.get('lon')],
-                           center=center or [me['lat'], me['lon']], zoom=zoom, track=track or [], anchor=anchor),
+                           center=center or [me['lat'], me['lon']], zoom=zoom, track=track or [], anchor=anchor, pieces=pieces or [], zoomIn=zoom_in),
                       ensure_ascii=False)

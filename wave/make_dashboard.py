@@ -535,14 +535,14 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
                         f'({age_days:.1f} days). It may be offline for maintenance or a data delay — this page catches up automatically '
                         'once readings resume.</div>') if stale else ''
         howto = ('<li>This page updates itself <b>every hour</b> with the buoy\'s newest readings, delivered through Sofar Ocean\'s '
-                 'data service. All times are US Eastern.</li>'
+                 'data service. All times are Eastern (EST/EDT).</li><li>The full record from this and every other station is in <a href="https://une.box.com/s/6gm2pq078kwrdsxzy94zenltzu4gppmy">our Box folder</a>, and archived with a DOI on <a href="https://doi.org/10.5281/zenodo.25543061">Zenodo</a> for citing.</li>'
                  '<li>Want the numbers? Use the download buttons at the top: a spreadsheet plus CSV files (hourly, daily, storms, sensors).</li>'
                  '<li>Tip: to keep a Google Sheet that stays current on its own, type this into any cell: '
                  '<code>=IMPORTDATA("' + bc.SITE_URL + 'data/daily.csv")</code></li>')
     else:
         stale_banner = (f'<div class="banner">📦 These numbers run through <b>{lt["time"]:%b %d, %Y}</b> '
                         f'({age_days:.0f} days ago).</div>') if stale else ''
-        howto = '<li>Built from the Spotter data files for this buoy. All times are US Eastern.</li>'
+        howto = '<li>Built from the Spotter data files for this buoy. All times are Eastern (EST/EDT).</li><li>The full record from this and every other station is in <a href="https://une.box.com/s/6gm2pq078kwrdsxzy94zenltzu4gppmy">our Box folder</a>, and archived with a DOI on <a href="https://doi.org/10.5281/zenodo.25543061">Zenodo</a> for citing.</li>'
     if notice:   # friendly wording only — the technical details are kept for the site owner (see maintainer guide)
         stale_banner += ('<div class="banner">⚠️ Part of the latest hourly update didn\'t come through, so the newest readings may be '
                          'missing for a little while. It usually sorts itself out on the next update.</div>')
@@ -713,7 +713,7 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
                            '<div id="vsce" class="chart"></div>', wide=True)
     if WF and 'plume' in figs:
         pat += theme.panel('The Saco River and the bay', 'Saco River flow (pale bars) with salinity at the network\'s water-quality buoys. Jordan Point, in the river, freshens as soon as the river rises; '
-                           'Wood Island and Goose Rocks dip after the biggest flows; Ferry Beach, north of the river mouth, barely changes. This buoy has no salinity sensor, so the sondes tell the story.',
+                           'Wood Island and Goose Rocks dip after the biggest flows; Old Orchard Beach, north of the river mouth, barely changes. This buoy has no salinity sensor, so the sondes tell the story.',
                            '<div id="plume" class="chart"></div>', wide=True)
     if WF and 'drift' in figs:
         pat += theme.panel('Where the water would go', 'The current added up hour by hour, as if a drifter left the buoy when it went in and kept moving with the water. '
