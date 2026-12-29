@@ -249,7 +249,16 @@ def main():
     t = done
     while t < now and time.time() < t_end:
         t2 = min(t + pd.Timedelta('1h'), now)
-        n = process(shake, t, t2, keep_heli=(now - t2) < pd.Timedelta('50h'))
+        n = None
+        for attempt in range(2):            # the Raspberry Shake server sometimes times out (504): try once more, then stop and keep what we have
+            try:
+                n = process(shake, t, t2, keep_heli=(now - t2) < pd.Timedelta('50h'))
+                break
+            except Exception as e:
+                print(f'::warning::{t:%Y-%m-%d %H:%M} UTC not fetched ({str(e).splitlines()[0]}){"; trying again" if attempt == 0 else "; carrying on next run"}')
+                time.sleep(20)
+        if n is None:
+            break
         print(f'{t:%Y-%m-%d %H:%M} → {t2:%H:%M} UTC: {n} ten-minute values')
         spans.append((t, t2))
         t = t2

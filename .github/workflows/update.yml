@@ -120,6 +120,7 @@ jobs:
 
   deploy:
     needs: build
+    if: ${{ always() && needs.build.result == 'success' }}    # still publish when one station's fetch failed
     runs-on: ubuntu-latest
     environment:
       name: github-pages
