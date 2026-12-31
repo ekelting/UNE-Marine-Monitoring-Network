@@ -67,7 +67,9 @@ jobs:
       - name: 📦 Package the new / changed data files
         run: |
           git add -A "$BUOY_DIR/data"
-          git diff --cached --name-only > changed.txt
+          git diff --cached --name-only --diff-filter=d > changed.txt          # new or changed files
+          git diff --cached --name-only --diff-filter=D > "deleted-${{ matrix.buoy.slug }}.txt"   # files the fetch removed (e.g. old seismometer traces)
+          [ -s "deleted-${{ matrix.buoy.slug }}.txt" ] && echo "deleted-${{ matrix.buoy.slug }}.txt" >> changed.txt
           echo "$(wc -l < changed.txt) changed file(s)"
           if [ -s changed.txt ]; then tar czf "data-${{ matrix.buoy.slug }}.tgz" -T changed.txt; fi
       - uses: actions/upload-artifact@v4
@@ -95,6 +97,7 @@ jobs:
         run: |
           shopt -s nullglob
           for f in incoming/*.tgz; do tar xzf "$f"; done
+          for d in deleted-*.txt; do xargs -r git rm -q --ignore-unmatch -- < "$d"; rm -f "$d"; done   # files a fetch removed
           git config user.name  "buoy-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add buoys
