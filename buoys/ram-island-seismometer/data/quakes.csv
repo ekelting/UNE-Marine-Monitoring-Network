@@ -1,5 +1,6 @@
 id,time_utc,mag,place,lat,lon,depth_km,dist_km,arrival_utc,snr,felt
 us7000u87q,2026-12-16T02:03:49Z,2.1,"19 km WNW of Millinocket, Maine",45.7039,-68.953,10.245,272.4,2026-12-16T02:04:29Z,1.43,not felt
+us7000u6yx,2026-12-18T07:06:48Z,5.9,"76 km SSW of Ende, Indonesia",-9.4871,121.3981,104.467,16071.6,2026-12-18T07:23:38Z,17.37,clear
 us7000u727,2026-12-18T12:54:45Z,7.1,"East of Hokkaido, Japan",44.0264,147.6085,79.744,9607.3,2026-12-18T13:07:19Z,25.46,clear
 us7000u75e,2026-12-18T19:42:55Z,5.5,central Mid-Atlantic Ridge,0.7752,-26.5406,10.0,6417.9,2026-12-18T19:52:46Z,2.08,not felt
 us7000u78e,2026-12-19T04:56:46Z,5.5,"56 km S of Champerico, Guatemala",13.7809,-91.9133,35.0,3881.7,2026-12-19T05:03:34Z,1.72,not felt
@@ -16,3 +17,4 @@ us7000u8wl,2026-12-27T21:43:33Z,5.7,"234 km WSW of Kavieng, Papua New Guinea",-3
 us7000u8z1,2026-12-28T07:08:44Z,5.6,"295 km E of Levuka, Fiji",-17.9939,-177.8961,618.708,12770.4,2026-12-28T07:22:30Z,1.57,not felt
 us7000u9d2,2026-12-30T13:08:41Z,6.0,"50 km WNW of San Antonio de los Cobres, Argentina",-23.9806,-66.7402,186.875,7476.9,2026-12-30T13:19:15Z,2.12,not felt
 us7000u9hv,2026-12-31T02:17:00Z,6.0,"144 km S of Boyolangu, Indonesia",-9.4194,111.8264,67.0,16225.1,2026-12-31T02:34:01Z,6.71,clear
+pr2027001000,2027-01-01T19:53:08Z,4.0,"78 km N of Culebra, Puerto Rico",19.014,-65.3606,22.0,2751.5,2027-01-01T19:58:27Z,1.89,not felt
