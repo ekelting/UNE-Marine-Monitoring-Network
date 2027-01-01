@@ -26,6 +26,7 @@ function texts(){
   document.querySelectorAll('[data-temp]').forEach(e=>e.textContent=T(+e.dataset.temp).toFixed(1)+' '+Tu());
   document.querySelectorAll('[data-dtemp]').forEach(e=>e.textContent=dT(+e.dataset.dtemp).toFixed(Math.abs(+e.dataset.dtemp)<0.1?2:1)+' '+Tu());
   document.querySelectorAll('[data-len]').forEach(e=>e.textContent=Lm(+e.dataset.len).toFixed(unit==='us'?1:2)+' '+Lu());
+  document.querySelectorAll('[data-km]').forEach(e=>{const v=unit==='us'? +e.dataset.km/1.609344 : +e.dataset.km; e.textContent=(Math.round(v/1000)*1000).toLocaleString()+(unit==='us'?' miles':' km');});
   document.querySelectorAll('[data-rain]').forEach(e=>e.textContent=Rm(+e.dataset.rain).toFixed(unit==='us'?1:0)+' '+Ru());
   document.querySelectorAll('[data-flow]').forEach(e=>e.textContent=Math.round(Qc(+e.dataset.flow)).toLocaleString()+' '+Qu());
   document.querySelectorAll('[data-gdd]').forEach(e=>e.textContent=Math.round(unit==='us'? +e.dataset.gdd*9/5 : +e.dataset.gdd).toLocaleString()+' '+(unit==='us'?'°F·days':'°C·days'));

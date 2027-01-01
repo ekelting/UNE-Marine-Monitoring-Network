@@ -80,6 +80,7 @@ h1,h2,h3{font-family:var(--f-display);font-weight:600;text-wrap:balance;letter-s
 .slider{display:flex;gap:12px;align-items:center;margin-top:10px;font-size:15px}
 .slider input{flex:1;accent-color:var(--accent)}
 .sl-read{margin:6px 0 0;font-size:15px;color:var(--ink2);min-height:2.6em}
+.sl-note{margin:4px 0 0;font-size:12.5px;color:var(--ink3,#6B7378);font-style:italic}
 .st-btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .st-btns button{font:inherit;font-size:13.5px;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:5px 11px;cursor:pointer}
 .st-btns button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
@@ -202,3 +203,29 @@ header.site *,header.site *::before,header.site *::after,footer.site *{animation
 .radarping{animation:radarping 2.6s ease-out infinite}@keyframes radarping{0%{opacity:0}30%{opacity:.8}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){.radarbar,.radarping{animation:none}}
 .raindrop{animation:raindrop 1.8s linear infinite}@keyframes raindrop{0%{transform:translateY(0);opacity:0}20%{opacity:.85}100%{transform:translateY(14px);opacity:0}}@media (prefers-reduced-motion:reduce){.raindrop{animation:none;opacity:.8}}
+
+/* the island that listens (chapter five): the earthquake sender */
+.ls{--ls-ink:#173a4c;--ls-ink2:#3b5563;--ls-sky:#dff1f4;--ls-w1:#7cc3d6;--ls-w2:#4a9dbd;--ls-w3:#2d7a9c;--ls-foam:#e9f7fa;--ls-g1:#9cc9a2;--ls-g2:#79b388;--ls-g3:#b5dcb0;
+ --ls-s1:#c99a6d;--ls-s2:#b5875c;--ls-s3:#9f744d;--ls-sun:#ffd37a;--ls-acc:#e46a3f;--ls-card:#fffdf7;--ls-page:#f4e3c6;--ls-teal:#0097A0;--ls-navy:#163E70;--ls-wood:#c8946a;--ls-wood2:#a9774f;--ls-buoy:#ffc94a;--ls-red:#e46a5a;--ls-shadow:#173a4c}
+.ls-pic{width:100%;height:auto;display:block;border-radius:14px}
+.ls-pic .ls-lbl{font:600 14.5px Figtree,system-ui,sans-serif;fill:var(--ls-ink)}.ls-pic .ls-lbls{font:600 13px Figtree,system-ui,sans-serif}
+.ls-pic .ls-clock{font:700 15px Figtree,system-ui,sans-serif;fill:var(--ls-ink2)}
+.ls-ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;align-items:start;font-family:Figtree,system-ui,sans-serif}
+.ls-box{background:var(--ls-card);border-radius:12px;padding:10px 12px;box-shadow:0 1px 4px rgba(23,58,76,.1)}
+.ls-box label{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:14px;color:var(--ls-ink)}
+.ls-box label span{font-weight:600;color:var(--ls-teal);text-align:right}
+.ls input[type=range]{width:100%;accent-color:var(--ls-teal);margin:8px 0 0}
+.ls-ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--ls-ink2)}.ls-ticks i{font-style:normal}
+.ls-day{display:flex;gap:6px;margin:8px 0}.ls-day button{flex:1;border:2px solid #d8d2c4;background:#fff;border-radius:999px;padding:5px 0;font:600 14px Figtree,system-ui,sans-serif;color:var(--ls-ink);cursor:pointer}
+.ls-day button.ls-on{border-color:var(--ls-teal);background:#e3f4f5}
+.ls-go{width:100%;border:0;border-radius:999px;background:var(--ls-acc);color:#fff;font:800 16px Figtree,system-ui,sans-serif;padding:9px 0;cursor:pointer;box-shadow:0 3px 0 #b84f2a}
+.ls-go:active{transform:translateY(2px);box-shadow:0 1px 0 #b84f2a}.ls-go:disabled{opacity:.55;cursor:default}
+.ls-res{border-radius:12px;padding:10px 12px;background:#f1ede3;font-size:15px;line-height:1.5;color:var(--ls-ink);min-height:100%}
+.ls-res .ls-big{display:block;font:700 19px Fraunces,Georgia,serif;margin-bottom:2px}
+.ls-res .ls-note{display:block;margin-top:6px;font-size:13px;color:var(--ls-ink2);font-style:italic}
+.ls-res.whoa{background:#ffe6d6}.ls-res.felt{background:#fff1c9}.ls-res.heard{background:#dff1f4}
+@media(max-width:520px){.ls-ctl{grid-template-columns:1fr}}
+@keyframes ls-drift{from{transform:translateX(-10px)}to{transform:translateX(10px)}}.ls-drift{animation:ls-drift 9s ease-in-out infinite alternate}
+@keyframes ls-rain{0%{transform:translateY(0);opacity:0}20%{opacity:.9}100%{transform:translateY(16px);opacity:0}}.ls-raindrop{animation:ls-rain 1.4s linear infinite}
+@keyframes ls-steam{0%{opacity:0;transform:translateY(0)}40%{opacity:.8}100%{opacity:0;transform:translateY(-10px)}}.ls-steam{animation:ls-steam 2.8s ease-out infinite}
+@media (prefers-reduced-motion:reduce){.ls-drift,.ls-raindrop,.ls-steam{animation:none}}

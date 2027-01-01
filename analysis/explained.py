@@ -45,6 +45,25 @@ def _win():
 EST_I = _win()
 EST_LO, EST_HI = min(_rv[EST_I:EST_I + 49]), max(_rv[EST_I:EST_I + 49])
 EST_START = datetime.fromisoformat(_rt[EST_I])
+
+
+def _est_tide():
+    """The predicted tide (NOAA, Camp Ellis) at each hour of the two animated days, in metres: what tells the story whether the tide is rising or falling."""
+    import glob, os
+    import pandas as pd
+    fs = sorted(glob.glob(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'buoys', 'jordan-point', 'data', 'tide', 'tide_*.csv')))
+    if not fs:
+        return []
+    t = pd.concat([pd.read_csv(f) for f in fs])
+    t['time_utc'] = pd.to_datetime(t['time_utc'], utc=True)
+    t = t.drop_duplicates('time_utc').set_index('time_utc')['water_level_m'].sort_index().tz_convert('America/New_York').tz_localize(None)
+    t = t[~t.index.duplicated()]          # the autumn clock change repeats an hour
+    want = pd.DatetimeIndex(pd.to_datetime(_rt[EST_I:EST_I + 49]))
+    u = t.index.union(want.unique())
+    full = t.reindex(u).interpolate('time', limit_area='inside')
+    full = full[~full.index.duplicated()].reindex(want)
+    return [None if v != v else round(float(v), 3) for v in full]
+EST_TIDE = _est_tide()
 rise_pct = mr['rise'] / (mr['rise'] + mr['fall']) * 100
 
 lag = so['peak']
@@ -82,6 +101,11 @@ if('IntersectionObserver' in window){ const io=new IntersectionObserver(es=>es.f
   document.querySelectorAll('svg.il').forEach(s=>io.observe(s)); }
 
 // ---------- estuary: real hourly salinity at Jordan Point
+const ETIDE=%%ETIDE%%;
+// is the tide rising or falling at frame k? From the NOAA tide predictions, not the salinity (which wobbles)
+function tideDir(k){ const n=ETIDE.length, c=ETIDE[k], a=k>0?ETIDE[k-1]:null, b=k<n-1?ETIDE[k+1]:null; if(c==null) return '';
+  if (a==null||b==null) return ((b==null?c-a:b-c) > 0) ? 'in' : 'out';      // first and last hour: just which way it is going
+  if (c>=a && c>=b) return 'high'; if (c<=a && c<=b) return 'low'; return b>a?'in':'out'; }
 const EST_I=%%ESTI%%, ER=R.ode.raw.slice(EST_I,EST_I+49), ET=R.ode.rawt.slice(EST_I,EST_I+49), SO=R.ode.S_ocean;
 let estTimer=null;
 function estDraw(){ const k=+document.getElementById('estr').value, S=ER[k], fr=Math.max(0,Math.min(1,S/SO));
@@ -94,15 +118,15 @@ function estDraw(){ const k=+document.getElementById('estr').value, S=ER[k], fr=
   document.getElementById('estline').setAttribute('d',ER.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' '));
   const c=document.getElementById('estcur'); c.setAttribute('x1',X(k)); c.setAttribute('x2',X(k));
   const d=document.getElementById('estdot'); d.setAttribute('cx',X(k)); d.setAttribute('cy',Y(S));
-  const when=new Date(ET[k]).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric'}), trend=k? (S>ER[k-1]+0.3?'Tide coming in ↑':S<ER[k-1]-0.3?'Tide going out ↓':'Tide turning'):'';
-  document.getElementById('estflow').dataset.dir = k? (S>ER[k-1]+0.3?'in':S<ER[k-1]-0.3?'out':'slack') : 'slack';
+  const when=new Date(ET[k]).toLocaleString([],{weekday:'short',month:'short',day:'numeric',hour:'numeric'}), tdir=tideDir(k), trend = tdir==='in'?'The tide is rising: sea water is moving up the river.':tdir==='out'?'The tide is falling: the water is draining back out to sea.':(tdir==='high'?'High tide.':tdir==='low'?'Low tide.':'');
+  document.getElementById('estflow').dataset.dir = tdir==='in'||tdir==='out'? tdir : 'slack';
   document.getElementById('estread').innerHTML=`<b>${when}</b>: the water at the buoy is <b>${Math.round(fr*100)}% ocean</b>, ${Math.round((1-fr)*100)}% river (salinity ${S.toFixed(1)}). ${trend}`; }
 document.getElementById('estr').addEventListener('input',()=>{ estStop(); estDraw(); });
 function estStop(){ if(estTimer){ clearInterval(estTimer); estTimer=null; document.getElementById('estplay').textContent='▶'; document.getElementById('estplay').setAttribute('aria-label','Play the two days'); } }
 document.getElementById('estplay').onclick=()=>{ if(estTimer){ estStop(); return; } const r=document.getElementById('estr'); if(+r.value>=48) r.value=0;
   document.getElementById('estplay').textContent='❚❚'; document.getElementById('estplay').setAttribute('aria-label','Pause');
   const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  estTimer=setInterval(()=>{ r.value=Math.min(48,+r.value+1); estDraw(); if(+r.value>=48) estStop(); }, reduce?600:220); };
+  estTimer=setInterval(()=>{ r.value=Math.min(48,+r.value+1); estDraw(); if(+r.value>=48) estStop(); }, reduce?900:450); };
 
 // ---------- sea-level slider
 const MSL=R.msl, base1912=MSL.inter+MSL.slope*1912;
@@ -127,11 +151,11 @@ function stDraw(){ const lo=0.6, hi=6.1, yOf=v=>240-(v-lo)/(hi-lo)*220;
   document.getElementById('stbtns').innerHTML=STORM.map((s,i)=>`<button type="button" aria-pressed="${i===stSel}" data-i="${i}">${s[0]}</button>`).join('');
   document.querySelectorAll('#stbtns button').forEach(b=>b.onclick=()=>{ stSel=+b.dataset.i; stDraw(); });
   const v=STORM[stSel][1]; document.getElementById('stsurf').setAttribute('transform',`translate(0 ${yOf(v).toFixed(1)})`);
-  const ys=STORM.map((s,i)=>({i,y:yOf(s[1])})).sort((p,q)=>p.y-q.y); for(let k=1;k<ys.length;k++) if(ys[k].y-ys[k-1].y<13) ys[k].y=ys[k-1].y+13;
+  const ys=STORM.map((s,i)=>({i,y:yOf(s[1])})).sort((p,q)=>p.y-q.y); for(let k=1;k<ys.length;k++) if(ys[k].y-ys[k-1].y<15) ys[k].y=ys[k-1].y+15;
   const ly={}; ys.forEach(o=>ly[o.i]=o.y);
   document.getElementById('stticks').innerHTML=STORM.map((s,i)=>{ const y=yOf(s[1]), on=i===stSel, t=ly[i]-3;
-    return `<line x1="${on?0:160}" x2="320" y1="${y}" y2="${y}" stroke="${on?'var(--accent)':'var(--il-ink)'}" stroke-width="${on?1.6:.7}" stroke-dasharray="${on?'':'2 3'}" opacity="${on?1:.6}"/>`+
-      `<text x="314" y="${t}" text-anchor="end" class="il-s il-h" style="font-weight:${on?700:500}">${s[0]} · ${Lm(s[1]).toFixed(1)} ${Lu()}</text>`; }).join('');
+    return `<line x1="${on?0:160}" x2="320" y1="${y}" y2="${y}" stroke="${on?'var(--accent)':'var(--il-ink)'}" stroke-width="${on?1.6:.7}" stroke-dasharray="${on?'':'2 3'}" opacity="${on?1:.35}"/>`+
+      `<text x="314" y="${t}" text-anchor="end" class="il-s il-h" style="font-weight:${on?700:500};font-size:${on?10:9}px;opacity:${on?1:.55}">${s[0]} · ${Lm(s[1]).toFixed(1)} ${Lu()}</text>`; }).join('');
   const above=v-STORM[0][1];
   document.getElementById('stread').innerHTML=`<b>${STORM[stSel][0]}:</b> ${(Lm(v)).toFixed(1)} ${Lu()} above the low-tide datum` + (stSel? `, or <b>${Lm(above).toFixed(1)} ${Lu()} above an ordinary high tide</b>.` : '.'); }
 
@@ -184,6 +208,7 @@ def _ic(bg, inner):
 _W = 'M-2 {y} q2.25 -1.8 4.5 0 t4.5 0 t4.5 0 t4.5 0 t4.5 0 t4.5 0 V26 H-2Z'
 def _wave(y, c): return f'<path d="{_W.format(y=y)}" fill="{c}"/>'
 ICONS = {
+ 'listen': _ic('#DDEBF5', '<path d="M1 13 H6 L7.5 9 L9 17 L10.5 5 L12 20 L13.5 8 L15 15 L16.5 11 L18 13 H23" stroke="#163E70" stroke-width="1.6" fill="none" stroke-linejoin="round"/>'),
  'instruments': _ic('#DDF0F1', '<rect x="11.4" y="5.6" width="1.2" height="4.6" rx=".6" fill="#173a4c"/><circle cx="12" cy="5.4" r="1.3" fill="#F26649"/>'
                    '<circle cx="12" cy="14.2" r="4.6" fill="#FFC425"/><path d="M7.4 13.4 H16.6 V15 H7.4Z" fill="#F26649"/>' + _wave(16.4, '#7cc3d6')),
  'sea':   _ic('#DDF0F1', '<rect x="14.5" y="4" width="3.6" height="15" rx="1.6" fill="#c8946a"/>' + _wave(13.5, '#4a9dbd') + _wave(16.5, '#7cc3d6')
@@ -239,8 +264,8 @@ STORY = [
    'Every wave that reaches Camp Ellis brings a little news from somewhere else. Long, slow swells, with crests nine seconds or more apart, were raised by storms far out over the Gulf of Maine and the Atlantic. Short, choppy waves are made by today\u2019s wind, close to home.',
    f'Our wave buoy off Camp Ellis rides every one of them. In a typical hour the waves were about {L(h["hs_med"])} high, and in about {h["swell_pct"]:.0f}% of hours the strongest waves were long swells. The biggest, {L(h["wave"])}, arrived on {_wave_day}' + (', the same day as the year\u2019s biggest storm surge.' if _same_day else '.'),
    f'From Ram Island, a radar keeps watch over the whole bay. Once the wind passes about 10 mph, the roughened water lights up on its screen, brighter as the waves build. It counts boats too: about {_boats:.0f}% more on weekends.',
-   'In spring 2026, two gauges on the sea floor beside the Camp Ellis jetty met the same waves right at the rocks. By the time the waves got there, they were only about half to two-thirds as high as out at the buoy. On Ram Island, the seismometer feels big surf too, as a rumble in the ground.'],
-   'Waves do more than splash. Each one picks up a little sand and sets it down a little farther along.',
+   'In spring 2026, two gauges on the sea floor beside the Camp Ellis jetty met the same waves right at the rocks. By the time the waves got there, they were only about half to two-thirds as high as out at the buoy.' + ('' if R.get('seis') else ' On Ram Island, the seismometer feels big surf too, as a rumble in the ground.')],
+   'Big waves do more than splash. On Ram Island, you can feel them in the ground.' if R.get('seis') else 'Waves do more than splash. Each one picks up a little sand and sets it down a little farther along.',
    '../camp-ellis/', 'on the Camp Ellis wave buoy page', WAVES_SVG),
  ('c-sand', '#9A6B2E', ICONS['sand'], 'The Wandering Sand', f'{d["net_dir"].capitalize()}, away from Camp Ellis' if d['net_dir'] == 'north' else f'Mostly {d["net_dir"]}', [
    f'Waves at Camp Ellis roll in mostly from the {_DIR16[d["top_dirs"][0]]} and {_DIR16[d["top_dirs"][1]]}, on average a little south of straight on. Each one nudges the sand a few inches north, and over a year the beach moves like a slow conveyor belt.'
@@ -257,10 +282,10 @@ STORY = [
    'In summer the sea settles into layers, warm on top and cold below, like oil on vinegar. Pick a month under the picture to see them.'],
    'Not all of the bay\u2019s water comes from the sea. Some of it comes down the river.',
    HOME_DATA + '#a-was-the-sea-warmer-than-normal', 'on Connecting the Data: Was the sea warmer than normal?', LAYER_SVG),
- ('c-river', 'var(--sea)', ICONS['river'], 'Where the River Meets the Sea', 'The ocean flows in twice a day', [
-   'Twice a day the ocean pushes up the Saco River, and twice a day the river pushes it back out. The meeting place slides back and forth right past our buoy at Jordan Point.',
+ ('c-river', 'var(--sea)', ICONS['river'], 'Where the River Meets the Sea', 'The tide flows in twice a day', [
+   'The tide rises and falls about every six hours. As it rises, salty ocean water flows up the mouth of the Saco River; as it falls, that water drains back out to sea and the fresh river water follows. So twice a day the place where salt water meets fresh slides up the river and back, right past our buoy at Jordan Point.',
    f'In {EST_START:%B}, the tides made the swing dramatic. With every tide, the water at the buoy went from {_lo_words} to {_hi_words} and back again, in about six hours each way.',
-   f'Bigger tides push the sea farther upstream, and after heavy rain the river pushes it back toward the bay. Press play under the map to watch two of those {EST_START:%B} days.'],
+   f'Bigger tides carry salt water farther upstream. After heavy rain, the extra river water holds the salt water back toward the bay, even at high tide. Press play under the map to watch two of those {EST_START:%B} days.'],
    'The same tides fill the salt marshes behind the beaches.',
    HOME_DATA + '#a-rain-river-and-tide-what-moves-the-estuary', 'on Connecting the Data: What moves the estuary?', RIVER_SVG),
  ('c-marsh', 'var(--kelp)', ICONS['marsh'], 'The Marsh and the Tide', 'In fast, out slow', [
@@ -281,6 +306,23 @@ STORY = [
    'The sea rises, the waves arrive, the sand wanders, and the river and the tide meet. Our instruments will keep watching, and the story will keep going.',
    '../une-363-woods/', 'on the 363 Acre Woods page', SOIL_SVG),
 ]
+if R.get('seis'):
+    _sz = R['seis']; _q = _sz.get('quake')
+    _tenths = max(1, round(_sz['calm'] * 10))
+    _calm_w = ('about a tenth' if _tenths == 1 else f'about {["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"][_tenths]} tenths') + ' of a micrometer' if _tenths < 10 else f'about {_sz["calm"]:.0f} micrometers'
+    _ratio = _sz['ratio']; _ratio_w = f'{round(_ratio, -1):.0f}' if _ratio >= 30 else f'{_ratio:.0f}'
+    _quake_p = ''
+    if _q:
+        _where = _q['place'].split(' of ')[-1]
+        _quake_p = (f'The same box hears the whole planet. When a magnitude {_q["mag"]:.1f} earthquake struck near {_where}, on {_q["day"]}, about <span data-km="{_q["dist"]:.0f}"></span> away, its waves raced through the Earth and reached Ram Island about {_q["mins"]:.0f} minutes later'
+                    + (', and the seismometer felt them.' if _q['felt'] != 'not felt' else ', too faint that day to pick out over the surf.') + ' ')
+    STORY.insert([c[0] for c in STORY].index('c-sand'), ('c-listen', '#163E70', ICONS['listen'], 'The Island That Listens', 'The ground feels the surf', [
+        'Inside the little house on Ram Island sits a seismometer, a box that feels the ground move. It is so sensitive it notices a door closing, footsteps on the floor, and every wave that breaks on the rocks outside.',
+        f'On a calm day the island barely trembles: the ground moves {_calm_w} each second (a micrometer is a thousandth of a millimeter), far too little to feel. On {_sz["storm_day"]}, as a storm drove waves of about <span data-len="{_sz["wave"]:.2f}"></span> into Saco Bay, the island shook about {_ratio_w} times harder.',
+        _quake_p + 'Under it all runs a slow, steady hum: the ocean pressing on the sea floor as waves pass over one another, felt on every continent.',
+        'Try it yourself: send an earthquake from nearby or from the other side of the world, on a calm day or a stormy one, and see whether Ram Island notices.'],
+        'The waves that shake the island also move the sand.',
+        '../ram-island-seismometer/', 'on the Ram Island seismometer page', LISTEN_SVG))
 WORDS = ['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve']
 ORN = '<svg class="ornament" viewBox="0 0 90 14" aria-hidden="true"><path d="M2 7 q9 -8 18 0 t18 0 t18 0 t18 0 t14 0" fill="none" stroke="#173a4c" stroke-width="2" stroke-linecap="round"/></svg>'
 
@@ -326,7 +368,7 @@ BOOK_JS = r"""
 
 STORM_JS = json.dumps([[n, v] for n, v in STORM_LEVELS])
 js = JS.replace('%%DATA%%', json.dumps(R, separators=(',', ':')))
-js = js.replace("if (window.Plotly) drawAll(); else window.addEventListener('load',()=>window.Plotly&&drawAll());", EXTRA_JS.replace('%%STORM%%', STORM_JS).replace('%%ESTI%%', str(EST_I)) + "\ndrawAll();")
+js = js.replace("if (window.Plotly) drawAll(); else window.addEventListener('load',()=>window.Plotly&&drawAll());", EXTRA_JS.replace('%%STORM%%', STORM_JS).replace('%%ESTI%%', str(EST_I)).replace('%%ETIDE%%', json.dumps(EST_TIDE)) + "\ndrawAll();")
 STORY_CSS = open(os.path.join(HERE, 'story.css')).read()
 
 page = f'''<!doctype html>
@@ -356,3 +398,20 @@ html:not(.js) .bookpage{{display:block}}
 <script>{js}</script>
 <script>{BOOK_JS}</script>
 </body></html>'''
+
+
+# Safari doesn't reliably animate CSS variables inside @keyframes, so give every sliding paper wave its own keyframes
+# (one per wavelength) instead of the shared translateX(var(--wl)).
+def _own_keyframes(html):
+    import re as _re
+    found = set()
+    def rep(m):
+        cls, rest, wl = m.group(1), m.group(2), m.group(3)
+        k = f'{cls}-{wl.replace(".", "_")}'; found.add((k, wl))
+        return f'class="{cls} {k}{rest}" style="--wl:{wl}px;'
+    html = _re.sub(r'class="(swell|heat)([^"]*)" style="--wl:([\d.]+)px;', rep, html)
+    css = ''.join(f'@keyframes {k}{{to{{transform:translateX({w}px)}}}}.{k}{{animation-name:{k}}}' for k, w in sorted(found))
+    if found:
+        css += '@media (prefers-reduced-motion:reduce){' + ','.join(f'.{k}' for k, _ in sorted(found)) + '{animation:none}}'
+    return html.replace('</head>', f'<style>{css}</style></head>', 1)
+page = _own_keyframes(page)

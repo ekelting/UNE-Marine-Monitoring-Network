@@ -13,7 +13,7 @@
   "deployed_utc": null,
   "mooring_lat": 43.460893,
   "mooring_lon": -70.389691,
-  "out_of_water_spcond_uscm": 150,
+  "out_of_water_spcond_uscm": 20,
   "sister_sites": [
     {
       "label": "Camp Ellis",

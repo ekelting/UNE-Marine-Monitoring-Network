@@ -532,10 +532,37 @@ def a_flood(C):
                 start=int(yrs.index.min()), partial=[int(y) for y in days.index[~ok]])
 
 
+def a_seis(C):
+    """The Ram Island seismometer for the storybook: how still the island is on a calm day, how hard it shook in the
+    stormiest day so far (and how big the waves were), the ocean hum, and the most striking earthquake it has checked."""
+    import glob
+    ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    fs = sorted(glob.glob(os.path.join(ROOT, 'buoys', 'ram-island-seismometer', 'data', 'shake', 'shake_*.csv')))
+    sh = pd.concat([pd.read_csv(f) for f in fs]) if fs else pd.DataFrame()
+    if len(sh) < 6 * 24 * 3:
+        raise ValueError('not enough seismometer readings yet')
+    sh.index = utc_to_local(sh.pop('time_utc')); sh = sh.sort_index()
+    day = sh['rumble'].resample('D').agg(['median', 'max', 'count']); day = day[day['count'] >= 72]
+    calm = float(day['median'].quantile(.25))
+    sd = day['max'].idxmax(); peak = float(day.loc[sd, 'max'])
+    w = C.H('camp-ellis')['hs']
+    wave = float(w[sd:sd + pd.Timedelta(days=1)].max())
+    q = pd.read_csv(os.path.join(ROOT, 'buoys', 'ram-island-seismometer', 'data', 'quakes.csv'))
+    quake = None
+    if len(q):
+        q['t'] = pd.to_datetime(q['time_utc'], utc=True); q['a'] = pd.to_datetime(q['arrival_utc'], utc=True)
+        felt = q[q['felt'] != 'not felt']
+        pick = (felt if len(felt) else q).sort_values(['mag', 'dist_km'], ascending=[False, False]).iloc[0]
+        quake = dict(mag=float(pick['mag']), place=str(pick['place']), dist=float(pick['dist_km']), mins=float((pick['a'] - pick['t']).total_seconds() / 60),
+                     day=utc_to_local(pd.DatetimeIndex([pick['t']]))[0].strftime('%b %-d'), felt=str(pick['felt']), n=int(len(q)), nfelt=int(len(felt)))
+    return dict(calm=calm, peak=peak, ratio=peak / calm, storm_day=sd.strftime('%b %-d'), storm_iso=sd.strftime('%Y-%m-%d'), wave=wave,
+                hum=float(sh['hum'].median()), days=int(len(day)), start=sh.index.min().strftime('%b %-d, %Y'), quake=quake)
+
+
 ANALYSES = [('events', a_events), ('msl', a_msl), ('flood', a_flood), ('amax', None), ('surge', a_surge), ('sst', a_sst), ('flow', a_flow), ('air', a_air),
             ('marsh', a_marsh), ('tideclock', a_tideclock), ('strat', a_strat), ('soil', a_soil), ('head', None), ('wrose', a_wrose),
             ('chl', a_chl), ('anova', a_anova), ('coast', a_coast), ('rain', a_rain), ('radar', a_radar),
-            ('drift', a_drift), ('shields', a_shields), ('currents', a_currents), ('ode', a_ode)]
+            ('drift', a_drift), ('shields', a_shields), ('currents', a_currents), ('ode', a_ode), ('seis', a_seis)]
 
 
 def run(site):

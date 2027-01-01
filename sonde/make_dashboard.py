@@ -487,13 +487,14 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
         pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{n_}</button>' for i, (_, n_, _) in enumerate(S['tclock']))
         blocks = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}"><div id="tc_{c_}" class="chart"></div></div>' for i, (c_, _, _) in enumerate(S['tclock']))
         pat += theme.panel('Tide clock', 'Every hour of the last month, one row per day. The tide arrives about 50 minutes later each day, because it follows the Moon, not the clock, '
-                           'so its marks slide across the hours: the rising tide brings ocean water (saltier, and in winter warmer) past the buoy, and the falling tide carries river water back. '
+                           'so its marks slide across the hours: the rising tide brings ocean water (saltier, and in winter warmer) up past the buoy, and as the tide falls that water drains back out to sea and fresher river water returns. '
                            'Across the month, the whole picture changes when rain and a high river freshen the estuary.',
                            f'<div class="mpick" id="mp-tc"><div class="mpills-b">{pills}</div>{blocks}</div>', wide=True)
     if 'salttide' in figs:
         st_ = S.get('salttide') or {}
-        pat += theme.panel('Salinity rides the tide', 'The last 4 days of salinity here (coral) over the tide at the Saco River entrance (blue, NOAA predictions for Camp Ellis). '
-                           'Each high tide pushes salt water up the river; each low tide lets the river push it back out.'
+        pat += theme.panel('Salinity rides the tide', 'Salinity here (coral) over the tide at the Saco River entrance (blue, NOAA predictions for Camp Ellis). '
+                           'It opens on the last 4 days: drag the chart, or the strip underneath it, to go back through the last two months. '
+                           'The tide rises and falls about every 6 hours. As it floods, salty ocean water moves up the estuary past the buoy; as it ebbs, the salt water flows back out to sea and fresh river water takes its place.'
                            + (' Right now the river is running high, so the water stays nearly fresh and only the high tides bring a pulse of salt.' if st_.get('mx', 99) < 10 else ''),
                            '<div id="salttide" class="chart"></div>', wide=True)
     if 'offshore' in figs:
@@ -889,6 +890,13 @@ function render(){
     const cfg = L.map ? {responsive:true,displaylogo:false,modeBarButtonsToRemove:['lasso2d','select2d']} : chartFit(el, f, L);
     try {
       const p = Plotly.react(el,f.data,L,cfg);
+      if (id === 'salttide' && !el._fitY && el.on){ el._fitY = 1;
+        // as you drag back through time, rescale the salinity axis to the days in view
+        const fitY = () => { const xr = el._fullLayout.xaxis.range.map(v => new Date(v).getTime()), tr = el.data[1]; let mx = 0;
+          for (let i = 0; i < tr.x.length; i++){ const t = new Date(tr.x[i]).getTime(), v = tr.y[i]; if (v != null && t >= xr[0] && t <= xr[1] && v > mx) mx = v; }
+          const top = Math.max(1, mx * 1.15); if (Math.abs(top - el._fullLayout.yaxis.range[1]) > .05) Plotly.relayout(el, {'yaxis.range': [0, top]}); };
+        el.on('plotly_relayout', ev => { if (ev && !('yaxis.range' in ev) && !('yaxis.range[1]' in ev)) fitY(); });
+        Promise.resolve(p).then(fitY); }
       if (L.map) { const lay = (mapMode==='chart') ? chartLayers : [];
         Promise.resolve(p).then(()=>setTimeout(()=>Plotly.relayout(el, {'map.layers': lay}), 150)); }
     } catch(e) { console.error('chart '+id, e); }

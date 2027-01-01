@@ -262,8 +262,9 @@ def vs_offshore(df):
     return dict(data=data, layout=lay), dict(n=len(j), a=float(first.mean()), a_when=f'{first.index[0]:%B}', b=float(last.mean()), b_when='the last 30 days')
 
 
-def salt_tide(S, days=4):
-    """The last few days of salinity drawn over the tide at the Saco River entrance (NOAA predictions)."""
+def salt_tide(S, days=4, history=60):
+    """Salinity drawn over the tide at the Saco River entrance (NOAA predictions). Opens on the last few days;
+    drag the chart or the strip underneath to go back through the last two months."""
     df = bc.naive(S['df']).sort_index()
     if 'sal_psu' not in df or not len(S.get('tide', [])):
         return None, {}
@@ -271,23 +272,35 @@ def salt_tide(S, days=4):
     if len(sal) < 50:
         return None, {}
     end = sal.index.max()
-    sal = sal[sal.index > end - pd.Timedelta(days=days)]
+    sal = sal[sal.index > end - pd.Timedelta(days=history)]
+    recent = sal[sal.index > end - pd.Timedelta(days=days)]
     t = bc.naive(S['tide'].to_frame('v'))['v'].sort_index()
     t = t[~t.index.duplicated()]
     t = t[(t.index >= sal.index.min() - pd.Timedelta(hours=1)) & (t.index <= end + pd.Timedelta(hours=1))]
     if len(t) < 12:
         return None, {}
-    fine = pd.date_range(t.index.min(), t.index.max(), freq='10min')
+    fine = pd.date_range(t.index.min(), t.index.max(), freq='15min')
     tt = t.reindex(t.index.union(fine)).interpolate('pchip', limit_area='inside').reindex(fine)
     fx = lambda ix: [x.strftime('%Y-%m-%d %H:%M') for x in ix]
+    # break the salinity line where readings are missing for more than an hour, instead of drawing a straight line across the gap
+    gap = sal.index.to_series().diff() > pd.Timedelta(hours=1)
+    xs, ys = [], []
+    for ts, v, g in zip(sal.index, sal.values, gap.values):
+        if g:
+            xs.append(ts - pd.Timedelta(minutes=1)); ys.append(None)
+        xs.append(ts); ys.append(round(float(v), 2))
     data = [dict(type='scatter', mode='lines', x=fx(tt.index), y=[None if v != v else round(float(v), 3) for v in tt], meta='len', yaxis='y2', fill='tozeroy',
                  fillcolor='rgba(143,207,224,.3)', line=dict(color='rgba(22,62,112,.35)', width=1), name='Tide at the Saco River entrance',
                  hovertemplate='tide %{y:.1f} LUNIT<extra></extra>'),
-            dict(type='scatter', mode='lines', x=fx(sal.index), y=[round(float(v), 2) for v in sal], line=dict(color='#F26649', width=2.4), name='Salinity here',
+            dict(type='scatter', mode='lines', x=fx(pd.DatetimeIndex(xs)), y=ys, connectgaps=False, line=dict(color='#F26649', width=2.4), name='Salinity here',
                  hovertemplate='%{y:.1f} PSU<extra>salinity</extra>')]
-    lay = dict(height=380, margin=dict(l=60, r=60, t=40, b=40), hovermode='x unified', legend=dict(orientation='h', y=1.14, x=0), xaxis=dict(type='date'),
-               yaxis=dict(title='Salinity (PSU)', rangemode='tozero'), yaxis2=dict(title='Tide (LUNIT)', overlaying='y', side='right', showgrid=False, tickmode='auto', nticks=6, tickformat='.0f'))
-    return dict(data=data, layout=lay), dict(mx=float(sal.max()), mn=float(sal.min()))
+    x0 = (end - pd.Timedelta(days=days)).strftime('%Y-%m-%d %H:%M')
+    x1 = (end + pd.Timedelta(hours=2)).strftime('%Y-%m-%d %H:%M')
+    lay = dict(height=430, margin=dict(l=60, r=60, t=40, b=30), hovermode='x unified', legend=dict(orientation='h', y=1.14, x=0), dragmode='pan',
+               xaxis=dict(type='date', range=[x0, x1], rangeslider=dict(visible=True, thickness=.12, bgcolor='#F6F5F0')),
+               yaxis=dict(title='Salinity (PSU)', range=[0, max(1.0, float(sal.quantile(.995)) * 1.08)], fixedrange=True),
+               yaxis2=dict(title='Tide (LUNIT)', overlaying='y', side='right', showgrid=False, tickmode='auto', nticks=6, tickformat='.0f', fixedrange=True))
+    return dict(data=data, layout=lay), dict(mx=float(recent.max()), mn=float(recent.min()))
 
 
 def oxygen_temp(df):
