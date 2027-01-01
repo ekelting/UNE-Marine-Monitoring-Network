@@ -1,5 +1,6 @@
 id,time_utc,mag,place,lat,lon,depth_km,dist_km,arrival_utc,snr,felt
 us7000u87q,2026-12-16T02:03:49Z,2.1,"19 km WNW of Millinocket, Maine",45.7039,-68.953,10.245,272.4,2026-12-16T02:04:29Z,1.43,not felt
+us7000u727,2026-12-18T12:54:45Z,7.1,"East of Hokkaido, Japan",44.0264,147.6085,79.744,9607.3,2026-12-18T13:07:19Z,25.46,clear
 us7000u75e,2026-12-18T19:42:55Z,5.5,central Mid-Atlantic Ridge,0.7752,-26.5406,10.0,6417.9,2026-12-18T19:52:46Z,2.08,not felt
 us7000u78e,2026-12-19T04:56:46Z,5.5,"56 km S of Champerico, Guatemala",13.7809,-91.9133,35.0,3881.7,2026-12-19T05:03:34Z,1.72,not felt
 us7000u78j,2026-12-19T06:03:01Z,5.7,"252 km SE of Masohi, Indonesia",-5.059,130.4188,10.0,15289.1,2026-12-19T06:19:33Z,1.66,not felt
