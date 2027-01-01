@@ -1,0 +1,4 @@
+time_utc,oob_ancona_sensor_depth,oob_ancona_water_temperature,oob_casco_sensor_depth,oob_casco_water_temperature,oob_randall_sensor_depth,oob_randall_water_temperature,oob_tide_gate_marsh_sensor_depth,oob_tide_gate_marsh_water_temperature,oob_tide_gate_ocean_salinity,oob_tide_gate_ocean_salinity_temperature,oob_tide_gate_ocean_sensor_depth,oob_tide_gate_ocean_water_temperature,oob_tide_gate_rain,oob_tunis_salinity,oob_tunis_salinity_temperature
+2027-01-01T00:00:00Z,0.35357,2.84647,0.27641,4.94428,0.36162,3.05899,0.70247,3.27085,18.63973,5.70368,0.8068,6.38031,0.0,1.86266,12.58889
+2027-01-01T00:05:00Z,0.33687,2.84647,0.27803,4.94428,0.34484,3.05899,0.68803,3.27085,18.53729,5.4693,0.79305,6.27851,0.0,1.71182,12.60414
+2027-01-01T00:10:00Z,0.32192,2.84647,0.27691,4.94428,0.32622,3.05899,0.66758,3.27085,17.27258,5.25689,0.77043,6.17661,0.0,1.76084,12.61788

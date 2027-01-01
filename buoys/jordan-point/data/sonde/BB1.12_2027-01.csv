@@ -1,0 +1,2 @@
+time_utc,do_pct,tds_ppt,hull_c,spcond_uscm,hull_rh,cond_uscm,batt_mv,batt_ma,temp_c,do_mgl,chl_ugl,chl_adc_v,turb_ntu,sal_psu,res,buoy_pyramid_diagnostic_temperature,solar_mv,fluor_adc_v
+2027-01-01T00:00:23Z,104.7384,0.2113,-1.762,325.0438,,190.8595,0.0,-10.0,3.3864,13.9399,1.7274,0.172,4.4743,0.1517,full,,,
