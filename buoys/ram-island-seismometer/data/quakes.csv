@@ -1,4 +1,7 @@
 id,time_utc,mag,place,lat,lon,depth_km,dist_km,arrival_utc,snr,felt
+us6000ucvm,2026-11-23T02:40:58Z,6.5,Vanuatu region,-13.6656,172.2494,598.0,13249.8,2026-11-23T02:55:04Z,4.44,faint
+us6000ucxi,2026-11-23T08:01:26Z,5.5,west of Macquarie Island,-60.5534,154.0091,10.0,16518.9,2026-11-23T08:18:47Z,1.79,not felt
+us6000ud6h,2026-11-24T11:06:13Z,6.4,Mauritius - Reunion region,-17.7384,65.6899,10.0,15014.9,2026-11-24T11:22:34Z,2.89,not felt
 us6000udd1,2026-11-25T01:38:45Z,5.9,Balleny Islands region,-63.0961,170.9613,10.0,15601.8,2026-11-25T01:55:29Z,3.29,faint
 us6000ude6,2026-11-25T07:40:43Z,4.1,"18 km S of Weston, Colorado",36.9631,-104.8262,5.0,2998.7,2026-11-25T07:46:26Z,3.1,faint
 us6000udm8,2026-11-26T09:08:39Z,5.5,"202 km SSE of Taliwang, Indonesia",-10.5365,117.2485,10.0,16282.1,2026-11-26T09:25:51Z,2.61,not felt
