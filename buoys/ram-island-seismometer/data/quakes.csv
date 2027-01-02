@@ -1,4 +1,7 @@
 id,time_utc,mag,place,lat,lon,depth_km,dist_km,arrival_utc,snr,felt
+us6000ue09,2026-11-27T21:54:39Z,2.5,"6 km N of Sanbornton, New Hampshire",43.5491,-71.5739,8.81,98.9,2026-11-27T21:54:57Z,1.99,not felt
+us6000ue3p,2026-11-28T13:15:07Z,6.7,"60 km NNW of Yelizovo, Russia",53.6813,157.9814,191.0,8299.1,2026-11-28T13:26:25Z,12.53,clear
+us6000ue4w,2026-11-28T17:10:04Z,5.5,"184 km N of Hicks Bay, New Zealand",-35.9364,178.3942,10.0,14232.8,2026-11-28T17:25:53Z,4.1,faint
 us6000uee5,2026-11-30T03:07:41Z,7.4,"274 km ESE of Attu Station, Alaska",51.8675,176.8881,10.0,7629.9,2026-11-30T03:18:44Z,31.23,clear
 us6000uee7,2026-11-30T03:12:50Z,5.8,"282 km ESE of Attu Station, Alaska",51.9659,177.0727,10.0,7613.1,2026-11-30T03:23:52Z,1.41,not felt
 attpauwe,2026-11-30T05:21:50Z,5.5,"274 km SSE of Attu Station, Alaska",50.798,175.409,31.0,7786.8,2026-11-30T05:32:58Z,1.95,not felt
