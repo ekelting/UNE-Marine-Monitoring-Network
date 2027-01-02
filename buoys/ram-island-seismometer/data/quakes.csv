@@ -1,5 +1,9 @@
 id,time_utc,mag,place,lat,lon,depth_km,dist_km,arrival_utc,snr,felt
+us7000u5ua,2026-12-12T11:20:38Z,5.5,"187 km NW of Tobelo, Indonesia",2.7506,126.6628,37.381,14611.4,2026-12-12T11:36:39Z,1.61,not felt
+us7000u63y,2026-12-14T10:08:23Z,5.7,"46 km ENE of Ossora, Russia",59.4069,163.8266,10.0,7573.8,2026-12-14T10:19:23Z,2.03,not felt
+us7000u6fx,2026-12-16T01:00:48Z,5.7,"Bonin Islands, Japan region",27.4159,138.92,567.115,11608.0,2026-12-16T01:13:52Z,1.77,not felt
 us7000u87q,2026-12-16T02:03:49Z,2.1,"19 km WNW of Millinocket, Maine",45.7039,-68.953,10.245,272.4,2026-12-16T02:04:29Z,1.43,not felt
+us7000u6me,2026-12-16T21:13:02Z,5.7,"Rat Islands, Aleutian Islands, Alaska",52.3539,178.2,146.0,7527.4,2026-12-16T21:23:43Z,2.07,not felt
 us7000u6yx,2026-12-18T07:06:48Z,5.9,"76 km SSW of Ende, Indonesia",-9.4871,121.3981,104.467,16071.6,2026-12-18T07:23:38Z,17.37,clear
 us7000u727,2026-12-18T12:54:45Z,7.1,"East of Hokkaido, Japan",44.0264,147.6085,79.744,9607.3,2026-12-18T13:07:19Z,25.46,clear
 us7000u75e,2026-12-18T19:42:55Z,5.5,central Mid-Atlantic Ridge,0.7752,-26.5406,10.0,6417.9,2026-12-18T19:52:46Z,2.08,not felt
