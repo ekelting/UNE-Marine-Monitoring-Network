@@ -327,10 +327,19 @@ def main():
     if not tracks.empty:
         tracks.drop(columns='t').to_csv(os.path.join(a.out, 'data', 'tracks.csv'), index=False)
 
+    table_links = ''
+    if len(ok):                                                    # the same hourly, daily, monthly, and spreadsheet downloads as every other station
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'shared'))
+        import minipage as mp
+        cols = [c for c in ('whitewater_m2', 'active_m2', 'echo_level', 'motion_mean', 'n_tracks', 'max_speed_kn') if c in ok]
+        T = ok.set_index(ok['t'].dt.tz_convert(TZ).dt.tz_localize(None))[cols].apply(pd.to_numeric, errors='coerce').sort_index()
+        table_links = mp.write_tables(a.out, 'Ram_Island_Wave_Radar', ['Ram Island: SeaSignals X-Band wave radar', 'whitewater_m2, active_m2: area of whitewater and of moving water, square meters',
+                                                                       'echo_level, motion_mean: how bright and how changeable the radar picture is (no units)', 'n_tracks: boats tracked in a scan; max_speed_kn: fastest, knots'], T)
     latest = ok.iloc[-1].to_dict() if len(ok) else {}
     latest = {k: (None if (isinstance(v, float) and np.isnan(v)) else v) for k, v in latest.items()}
     latest.pop('t', None)
     D = {
+        'table_links': table_links,
         'cfg': {k: CFG.get(k) for k in ('short_name', 'site_name', 'radar_model', 'cumulus_url', 'radar_lat', 'radar_lon',
                                          'buoy', 'sister_sites', 'tide_station_name', 'github_user', 'github_repo', 'site_url')},
         'generated_utc': datetime.now(timezone.utc).isoformat(timespec='seconds').replace('+00:00', 'Z'),
@@ -490,7 +499,7 @@ def coastal_modern(page, CFG, latest, here, keys, months='', RL=None):
              'this page turns each movie into pictures and numbers anyone can read.')
     hero = theme.hero('ram-island-radar', 'radar', short, f'Wave radar · {html.escape(CFG.get("radar_model") or "SeaSignals X-band")}',
                       intro, pills, '', 4, extra).replace('<div class="grid tiles n4"></div>', '<div class="grid tiles n4" id="tiles"></div>')
-    sees = theme.panel('What the radar sees', 'The newest scan, laid over the map. The coloured image is what the radar picked up; the ring marks the radar and the dot the Camp Ellis wave buoy.',
+    sees = theme.panel('What the radar sees', 'The newest scan, laid over the map. The colored image is what the radar picked up; the ring marks the radar and the dot the Camp Ellis wave buoy.',
         '<div class="maptools" id="layerbtns">'
         '<button class="seg" data-layer="composite" aria-pressed="true">Snapshot</button>'
         '<button class="seg" data-layer="anim" aria-pressed="false">5-minute movie</button>'
@@ -515,7 +524,7 @@ def coastal_modern(page, CFG, latest, here, keys, months='', RL=None):
                      '<div id="timeline" class="chart" style="min-height:520px"></div>', wide=True)
     wh = theme.panel('Whitewater and the tide', 'Breaking, churning water along the shore, above what the radar sees on a calm day, with the tide in the panel above on the same time axis.',
                      '<div id="white" class="chart"></div>', wide=True)
-    boats = theme.panel('Boat highways: the last 7 days', 'Every moving target the radar tracked this week, coloured by speed. Busy lanes show up as bundles of lines.',
+    boats = theme.panel('Boat highways: the last 7 days', 'Every moving target the radar tracked this week, colored by speed. Busy lanes show up as bundles of lines.',
                         '<div id="boatmap" role="img" aria-label="Map of boat tracks from the last week" style="border-radius:12px"></div>'
                         '<div class="mapnote" style="padding:10px 0 0;border:0"><p id="boatnote"></p><div class="legend">'
                         '<span><i class="sw" style="background:#7DB7D2"></i>drifting (0–3 kn)</span><span><i class="sw" style="background:#2E9B80"></i>slow (3–8)</span>'
@@ -529,7 +538,7 @@ def coastal_modern(page, CFG, latest, here, keys, months='', RL=None):
                          'We time that flicker and compare it with the buoy\'s wave period. Dots on the dashed line mean a perfect match.', '<div id="rhythm" class="chart"></div>', wide=True))
     tabs = [('overview', 'overview', f'<div class="panels">{sees}{says}</div>'),
             ('recent', 'recent', f'<div class="panels">{tl}{wh}{boats}</div>'),
-            ('patterns', 'patterns', f'<div class="panels">{pat}</div>')] + ([('big-events', 'big events', f'<div class="panels">{big}</div>')] if big else []) + [
+            ('patterns', 'patterns', f'<div class="panels">{pat}<!--xp:patterns--></div>')] + ([('big-events', 'big events', f'<div class="panels">{big}</div>')] if big else []) + [
             ('full-record', 'full record', '<div class="panels">' + theme.panel('Day by day', '', radarfull.every_day(RL), wide=True)
                                          + (theme.panel('Month by month', '', months, wide=True) if months else '')
                                          + '<div hidden><div id="diary" class="chart"></div></div></div>')]

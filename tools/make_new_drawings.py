@@ -9,7 +9,7 @@ F = 'font-family="Figtree,sans-serif"'
 
 
 def _dk(h, f=.85):
-    """The frame colour: the card's background, a little darker (as on the other instrument cards)."""
+    """The frame color: the card's background, a little darker (as on the other instrument cards)."""
     return '#' + ''.join(f'{round(int(h[i:i + 2], 16) * f):02X}' for i in (1, 3, 5))
 
 
@@ -95,7 +95,7 @@ def _specks(cx, cy, rx, ry, rng, size=1.0):
     return ''.join(o)
 
 def _chimney(cx=114):
-    """The fieldstone chimney on the gable end, right of centre: a narrow stone shaft above a wide, bell-shaped base."""
+    """The fieldstone chimney on the gable end, right of center: a narrow stone shaft above a wide, bell-shaped base."""
     rng = _r2.Random(11)
     shades = ['#8A8C86', '#9C9E98', '#7F817B', '#A3A59F', '#8F9289']
     def half(y):                      # half-width at height y: 8 up the shaft, then a wide arch down to the ground
@@ -153,15 +153,33 @@ seis_scene = (
     + _seis_front +
     '<path d="M14 70 L71.4 100.9 M82 70 L84.9 100.9" stroke="#163E70" stroke-width=".8" stroke-opacity=".6"/>'
     '<rect x="14" y="19" width="68" height="51" rx="3" fill="#F6F1E6" stroke="#163E70" stroke-width="1.4" stroke-dasharray="3.5 2.5"/>'
-    '<rect x="17" y="58" width="62" height="9" rx="1" fill="#C79B6A"/>'
-    '<rect x="21" y="31" width="46" height="27" rx="3.5" fill="#EAF2F7" fill-opacity=".95" stroke="#8FA6BE" stroke-width="1.2"/>'
-    '<rect x="25" y="36" width="18" height="15" rx="1.5" fill="#2B5FA8"/><path d="M28 40 h12 M28 44 h9" stroke="#7FB2E6" stroke-width="1"/>'
-    '<circle cx="38" cy="47.5" r="1.6" fill="#7FE0FF"/>'
-    '<rect x="47" y="35" width="7" height="19" rx="3" fill="#B8963A"/><rect x="56" y="35" width="7" height="19" rx="3" fill="#B8963A"/>'
-    '<path d="M67 46 C73 46 75 52 78 58" stroke="#231F20" stroke-width="1.6" fill="none"/>'
+    # the Raspberry Shake from above, as in the photo: wooden floor, a clear (faintly lavender) case with corner screws and mounting tabs,
+    # the dark Shake board with its blue light, the Raspberry Pi's silver ports, two black cable plugs with brass nuts, and the white power cable
+    '<clipPath id="shk"><rect x="15.5" y="20.5" width="65" height="48" rx="2"/></clipPath><g clip-path="url(#shk)">'
+    '<rect x="14" y="19" width="68" height="51" fill="#C8996A"/>'
+    '<path d="M14 31 H82 M14 44 H82 M14 57 H82" stroke="#B0845A" stroke-width=".8"/><path d="M40 19 V31 M66 31 V44 M28 44 V57 M58 57 V70" stroke="#B0845A" stroke-width=".6"/>'
+    '<circle cx="73" cy="25" r="1.2" fill="#8E6440" opacity=".6"/>'
+    '<rect x="30" y="59.5" width="6" height="5" rx="1.4" fill="#D9D2E0" stroke="#B3A9BF" stroke-width=".5"/><circle cx="33" cy="62.6" r=".9" fill="#8E8597"/>'
+    '<rect x="52" y="59.5" width="6" height="5" rx="1.4" fill="#D9D2E0" stroke="#B3A9BF" stroke-width=".5"/><circle cx="55" cy="62.6" r=".9" fill="#8E8597"/>'
+    '<path d="M64 56 C70 57 72 62 75 66 C77 69 79 71 82 72" stroke="#F4F4F0" stroke-width="2.2" fill="none" stroke-linecap="round"/>'
+    '<path d="M64 56 C70 57 72 62 75 66 C77 69 79 71 82 72" stroke="#C9C9C2" stroke-width=".5" fill="none"/>'
+    '<rect x="68.5" y="34.6" width="16" height="4.8" rx="2.4" fill="#1D1F21"/><rect x="64.6" y="34" width="4.2" height="6" rx=".8" fill="#C9A24A"/><path d="M66.7 34.4 V39.6" stroke="#9C7A2E" stroke-width=".5"/>'
+    '<rect x="68.5" y="46.6" width="16" height="4.8" rx="2.4" fill="#1D1F21"/><rect x="64.6" y="46" width="4.2" height="6" rx=".8" fill="#C9A24A"/><path d="M66.7 46.4 V51.6" stroke="#9C7A2E" stroke-width=".5"/>'
+    '<rect x="24" y="27" width="40" height="33" rx="3" fill="#F1E8F6" fill-opacity=".88" stroke="#C4B3D3" stroke-width="1"/>'
+    '<circle cx="29.5" cy="40" r="4.2" fill="#2A2C2E"/><circle cx="29.5" cy="40" r="1.5" fill="#4A4D50"/>'
+    '<rect x="31" y="30" width="24" height="21" rx="1" fill="#1E3150"/>'
+    '<path d="M33 34 H52 M33 37.5 H47 M33 41 H52 M33 44.5 H45" stroke="#3E5F8C" stroke-width=".6"/>'
+    '<rect x="41" y="38.5" width="5" height="5" fill="#0E1A2C"/><rect x="48" y="43" width="4" height="3" fill="#0E1A2C"/>'
+    '<circle cx="51.5" cy="33" r="2.6" fill="#5AB4FF" opacity=".35"/><circle cx="51.5" cy="33" r="1.2" fill="#8FD0FF"/>'
+    '<rect x="37" y="51.5" width="6" height="5.5" rx=".6" fill="#D8DCDF" stroke="#9AA1A6" stroke-width=".5"/>'
+    '<rect x="45" y="51.5" width="6" height="5.5" rx=".6" fill="#D8DCDF" stroke="#9AA1A6" stroke-width=".5"/>'
+    '<rect x="53" y="52" width="4" height="4.5" rx=".6" fill="#C8A84E"/>'
+    '<rect x="64.6" y="34" width="4.2" height="6" rx=".8" fill="#C9A24A"/><rect x="64.6" y="46" width="4.2" height="6" rx=".8" fill="#C9A24A"/>'
+    + ''.join(f'<circle cx="{x}" cy="{y}" r="1.2" fill="#B9AEC6" stroke="#9A8FA8" stroke-width=".4"/>' for x, y in ((26.6, 29.6), (61.4, 29.6), (26.6, 57.4), (61.4, 57.4))) +
+    '</g>'
     '')
 seis = card('Seismometer', '#D3DCE8', '#163E70', '#163E70', seis_scene,
-            [(44, 31, 100, 16), (142.0, 107.6, 182, 64), (76, 54, 100, 40)],
+            [(44, 27, 100, 16), (142.0, 107.6, 182, 64), (74, 64, 100, 44)],
             ['Raspberry Shake RS3D', 'The house on Ram Island', 'Cable to power + internet'],
             ['ground shaking (3 directions)', 'earthquakes · storm surf'])
 

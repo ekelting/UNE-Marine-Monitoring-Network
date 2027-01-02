@@ -30,14 +30,14 @@ DO_STRESS, DO_HYPOXIC = 5.0, 2.0      # mg/L
 OUT_OF_WATER_SPCOND = float(CFG.get('out_of_water_spcond_uscm', 150))   # µS/cm; below this the sonde is in air
 BLOOM_CHL = 10.0                      # µg/L — a common "elevated / bloom" screening level in coastal water
 
-# name, units, plausible range (outside = sensor glitch), spike threshold (jump vs. neighbours)
+# name, units, plausible range (outside = sensor glitch), spike threshold (jump vs. neighbors)
 PARAMS = {
     'temp_c':      ('Water temperature', '°C', (-2.5, 35), 2.0),
     'sal_psu':     ('Salinity', 'PSU', (0, 42), 6.0),
     'do_mgl':      ('Dissolved oxygen', 'mg/L', (0, 25), 3.0),
     'do_pct':      ('Oxygen saturation', '%', (0, 250), 30.0),
-    'chl_ugl':     ('Chlorophyll', 'µg/L', (-0.5, 400), None),
-    'turb_ntu':    ('Turbidity', 'NTU', (-1, 4000), None),
+    'chl_ugl':     ('Chlorophyll', 'µg/L', (-5, 400), None),
+    'turb_ntu':    ('Turbidity', 'NTU', (-5, 4000), None),
     'spcond_uscm': ('Specific conductivity', 'µS/cm', (0, 80000), 8000.0),
     'cond_uscm':   ('Conductivity', 'µS/cm', (0, 80000), 8000.0),
     'tds_ppt':     ('Total dissolved solids', 'ppt', (0, 60), 5.0),
@@ -50,6 +50,7 @@ PARAMS = {
     'solar_mv':    ('Solar diagnostic voltage', 'mV', (0, 20000), None),
     'trp_ppb':     ('Tryptophan (relative)', 'ppb', (-2000, 20000), None),
 }
+SALTY = ('sal_psu', 'spcond_uscm', 'cond_uscm', 'tds_ppt')      # four ways of reporting the same conductivity cell
 SCIENCE = ['temp_c', 'sal_psu', 'do_mgl', 'do_pct', 'chl_ugl', 'trp_ppb', 'turb_ntu', 'spcond_uscm', 'cond_uscm', 'tds_ppt']
 
 # The "salinity vibe" — the Venice system for estuarine water, in plain words
@@ -132,13 +133,23 @@ def clean(raw):
         if thr:
             s = df[c]
             prev, nxt = s.shift(1), s.shift(-1)
-            # a spike: far from both neighbours, while the neighbours agree with each other
-            spike = ((s - prev).abs() > thr) & ((s - nxt).abs() > thr) & ((prev - nxt).abs() < thr / 2)
-            bad |= spike.fillna(False)
+            # a spike: far from both neighbors, while the neighbors agree with each other
+            spike = (((s - prev).abs() > thr) & ((s - nxt).abs() > thr) & ((prev - nxt).abs() < thr / 2)).fillna(False)
+            if c in SALTY and spike.any():
+                # river water and seawater really do trade places in minutes. A jump in saltiness is only a glitch (a bubble or weed in the
+                # cell) if nothing else moved: the temperature stayed put, and the water around it was steady. Jordan Point sits right on
+                # the river's edge, where such jumps are everyday, so there they are all kept (site.json: fronts_are_real).
+                t = pd.to_numeric(raw['temp_c'], errors='coerce') if 'temp_c' in raw else pd.Series(np.nan, index=df.index)
+                moved = (t - (t.shift(1) + t.shift(-1)) / 2).abs() > 0.25
+                calm = s.where(~spike)
+                spread = calm.rolling('4h', center=True, min_periods=4).max() - calm.rolling('4h', center=True, min_periods=4).min()
+                huge = (s - (s.shift(1) + s.shift(-1)) / 2).abs() > 2 * thr      # half the salt gone for one reading, at the same temperature: an air bubble or sand in the cell
+                spike &= ~(moved | ((spread > thr / 2).fillna(False) & ~huge)) & (not CFG.get('fronts_are_real', False))
+            bad |= spike
         removed[c] = int(bad.sum())
         df.loc[bad, c] = np.nan
     # chlorophyll and turbidity glitches (a bubble, a bit of weed or a fish on the optics) last one or two readings and can be
-    # 50-100x their neighbours. Real blooms and muddy water last hours, so drop readings far above the 7-reading median around them.
+    # 50-100x their neighbors. Real blooms and muddy water last hours, so drop readings far above the 7-reading median around them.
     for c, thr in [('chl_ugl', 10.0), ('turb_ntu', 20.0)]:
         if c in df and df[c].notna().any():
             s = df[c]
@@ -380,7 +391,7 @@ def insights(S):
 def qc_notes(S):
     rm = {k: v for k, v in S['removed'].items() if v and k != 'out_of_water'}
     oow = S['removed'].get('out_of_water', 0)
-    notes = [f'Removed as sensor glitches (impossible values, or single-reading spikes far from both neighbours): '
+    notes = [f'Removed as sensor glitches (impossible values, or single-reading spikes far from both neighbors): '
              + (', '.join(f'{PARAMS.get(k, (k,))[0].lower()} {v:,}' for k, v in rm.items()) if rm else 'none so far') + '.',
              f'Out of the water: {oow:,} readings were dropped because conductivity fell below {OUT_OF_WATER_SPCOND:g} µS/cm — '
              'the sonde reading air (maintenance or recovery), not real water. Readings within 45 minutes either side are dropped too.',

@@ -21,7 +21,7 @@ import sondefull  # noqa: E402
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
     '#163E70', '#F26649', '#0096D6', '#F79026', '#9E3D96', '#2E9B80', '#675894', '#860038')
 _SLUG = _os.path.basename(_os.path.normpath(_os.environ.get('BUOY_DIR', ''))) or 'wood-island'
-SALC = '#0097A0'    # salinity is teal everywhere, to match its month-by-month colour scale
+SALC = '#0097A0'    # salinity is teal everywhere, to match its month-by-month color scale
 SEQ = ['#E6F3F8', '#BFE0EC', '#7DB7D2', '#3FA9D8', '#0096D6', '#0B6AA8', '#163E70']   # UNE blues, light to dark
 WARM = ['#163E70', '#0096D6', '#BFE0EC', '#FCE6B6', '#F79026', '#F26649', '#860038']   # cold → warm (UNE)
 GRNS = ['#F2F7D6', '#DDEB97', '#C4D82E', '#8FBF4A', '#2E9B80', '#1F6E5B', '#0E4A3C']   # chlorophyll: UNE lime to green
@@ -242,10 +242,10 @@ def build_figs(S):
         f_, _ = sondefull.oxygen_temp(S['df'])
         if f_:
             figs['oxytemp'] = f_
+    S['tclock'] = sondefull.tide_clock(S['df'])
+    for c_, _, f_ in S['tclock']:
+        figs['tc_' + c_] = f_
     if _slug == 'jordan-point':
-        S['tclock'] = sondefull.tide_clock(S['df'])
-        for c_, _, f_ in S['tclock']:
-            figs['tc_' + c_] = f_
         figs.pop('tidephase', None)
         f_, S['salttide'] = sondefull.salt_tide(S)
         if f_:
@@ -255,6 +255,15 @@ def build_figs(S):
         if f_:
             figs['offshore'] = f_
     return figs
+
+
+CLOCK_WHY = {      # what slides across the tide clock depends on where the buoy sits
+    'jordan-point': 'the rising tide brings ocean water (saltier, and in winter warmer) up past the buoy, and as the tide falls that water drains back out to sea and fresher river water returns. '
+                    'Across the month, the whole picture changes when rain and a high river freshen the estuary.',
+    'wood-island': 'as the tide falls, fresher water from the Saco River spreads out past the buoy, and the rising tide pushes saltier ocean water back in. When the river floods, the fresh stripes grow wider and last longer.',
+    'goose-rocks-beach': 'as the tide falls, fresher water drains out of the rivers and marshes at either end of the beach, and the rising tide covers the buoy with saltier ocean water again.',
+    'old-orchard-beach': '. Here the stripes in salinity are faint, because no river empties next to the buoy and the tide brings in much the same water it took out. '
+                         'The bigger changes come when a river flood freshens the whole bay for days.'}
 
 
 def level(v, cuts):
@@ -273,11 +282,11 @@ class _All:
 SUSTAINED = ('chl_ugl', 'turb_ntu')          # records and month highs/lows use a rolling 75-minute median for these
 DARK_BAND = {}     # e.g. {'jordan-point': '#B4513D'}: a dark data band with white headings and tabs (tried on Jordan Point, not kept)
 WHY_PAGES = _All()                         # flip-over 'why' cards on the record cards
-GRADIENT_MONTHS = _All()                   # value-coloured month bars on one scale
+GRADIENT_MONTHS = _All()                   # value-colored month bars on one scale
 MONTH_RAMPS = {
     'temp_c':   ['#163E70', '#0096D6', '#7DB7D2', '#FCE6B6', '#F79026', '#F26649'],   # cold to warm
     'sal_psu':  ['#DDF0F1', '#8ECFD2', '#0097A0', '#00717A'],                         # fresh to salty
-    'do_mgl':   ['#E6F3F8', '#7DB7D2', '#0096D6', '#163E70'],                         # less to more oxygen (no warning colours)
+    'do_mgl':   ['#E6F3F8', '#7DB7D2', '#0096D6', '#163E70'],                         # less to more oxygen (no warning colors)
     'chl_ugl':  ['#F2F7D6', '#C4D82E', '#2E9B80', '#1F6E5B'],                         # little algae to lots
     'trp_ppb':  ['#F2DCEF', '#C77BBF', '#9E3D96'],                                    # matches the magenta tryptophan chart                                    # little to lots of organic matter
     'turb_ntu': ['#E6F3F8', '#C9B37E', '#81720F'],                                    # clear to murky
@@ -469,7 +478,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
                            'and everything uses it up overnight; the water warms through the afternoon.'
                            + (' Chlorophyll seems to dip around midday, but the algae are not disappearing: in bright sun they protect themselves and glow less, so the sensor reads low. '
                               'Night-time readings are the fairer measure of how much algae is in the water.' if S.get('diel') is not None and 'chl_ugl' in S['diel'] else ''),
-                           '<div id="diel" class="chart"></div>')
+                           '<div id="diel" class="chart"></div>', wide=True)
     if 'riverrain' in figs:
         i_ = S.get('riverrain') or {}
         lag_txt = ''
@@ -487,8 +496,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
         pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{n_}</button>' for i, (_, n_, _) in enumerate(S['tclock']))
         blocks = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}"><div id="tc_{c_}" class="chart"></div></div>' for i, (c_, _, _) in enumerate(S['tclock']))
         pat += theme.panel('Tide clock', 'Every hour of the last month, one row per day. The tide arrives about 50 minutes later each day, because it follows the Moon, not the clock, '
-                           'so its marks slide across the hours: the rising tide brings ocean water (saltier, and in winter warmer) up past the buoy, and as the tide falls that water drains back out to sea and fresher river water returns. '
-                           'Across the month, the whole picture changes when rain and a high river freshen the estuary.',
+                           'so its marks slide across the hours' + (lambda w: w if w[0] == '.' else ': ' + w)(CLOCK_WHY.get(slug, CLOCK_WHY['jordan-point'])),
                            f'<div class="mpick" id="mp-tc"><div class="mpills-b">{pills}</div>{blocks}</div>', wide=True)
     if 'salttide' in figs:
         st_ = S.get('salttide') or {}
@@ -512,7 +520,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
                            + ((lambda t: t[:1].upper() + t[1:])('; '.join(parts)) + '.' if parts else '') + ' Bars underneath show the daily difference: coral when it is warmer here, blue when colder.',
                            '<div id="offshore" class="chart"></div>', wide=True)
     if False and cal_btns:   # replaced by Day by day in the full record
-        pat += theme.panel('The water calendar', 'Each square is one day. Pick what to colour by. Blank squares = no data.',
+        pat += theme.panel('The water calendar', 'Each square is one day. Pick what to color by. Blank squares = no data.',
                            f'<div class="maptools">{cal_btns}</div><div id="calendar" class="chart"></div>', wide=True)
     if pat:
         tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
@@ -538,7 +546,8 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
             dayser = ser.loc[day0:day0 + pd.Timedelta('23h59min')]
             t0 = dayser.idxmax() if how == 'max' else dayser.idxmin()
             try:
-                lines = why.reasons(f'{col.split("_")[0]}_{how}', t0, float(top.iloc[0]), dfl, tide_local, estuary=slug in ('jordan-point', 'saco-river-estuary'))
+                lines = why.reasons(f'{col.split("_")[0]}_{how}', t0, float(top.iloc[0]), dfl, tide_local, estuary=slug in ('jordan-point', 'saco-river-estuary'),
+                                    saco=slug != 'goose-rocks-beach')
             except Exception as e:   # context is a nice-to-have: never break the page over it
                 print(f'::warning::why {label}: {e}')
                 lines = []
@@ -572,7 +581,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', tides=None):
                              text_html=f'<b>{fm(m_)}</b> avg{rng}', avg_html=fm(m_),
                              lo_html='' if pd.isna(lo_) else fm(lo_), hi_html='' if pd.isna(hi_) else fm(hi_)))
         m_ = dict(name=name, rows=rows, note='')
-        if slug in GRADIENT_MONTHS:   # trial: bars coloured by value on one scale for the whole record
+        if slug in GRADIENT_MONTHS:   # trial: bars colored by value on one scale for the whole record
             m_.update(ramp=MONTH_RAMPS[key], fmt=fm,
                       note='')
         mmeas.append(m_)
@@ -761,7 +770,7 @@ table.mtable{font-size:13.5px}.mtable th{white-space:normal;vertical-align:botto
       <div class="card"><div id="diel" class="chart"></div></div></div>
   </section>
 
-  <section><h2>🗓️ The water calendar</h2><p class="lede">Each square is one day. Pick what to colour by. Blank squares = no data.</p>
+  <section><h2>🗓️ The water calendar</h2><p class="lede">Each square is one day. Pick what to color by. Blank squares = no data.</p>
     <div class="card"><div class="maptools" style="padding:0 0 8px">%%CALBTNS%%</div><div id="calendar" class="chart"></div></div></section>
 
   <section><h2>📅 Month by month</h2><p class="lede">Averages, lows, and highs for each month (newest first).</p>

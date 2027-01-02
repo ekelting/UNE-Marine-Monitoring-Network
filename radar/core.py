@@ -29,7 +29,7 @@ VIEWER = PAGE + '/viewer'
 UA = (f"UNE-radar-dashboard/1.0 (+https://github.com/{CFG.get('github_user', '')}/{CFG.get('github_repo', '')}; "
       "hourly public-page poll)")
 
-# The 15 colours SeaSignals uses for radar echo strength in the sweep frames ("magma" ramp),
+# The 15 colors SeaSignals uses for radar echo strength in the sweep frames ("magma" ramp),
 # weakest → strongest. Transparent = no echo (level 0). Measured from the published PNGs.
 FRAME_PALETTE = [(47, 15, 62), (93, 23, 87), (132, 29, 97), (165, 40, 96), (191, 55, 90),
                  (211, 74, 85), (225, 96, 83), (233, 119, 89), (239, 139, 98), (243, 158, 109),
@@ -138,7 +138,7 @@ def frame_levels(b):
     pos = np.clip(np.searchsorted(sk, k), 0, len(sk) - 1)
     hit = sk[pos] == k
     out = np.where(hit, order[pos] + 1, 0)
-    if (~hit).any():                       # colours not exactly on the ramp (resampling etc.): nearest colour
+    if (~hit).any():                       # colors not exactly on the ramp (resampling etc.): nearest color
         miss_keys, inv = np.unique(k[~hit], return_inverse=True)
         rgb = np.stack([(miss_keys >> 16) & 255, (miss_keys >> 8) & 255, miss_keys & 255], 1)
         d = ((rgb[:, None, :] - _PAL[None, :, :]) ** 2).sum(-1)

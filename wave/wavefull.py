@@ -48,7 +48,7 @@ def daily_table(bd, SS):
     w = bc.naive(bd.waves)
     g = w.resample('1D')
     D = pd.DataFrame({'hs_max': g['hs'].max(), 'hs_mean': g['hs'].mean(), 'tp': g['tp'].mean(),
-                      'energy': g['power_kw_m'].mean() * 24})                      # kWh per metre of wave front, per day
+                      'energy': g['power_kw_m'].mean() * 24})                      # kWh per meter of wave front, per day
     D['dir'] = g.apply(lambda x: bc.circ_mean(x['dm'].values, x['hs'].values ** 2) if len(x) else np.nan)
     t = _sensor_col(SS, 'temp')
     if t is not None:
@@ -129,7 +129,7 @@ def every_day(D):
             return _cell(t, d, '', f'background:{c[1]}', f'{d}: waves up to {{len:{v:.3f}:2:1}}')
         key = ''.join(f'<span><i style="background:{c}"></i>{n}' + (f' (under {{len:{u}:1:1}})' if u < 99 else '') + '</span>' for u, c, n in HB)
         blocks.append(('How big', "Each day's biggest waves (significant height).", key, grid(c_big)))
-    # swell or chop: arrowhead toward where the waves were heading, coloured by the time between crests
+    # swell or chop: arrowhead toward where the waves were heading, colored by the time between crests
     PB = [(6, '#BFE0EC', 'wind chop (under 6 s)', .6), (9, '#0096D6', 'mixed (6–9 s)', .75), (12, '#163E70', 'swell (9–12 s)', .9), (99, '#675894', 'long swell (12 s+)', 1)]
     if D['tp'].notna().any():
         head_svg = lambda col, sz, rot: (f'<svg viewBox="-10 -10 20 20" style="width:{sz}%;height:{sz}%;transform:rotate({rot}deg)">'  # noqa: E731
@@ -208,6 +208,7 @@ def every_day(D):
         blocks.append(('Oxygen', "Each day's lowest oxygen at the oxygen sensor.", key, grid(c_do)))
     if not blocks:
         return ''
+    blocks.sort(key=lambda b: b[0].lower())      # pills in alphabetical order
     pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(n)}</button>' for i, (n, *_r) in enumerate(blocks))
     body = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}"><p class="wxq">{q}</p><div class="wxkey">{tokens(k)}</div>{g}</div>'
                    for i, (_, q, k, g) in enumerate(blocks))
@@ -360,32 +361,6 @@ def tide_current(SS):
     return fig, note
 
 
-def why_lines(lines):
-    """Storm 'why' lines for a wave buoy: drop river flow (not relevant offshore)."""
-    return [x for x in lines if 'Saco River' not in x]
-
-
-def storm_why(lines, min_pres, tp_peak):
-    """What drove a storm, for a wave buoy: local wind first; if the wind was light, say it was swell from offshore."""
-    import re
-    out, gust = [], None
-    for x in lines:
-        if 'Saco River' in x:
-            continue
-        m = re.search(r'([\d.]+) in of rain', x)
-        if m and float(m.group(1)) < 0.25:
-            continue
-        g = re.search(r'Gusts up to (\d+) mph', x)
-        if g:
-            gust = int(g.group(1))
-        out.append(x)
-    if tp_peak is not None and tp_peak == tp_peak and tp_peak >= 9 and gust is not None and gust < 25:
-        out.insert(0, f'Light wind here: these were long swells (a wave every {tp_peak:.0f} seconds) from a storm far offshore.')
-    if min_pres is not None and min_pres == min_pres and min_pres < 1000:
-        out.append(f'Low pressure: the barometer on the buoy fell to {min_pres:.0f} hPa (about 1013 is normal).')
-    return out[:3]
-
-
 def _ram():
     import why as wy
     return wy._sources().get('ram')
@@ -456,7 +431,7 @@ def records(bd, SS, D):
             if pm >= 1015:
                 L.append(f'High pressure sat over the coast (about {pm:.0f} hPa; 1013 is normal), which keeps storms away.')
         if w['tp'].mean() >= 8:
-            L.append('What waves there were came as long, low swell from far away.')
+            L.append('The small waves that were left were long, low swell from far away, not waves made by wind here.')
         backs['Longest calm stretch'] = ('Why so calm', L, src)
 
     # warmest / coldest water
@@ -481,10 +456,15 @@ def records(bd, SS, D):
                     L.append(f'The air at Ram Island fell to {rd.min() * 9 / 5 + 32:.0f} °F, after a week averaging {wk:.0f} °F.')
             ww = win(R, a, b)
             if warm and ww is not None and len(ww) > 10 and 'ram_wind_speed' in ww and ww['ram_wind_speed'].mean() * 2.237 < 8:
-                L.append(f"Light wind (about {ww['ram_wind_speed'].mean() * 2.237:.0f} mph) left the water still, so the top kept warming.")
+                L.append(f"Light wind (about {ww['ram_wind_speed'].mean() * 2.237:.0f} mph) did little to mix cooler water up from below.")
             elif not warm:
                 L += wind_lines(a, b)
             L += layer_line(a, b, warm)
+            if not warm:
+                L = L[:1] + [x for x in L[1:] if 'averaged' not in x or 'week' in x]      # the wind that day did not cool the sea; a cold week did
+                import why as wy
+                if b < pd.Timestamp(year=b.year, month=3, day=20):
+                    L.append('The sea is usually coldest in February or early March, weeks after the coldest air, because water loses heat slowly.')
             backs[lab] = ('What was going on', L, src)
 
     # lowest oxygen
@@ -499,15 +479,18 @@ def records(bd, SS, D):
                 day = od.idxmin()
                 a, b = day, day + pd.Timedelta('23h59min')
                 L = [f'Lowest at {o.loc[a:b].idxmin():%-I %p}.']
+                import why as wy
+                sc = [x['col'] for x in SS['series'] if x['group'] == 'do_sat']
                 tc = [x['col'] for x in SS['series'] if x['group'] == 'temp' and '#3' in x['col']] or ([bot] if bot else [])
-                if tc:
-                    tv = S[tc[0]].loc[a:b].mean()
-                    if tv == tv:
-                        L.append(f'The water at the oxygen sensor was about {tv * 9 / 5 + 32:.0f} °F; warm water holds less oxygen.')
+                k = o.loc[a:b].idxmin()
+                pc = S[sc[0]].get(k, np.nan) if sc else np.nan
+                if pc == pc:
+                    L.append(wy.oxygen_line(float(pc), float(S[tc[0]].get(k, np.nan)) if tc else None, 31.0))
                 L += layer_line(day - pd.Timedelta('3D'), b)
                 ww = win(R, day - pd.Timedelta('3D'), b)
                 if ww is not None and len(ww) > 10 and 'ram_wind_speed' in ww and ww['ram_wind_speed'].mean() * 2.237 < 8:
-                    L.append(f"Light wind in the days before (about {ww['ram_wind_speed'].mean() * 2.237:.0f} mph) did little to stir fresh, oxygen-rich water down.")
+                    L.append(f"Light wind in the days before (about {ww['ram_wind_speed'].mean() * 2.237:.0f} mph) did little to stir oxygen down from the surface.")
+                L = L[:4]
                 backs['Lowest oxygen'] = ('What was going on', L, src)
 
     # fastest current
@@ -518,15 +501,17 @@ def records(bd, SS, D):
         a, b = day, day + pd.Timedelta('23h59min')
         L = []
         w = H.loc[a:b]
+        cc = [x['col'] for x in SS['series'] if x['group'] == 'cur_speed']
+        if cc and S[cc[0]].notna().any():
+            usual, k = S[cc[0]].median(), S[cc[0]].loc[a:b].idxmax()
+            L.append(theme.H(f"Fastest at {k:%-I %p}. The usual speed here is about {tokens(f'{{cur:{usual * 100:.2f}:0:2}}')}, so this was a storm current, not the everyday tide."))
         if w.notna().any():
             L.append(f"Waves reached {w.max() * 3.28084:.1f} ft that day.")
         L += wind_lines(a, b)
         import why as wy
-        sg = wy._surge(day)
-        if sg and sg[0] >= 0.5:
-            L.append(f'Wind and low pressure pushed the sea {sg[0]:.1f} ft above the predicted tide.')
-        elif sg and sg[1] >= 10.5:
-            L.append(f'A big {sg[1]:.1f} ft high tide moved a lot of water in and out.')
+        pl = wy.pressure_line(bc.naive(bd.met[['pres']])['pres'].resample('1h').mean(), day + pd.Timedelta('12h'))
+        if pl:
+            L.append(pl)
         backs['Fastest current'] = ('What was going on', L, src)
     return groups, backs
 
@@ -560,7 +545,7 @@ def layering(SS):
 
 
 def swell_weekly(bd):
-    """Wave energy each week (kWh per metre of wave front; the page converts), split into swell and wind chop."""
+    """Wave energy each week (kWh per meter of wave front; the page converts), split into swell and wind chop."""
     w = bc.naive(bd.waves)
     H = w[['hs_swell', 'hs_sea', 'power_kw_m']].resample('1h').mean()
     if H['hs_swell'].notna().sum() < 200:
@@ -638,12 +623,15 @@ def plume():
         data.append(dict(type='scatter', mode='lines', x=x, y=[None if v != v else round(float(v), 2) for v in s], name=name,
                          line=dict(color=col, width=2.2), hovertemplate='%{y:.1f} PSU<extra>' + name + '</extra>'))
     return dict(data=data, layout=dict(height=400, margin=dict(l=60, r=70, t=40, b=40), hovermode='x unified', xaxis=dict(type='date'),
-                                       yaxis=dict(title='Salinity (PSU)'), yaxis2=dict(title='River flow (FLOWU)', overlaying='y', side='right', showgrid=False, rangemode='tozero'),
+                                       yaxis=dict(title='Salinity (PSU)'), yaxis2=dict(title='River flow (FLOWU)', overlaying='y', side='right', showgrid=False, rangemode='tozero', tickmode='auto', nticks=6),
                                        legend=dict(orientation='h', y=1.14, x=0)))
 
 
+DRIFT = {}      # a one-line summary of the drifter chart, for its caption
+
+
 def drifter(SS):
-    """Progressive vector diagram: where a drifter released at the buoy would go, coloured by river flow (km; the page converts)."""
+    """Progressive vector diagram: where a drifter released at the buoy would go, colored by river flow (km; the page converts)."""
     if not SS or not SS.get('has'):
         return None
     sp = [x['col'] for x in SS['series'] if x['group'] == 'cur_speed']
@@ -654,9 +642,14 @@ def drifter(SS):
     H = H[H.index >= H.index.min() + pd.Timedelta('3D')]
     if len(H) < 500:
         return None
-    ue = H[sp[0]] * np.sin(np.radians(H[dr[0]])) * 3.6   # m/s over an hour → km
-    vn = H[sp[0]] * np.cos(np.radians(H[dr[0]])) * 3.6
+    az = H[dr[0]] - 14.4                                    # the current meter reads from magnetic north: turn to true north, as on the current compass
+    ue = H[sp[0]] * np.sin(np.radians(az)) * 3.6   # m/s over an hour → km
+    vn = H[sp[0]] * np.cos(np.radians(az)) * 3.6
     xe, yn = ue.cumsum(), vn.cumsum()
+    def head(u, v):
+        return WORDS[int(((np.degrees(np.arctan2(u, v)) % 360) + 11.25) // 22.5) % 16]
+    days = max((H.index[-1] - H.index[0]).days, 1); g = pd.DataFrame({'u': ue, 'v': vn}).groupby(H.index.to_period('M')).agg(['sum', 'size']); g = g[g[('u', 'size')] > 400]
+    DRIFT.clear(); DRIFT.update(way=head(xe.iloc[-1], yn.iloc[-1]), perday=float(np.hypot(xe.iloc[-1], yn.iloc[-1]) / days), months=sorted({head(a_, b_) for a_, b_ in zip(g[('u', 'sum')], g[('v', 'sum')])}, key=WORDS.index))
     q = _river()
     qq = q.reindex(H.index.normalize()).values if q is not None else [None] * len(H)
     st = 6
@@ -725,7 +718,7 @@ MAINE_HOME_KW = 0.75   # average Maine household use, about 550 kWh a month (EIA
 
 
 def wave_power(bd):
-    """Average wave power each month, in 100-W bulbs per metre of beach (the page converts to per foot)."""
+    """Average wave power each month, in 100-W bulbs per meter of beach (the page converts to per foot)."""
     pw = bd.waves['power_kw_m'].dropna()
     if len(pw) < 24 * 20:
         return None
@@ -735,7 +728,7 @@ def wave_power(bd):
     if len(m) < 3:
         return None
     m = m[-13:]
-    b = m * 10                                      # 100-W bulbs per metre
+    b = m * 10                                      # 100-W bulbs per meter
     top, low = b.idxmax(), b.idxmin()
     cols = ['#163E70' if t == top else '#0096D6' for t in m.index]
     fig = dict(data=[dict(type='bar', x=[t.strftime('%b %Y') for t in m.index], y=[round(float(v), 1) for v in b], meta='wen', marker=dict(color=cols),
@@ -793,6 +786,15 @@ def sand_drift(bd, normal):
     h = h[h.index > h.index.max() - pd.Timedelta(days=365)]
     if len(h) < 24 * 30:
         return None, None, {}
+    for a_, b_ in (bd.qc.get('moved') or []):                         # dragged up to a mile away, in different water
+        h = h[(h.index < a_) | (h.index > b_)]
+    # the buoy has sat in a few spots, and the same swell reads a different direction from each: the total as read from each one
+    spots = bc.CFG.get('wave_positions') or []; rng = None
+    if len(spots) > 1 and all('turn' in p for p in spots):
+        loc = h.index.tz_convert('America/New_York').tz_localize(None) if h.index.tz is not None else h.index
+        k = np.clip(np.searchsorted(pd.DatetimeIndex([p['from'] for p in spots]), loc, side='right') - 1, 0, None); turn = np.array([p['turn'] for p in spots], float)
+        tot = [float(-np.asarray(compute.drift(h.assign(dm=(h.dm.values - turn[k] + t) % 360), normal)[1]).sum() / TRUCK_M3) for t in turn]
+        rng = (min(tot), max(tot))
     _, qk = compute.drift(h, normal)
     q = pd.Series(-np.asarray(qk), index=h.index) / TRUCK_M3          # truckloads per hour, + = north
     q.index = pd.DatetimeIndex(q.index).tz_convert('America/New_York').tz_localize(None) if q.index.tz is not None else q.index
@@ -815,10 +817,14 @@ def sand_drift(bd, normal):
         v = cum[:t + pd.Timedelta(hours=23)].iloc[-1]
         ann.append(dict(x=f'{t:%Y-%m-%d} 23:00', y=round(float(v)), text=f'{t:%b %-d}', showarrow=True, arrowhead=0, ax=-30, ay=-25, font=dict(size=11)))
     c2 = cum.resample('6h').last().dropna()
+    mv = [pd.Timestamp(p['from']) for p in spots[1:] if pd.Timestamp(p['from']) > c2.index.min()]
+    for t in mv:
+        ann.append(dict(x=f'{t:%Y-%m-%d %H:%M}', yref='paper', y=.98, text='buoy moved', showarrow=False, xanchor='right', xshift=-4, font=dict(size=11, color='#525D63')))
     f2 = dict(data=[dict(type='scatter', mode='lines', x=[t.strftime('%Y-%m-%d %H:%M') for t in c2.index], y=[round(float(v)) for v in c2], fill='tozeroy',
                          fillcolor='rgba(201,166,107,.45)', line=dict(color='#231F20', width=1.6), name='Running total', showlegend=False,
                          hovertemplate='%{x|%b %-d}: %{y:,.0f} truckloads net north<extra></extra>')],
               layout=dict(height=320, margin=dict(l=70, r=10, t=20, b=40), xaxis=dict(type='date'),
-                          yaxis=dict(title='Net truckloads (+ north)', zeroline=True, zerolinecolor='#525D63'), annotations=ann))
+                          yaxis=dict(title='Net truckloads (+ north)', zeroline=True, zerolinecolor='#525D63'), annotations=ann,
+                          shapes=[dict(type='line', x0=f'{t:%Y-%m-%d %H:%M}', x1=f'{t:%Y-%m-%d %H:%M}', yref='paper', y0=0, y1=1, line=dict(color='#9AA5AA', width=1.4, dash='dot')) for t in mv]))
     share = float(day.abs().nlargest(10).sum() / day.abs().sum() * 100)
-    return f1, f2, dict(n=float(mo.n.sum()), s=float(mo.s.sum()), share=share, start=f'{q.index.min():%B %Y}')
+    return f1, f2, dict(rng=rng, nspots=len(spots), n=float(mo.n.sum()), s=float(mo.s.sum()), share=share, start=f'{q.index.min():%B %Y}')

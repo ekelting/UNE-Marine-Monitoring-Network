@@ -186,6 +186,7 @@ def every_day(df):
         blocks.append((name, q, key, grid(c_g)))
     if not blocks:
         return ''
+    blocks.sort(key=lambda b: b[0].lower())      # pills in alphabetical order
     pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(n)}</button>' for i, (n, *_r) in enumerate(blocks))
     body = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}"><p class="wxq">{q}</p><div class="wxkey">{k}</div>{g}</div>'
                    for i, (_, q, k, g) in enumerate(blocks))

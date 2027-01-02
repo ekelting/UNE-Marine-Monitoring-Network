@@ -38,7 +38,7 @@
       "dec": 2,
       "tile": true,
       "daily": true,
-      "color": "#0097A0"
+      "color": "#163E70"
     },
     {
       "field": "oob_tide_gate_marsh_sensor_depth",
@@ -56,7 +56,7 @@
       "dec": 2,
       "tile": false,
       "daily": true,
-      "color": "#163E70"
+      "color": "#0096D6"
     },
     {
       "field": "oob_randall_sensor_depth",
@@ -92,7 +92,7 @@
       "dec": 2,
       "tile": false,
       "daily": true,
-      "color": "#F79026"
+      "color": "#D98A00"
     },
     {
       "field": "oob_casco_sensor_depth",
@@ -110,7 +110,7 @@
       "dec": 2,
       "tile": false,
       "daily": true,
-      "color": "#675894"
+      "color": "#B8417A"
     },
     {
       "field": "oob_tide_gate_ocean_water_temperature",
@@ -124,7 +124,7 @@
         35
       ],
       "tile": true,
-      "color": "#0097A0",
+      "color": "#163E70",
       "month_range": false
     },
     {
@@ -139,7 +139,7 @@
         35
       ],
       "tile": false,
-      "color": "#163E70",
+      "color": "#0096D6",
       "month_range": false
     },
     {
@@ -169,7 +169,7 @@
         35
       ],
       "tile": false,
-      "color": "#F79026",
+      "color": "#D98A00",
       "month_range": false
     },
     {
@@ -184,7 +184,7 @@
         35
       ],
       "tile": false,
-      "color": "#675894",
+      "color": "#B8417A",
       "month_range": false
     },
     {
@@ -199,7 +199,7 @@
       ],
       "dec": 1,
       "tile": true,
-      "color": "#0097A0"
+      "color": "#163E70"
     },
     {
       "field": "oob_tunis_salinity",
@@ -213,7 +213,7 @@
       ],
       "dec": 1,
       "tile": false,
-      "color": "#163E70"
+      "color": "#F26649"
     },
     {
       "field": "oob_tide_gate_rain",
@@ -230,7 +230,7 @@
       "dec": 1,
       "tile": true,
       "daily": true,
-      "color": "#0096D6"
+      "color": "#163E70"
     }
   ],
   "licor": {

@@ -1,6 +1,6 @@
 """
 Offline stand-in for CUMULUS + S3, producing images in the same formats the real site serves
-(1024² RGBA sweep frames in the 15-colour magma ramp; indexed zones/variability PNGs; tracks GeoJSON).
+(1024² RGBA sweep frames in the 15-color magma ramp; indexed zones/variability PNGs; tracks GeoJSON).
 Used by tests/run_offline.py to exercise fetch.py and build.py end to end without network.
 """
 import io

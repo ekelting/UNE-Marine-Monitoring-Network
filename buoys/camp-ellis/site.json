@@ -144,5 +144,23 @@
   "plume": true,
   "drifter": true,
   "shore_normal": 78,
-  "shore_normal_source": "Maine Geological Survey, Saco Bay beach morphology, Table 5B: Saco River north jetty to Long Pond trends 168/348 degrees"
+  "shore_normal_source": "Maine Geological Survey, Saco Bay beach morphology, Table 5B: Saco River north jetty to Long Pond trends 168/348 degrees",
+  "wave_positions": [
+    {
+      "from": "2025-11-03",
+      "what": "first spot",
+      "turn": 0
+    },
+    {
+      "from": "2026-07-09",
+      "what": "put back about 65 m (210 ft) east after servicing",
+      "turn": 4
+    },
+    {
+      "from": "2026-11-03T15:00",
+      "what": "dragged about 95 m (310 ft) north",
+      "turn": 14
+    }
+  ],
+  "wave_positions_note": "turn = degrees farther south that the same long swell reads from each spot, compared with the first (medians, matched against the Biddeford Pool buoy, which saw the swell from 140 to 160 degrees). Connecting the Data works these out again on each build. Add a line here whenever the buoy moves."
 }

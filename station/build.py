@@ -72,6 +72,10 @@ def main():
     L = lambda d: bc.naive(d).rename_axis('time_local')  # noqa: E731
     L(S['hourly']).round(4).to_csv(os.path.join(a.out, 'data', 'hourly.csv'))
     S['daily'].round(4).to_csv(os.path.join(a.out, 'data', 'daily.csv'))
+    import extras
+    hi = extras._oob_highs(df) if 'wl2_m' in df else None          # the marsh at Old Orchard Beach: every high tide at the gate, used by Connecting the Data
+    if hi is not None and len(hi):
+        hi.rename_axis('time_local').round(3).to_csv(os.path.join(a.out, 'data', 'high_tides.csv'))
     S['monthly'].round(4).to_csv(os.path.join(a.out, 'data', 'monthly.csv'), index=False)
     recent = df[df.index > df.index.max() - pd.Timedelta(days=30)]
     L(recent).round(4).to_csv(os.path.join(a.out, 'data', 'readings_last30days.csv'))

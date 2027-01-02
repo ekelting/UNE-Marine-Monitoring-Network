@@ -130,7 +130,7 @@
       if (dir === 'E' && w >= 10 && inp.tide === 'fall') up(1, 'onshore wind against the falling tide: steep waves at the river mouth');
       if (!why.length) why.push('sheltered from ocean waves; nothing over the draft limits');
       return { lvl, why }; })();
-    // neighbouring bands with the same rating and reasons share one card
+    // neighboring bands with the same rating and reasons share one card
     const groups = [];
     bands.forEach((b, i) => { const key = b.lvl + '|' + b.why.join('|').replace(/at the (local buoy|NOAA offshore buoy)[^,]*/g, ''), last = groups[groups.length - 1];
       if (last && last.key === key) last.to = i; else groups.push({ key, from: i, to: i, lvl: b.lvl, why: b.why }); });

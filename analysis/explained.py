@@ -48,7 +48,7 @@ EST_START = datetime.fromisoformat(_rt[EST_I])
 
 
 def _est_tide():
-    """The predicted tide (NOAA, Camp Ellis) at each hour of the two animated days, in metres: what tells the story whether the tide is rising or falling."""
+    """The predicted tide (NOAA, Camp Ellis) at each hour of the two animated days, in meters: what tells the story whether the tide is rising or falling."""
     import glob, os
     import pandas as pd
     fs = sorted(glob.glob(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'buoys', 'jordan-point', 'data', 'tide', 'tide_*.csv')))
@@ -131,7 +131,7 @@ document.getElementById('estplay').onclick=()=>{ if(estTimer){ estStop(); return
 // ---------- sea-level slider
 const MSL=R.msl, base1912=MSL.inter+MSL.slope*1912;
 function slDraw(){ const y=+document.getElementById('slr').value; const i=MSL.yr.indexOf(y); const trend=MSL.inter+MSL.slope*y;
-  const v=(i>=0?MSL.v[i]:trend); const rise=v-base1912; const px=rise*600;   // 600 px per metre (exaggerated 6×, see note)
+  const v=(i>=0?MSL.v[i]:trend); const rise=v-base1912; const px=rise*600;   // 600 px per meter (exaggerated 6×, see note)
   const y0=222, ys=y0-px; document.getElementById('slsurf').setAttribute('transform',`translate(0 ${ys.toFixed(1)})`);
   const L1=document.getElementById('sl1912'); L1.setAttribute('y1',y0); L1.setAttribute('y2',y0); document.getElementById('sl1912t').setAttribute('y',y0-6);
   document.getElementById('slyear').textContent=y;
@@ -237,7 +237,7 @@ ICONS = {
                    '<circle cx="10.4" cy="6.9" r="1.6" fill="#8DBB86"/><circle cx="8.1" cy="9.8" r="1.1" fill="#8DBB86"/>'),
 }
 
-# (id, colour, icon, title, contents line, paragraphs, closing line, data link, link label, picture)
+# (id, color, icon, title, contents line, paragraphs, closing line, data link, link label, picture)
 _DIR16 = ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast',
           'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest']   # where the most wave energy comes from (analysis: littoral drift)
 STORY = [
@@ -296,7 +296,7 @@ STORY = [
  ('c-algae', 'var(--kelp)', ICONS['algae'], 'The Tiny Gardens', 'Low, healthy algae levels', [
    f'The bay is full of tiny gardens: microscopic algae, drifting in the water and feeding almost everything else. Our sensors find them by their green pigment, chlorophyll. This fall they stayed at low, healthy levels, \u201clow\u201d on NOAA\u2019s scale on {W["cls"][0]} of {W["nn"]} nights at Wood Island and {J["cls"][0]} of {J["nn"]} at Jordan Point.',
    f'In bright sun the algae protect themselves and glow less, so at midday the reading at Wood Island drops to about {W["ratio"]*100:.0f}% of its night-time value. Nothing has gone anywhere; by evening the glow returns.',
-   'At Jordan Point the saltiest water carried the most algae, so this fall the gardens drifted in from the bay rather than down the river.'],
+   'At Jordan Point the saltiest water carried the most algae, so the gardens have mostly drifted in from the bay rather than down the river.'],
    'The sun sets the rhythm on land, too, a little way inland in the woods.',
    HOME_DATA + '#a-chlorophyll-how-much-algae-and-where-does-it-come-from', 'on Connecting the Data: Where does the algae come from?', ALGAE_SVG),
  ('c-woods', '#5B7F3A', ICONS['woods'],
@@ -315,10 +315,10 @@ if R.get('seis'):
     if _q:
         _where = _q['place'].split(' of ')[-1]
         _quake_p = (f'The same box hears the whole planet. When a magnitude {_q["mag"]:.1f} earthquake struck near {_where}, on {_q["day"]}, about <span data-km="{_q["dist"]:.0f}"></span> away, its waves raced through the Earth and reached Ram Island about {_q["mins"]:.0f} minutes later'
-                    + (', and the seismometer felt them.' if _q['felt'] != 'not felt' else ', too faint that day to pick out over the surf.') + ' ')
+                    + (', and the seismometer felt them.' if _q['felt'] in ('clear', 'faint') else ', too faint that day to pick out over the surf.') + ' ')
     STORY.insert([c[0] for c in STORY].index('c-sand'), ('c-listen', '#163E70', ICONS['listen'], 'The Island That Listens', 'The ground feels the surf', [
         'Inside the little house on Ram Island sits a seismometer, a box that feels the ground move. It is so sensitive it notices a door closing, footsteps on the floor, and every wave that breaks on the rocks outside.',
-        f'On a calm day the island barely trembles: the ground moves {_calm_w} each second (a micrometer is a thousandth of a millimeter), far too little to feel. On {_sz["storm_day"]}, as a storm drove waves of about <span data-len="{_sz["wave"]:.2f}"></span> into Saco Bay, the island shook about {_ratio_w} times harder.',
+        f'When the waves are under <span data-len="0.6096"></span>, the island barely trembles: the ground moves {_calm_w} each second (a micrometer is a thousandth of a millimeter), far too little to feel. On {_sz["storm_day"]}, when a storm drove waves of up to <span data-len="{_sz["wave"]:.2f}"></span> into Saco Bay, the strongest shaking was about {_ratio_w} times harder than that' + (', and still too small for a person to feel.' if _sz["peak"] < 50 else '.'),
         _quake_p + 'Under it all runs a slow, steady hum: the ocean pressing on the sea floor as waves pass over one another, felt on every continent.',
         'Try it yourself: send an earthquake from nearby or from the other side of the world, on a calm day or a stormy one, and see whether Ram Island notices.'],
         'The waves that shake the island also move the sand.',

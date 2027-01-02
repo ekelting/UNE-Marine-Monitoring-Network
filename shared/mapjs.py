@@ -115,7 +115,7 @@ function renderMap(){
         // two spots a few steps apart (the two sides of the tide gate) sit side by side so both numbers show
         const close = PC.slice(0, i).filter(q => LMAP.distance([q.lat, q.lon], [p.lat, p.lon]) < 40).length;
         L.marker([p.lat, p.lon], {zIndexOffset:1000+i, title:nm, icon:L.divIcon({className:'buoy-ic',
-            html:`<div style="width:26px;height:26px;border-radius:50%;background:${col};color:#fff;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);font:800 13px/21px Figtree,sans-serif;text-align:center">${n}</div>`,
+            html:`<div style="width:26px;height:26px;border-radius:50%;background:${p.color||col};color:#fff;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);font:800 13px/21px Figtree,sans-serif;text-align:center">${n}</div>`,
             iconSize:[26,26], iconAnchor:[13 - 24*close, 13 + 6*close]})}).addTo(LMAP)
           .bindTooltip(esc(nm), {direction:'right', offset:[12,0], className:'blabel'})
           .bindPopup((p.photo?`<img src="${esc(p.photo)}" alt="" style="display:block;width:220px;height:165px;object-fit:cover;border-radius:8px;margin-bottom:6px">`:'') + `<b>${n}. ${esc(nm)}</b>`, {maxWidth:240});
@@ -165,7 +165,7 @@ LEGEND = ('<div class="maplegend">'
           '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#675894"></i>Wave radar</span>'
           '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#163E70"></i>Seismometer</span>'
           '<span><i style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#B8417A"></i>Wave gauges (spring 2026)</span>'
-          '<span>The ring is this station. Hover over a dot for its name; click to visit its page.</span></div>')
+          '<span>The ring is this station. Each dot links to that station’s page.</span></div>')
 
 
 def kind_of(site):

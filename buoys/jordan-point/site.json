@@ -124,5 +124,6 @@
   "kind": "wq",
   "slug": "jordan-point",
   "color": "#eb6834",
-  "freshwater_source": "the Saco River"
+  "freshwater_source": "the Saco River",
+  "fronts_are_real": true
 }

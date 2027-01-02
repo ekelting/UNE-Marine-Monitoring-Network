@@ -82,7 +82,8 @@
       "tile": true,
       "dec": 2,
       "color": "#4a3aa7",
-      "note": "vs. the sensor’s reference level"
+      "note": "vs. the sensor’s reference level",
+      "lone": 0.15
     },
     {
       "field": "greatpond_rain",
@@ -220,5 +221,13 @@
       "22422103-3": "greatpond_wind_direction"
     }
   },
-  "source_label": "LI-COR Cloud"
+  "source_label": "LI-COR Cloud",
+  "doubtful": [
+    {
+      "vars": [
+        "do_mgl"
+      ],
+      "note": "The oxygen sensor reads about 2 to 3 mg/L all year, with almost no change between day and night. Ponds normally swing far more than that, so the sensor probably needs cleaning or calibrating, and it is left out of the record days."
+    }
+  ]
 }

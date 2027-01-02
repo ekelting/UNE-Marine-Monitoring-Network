@@ -74,7 +74,7 @@ def main():
         print(f'\n===== {b["name"]} ({b["slug"]}) =====', flush=True)
         r = subprocess.run([sys.executable, os.path.join(ROOT, CODE[b['kind']], 'build.py'),
                             '--data', os.path.join(bdir, 'data'), '--out', os.path.join(a.out, b['slug'])],
-                           env=dict(os.environ, BUOY_DIR=bdir))
+                           env=dict(os.environ, BUOY_DIR=bdir, SITE_OUT=os.path.abspath(a.out)))
         if r.returncode:
             print(f'::error::{b["name"]} failed to build (exit {r.returncode}); its previous page is not updated this hour')
             failed.append(b['name'])
@@ -103,6 +103,8 @@ def main():
     home.build(a.out)
     import pages                                 # About, Teach with it, Compare the stations
     pages.build(a.out)
+    import newplots                              # charts that need several stations' data, added once every page is there
+    newplots.inject(a.out)
     for f in ('basemaps.js', 'tripcheck.js', 'river.json', 'bands.json'):                     # the "On the water today" panel and the trip-check page
         shutil.copy(os.path.join(ROOT, 'web', f), os.path.join(a.out, f))
     os.makedirs(os.path.join(a.out, 'trip-check'), exist_ok=True)

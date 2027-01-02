@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # ---------------- palette ----------------
 PAPER, INK, INK2, MUTED = '#F6F5F0', '#231F20', '#4E5E66', '#5B6B73'
-BAND = "#0097A0"          # fallback data band (pages use their instrument colour)
+BAND = "#0097A0"          # fallback data band (pages use their instrument color)
 DEEP = "#00717A"          # deep UNE teal: "The stations" / "Nearby" bands
 LIVE_TEAL = '#0097A0'     # "Saco Bay · Live"
 ACC = {'wave': '#FFC425', 'wq': '#F26649', 'wx': '#0096D6', 'marsh': '#2E9B80', 'pond': '#2E9B80', 'radar': '#675894', 'seis': '#163E70', 'gauge': '#B8417A'}
@@ -37,14 +37,14 @@ def strip_emoji(t):
 
 
 def mix(a, b, t):
-    """Blend colour a toward b by t (0..1)."""
+    """Blend color a toward b by t (0..1)."""
     pa = [int(a[i:i + 2], 16) for i in (1, 3, 5)]
     pb = [int(b[i:i + 2], 16) for i in (1, 3, 5)]
     return '#%02X%02X%02X' % tuple(round(x + (y - x) * t) for x, y in zip(pa, pb))
 
 
 def tint(kind, t=.14):
-    """Very light tint of an instrument colour, for reading tiles."""
+    """Very light tint of an instrument color, for reading tiles."""
     return mix(PAPER, ACC.get(kind, ACC['wave']), t)
 
 
@@ -62,7 +62,7 @@ PHOTO = {'camp-ellis': 'camp-ellis', 'wood-island': 'wood-island', 'jordan-point
 PHOTO_ALT = {'camp-ellis': 'Spotter wave buoy off Camp Ellis', 'wood-island': 'Wood Island lighthouse and boardwalk',
              'jordan-point': 'Jordan Point on the Saco River estuary', 'ram-island': 'Ram Island keeper’s house and boardwalk',
              'une-363-woods': 'Autumn canopy in the 363 Acre Woods', 'biddeford-pool': 'Aerial view of the Biddeford Pool salt marsh',
-             'ferry-beach': 'Sunset over the waves at Ferry Beach, Old Orchard Beach', 'goose-rocks-beach': 'A wave breaking at Goose Rocks Beach under a grey sky',
+             'ferry-beach': 'Sunset over the waves at Ferry Beach, Old Orchard Beach', 'goose-rocks-beach': 'A wave breaking at Goose Rocks Beach under a gray sky',
              'fathom-buoy': 'The Fathom plankton buoy, with its solar panel, on the water off Camp Ellis',
              'old-orchard-beach-marsh': 'A water-level sensor’s radio on a post beside a marsh channel at Randall Avenue, Old Orchard Beach'}
 # the reading shown as a pill on each station photo: (latest.json key, label, kind of number)
@@ -91,7 +91,7 @@ def glyph(kind, ink=INK, acc=None):
     if kind == 'gauge':     # a pressure gauge strapped to a block on the sea floor, waves above
         return (f'<path d="M2 6.5 q2.5 -2.2 5 0 t5 0 t5 0 t5 0" stroke="{acc}" stroke-width="1.8" fill="none" stroke-linecap="round"/>'
                 f'<rect x="3" y="16" width="18" height="5.5" rx="1" fill="{ink}"/>'
-                f'<rect x="5.6" y="11.6" width="12.8" height="4.4" rx="2.2" fill="{ink}"/><rect x="7.6" y="11.6" width="8.8" height="4.4" fill="{acc}"/>')   # black rounded ends, coloured sleeve between
+                f'<rect x="5.6" y="11.6" width="12.8" height="4.4" rx="2.2" fill="{ink}"/><rect x="7.6" y="11.6" width="8.8" height="4.4" fill="{acc}"/>')   # black rounded ends, colored sleeve between
     if kind == 'wave':
         return (f'<path d="M3 12.5 L5 18 C6.6 20.2 9 21 12 21 C15 21 17.4 20.2 19 18 L21 12.5Z" fill="{acc}"/>'
                 f'<path d="M3 12.5 L6.6 8.6 H17.4 L21 12.5Z" fill="{acc}"/>'
@@ -138,7 +138,7 @@ TINT_STRENGTH = {}   # (tiles, data band) per instrument, e.g. {'wq': (.10, .24)
 
 
 def kind_style(kind):
-    """The instrument's own colours for tiles, labels and the active tab."""
+    """The instrument's own colors for tiles, labels and the active tab."""
     tt, bt = TINT_STRENGTH.get(kind, (.14, .32))
     return (f'--tint:{tint(kind, tt)};--lab:{LABEL.get(kind, LABEL["wave"])};--acc:{ACC.get(kind, ACC["wave"])};'
             f'--bandc:{tint(kind, bt)};--acc-ink:#FFFFFF;'
@@ -261,9 +261,9 @@ header.site nav a[aria-current]{border-bottom-color:var(--ink)}
 .navdd .ddb{background:var(--paper);border:1.5px solid var(--ink);border-radius:12px;box-shadow:0 10px 26px rgba(0,0,0,.14);padding:6px;display:flex;flex-direction:column;gap:2px;min-width:230px}
 .navdd .ddm a{display:flex;align-items:center;gap:10px;padding:9px 12px;border:0;border-radius:8px;text-transform:none;letter-spacing:0;font-size:15px;font-weight:700;white-space:nowrap;color:var(--ink)}
 .navdd .ddm a:hover,.navdd .ddm a:focus-visible{background:#DDF0F1;color:#00626A;opacity:1;outline:0}
-.navdd .ddm.st .ddb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:620px;padding:12px 14px;gap:4px 10px}.navdd .ddm.st a{padding:10px 14px}
+.navdd .ddm.st .ddb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;width:min(800px,calc(100vw - 48px));padding:12px 14px;gap:4px 14px}.navdd .ddm.st{left:-150px}.navdd .ddm.st a{padding:10px 14px}
 .navdd .ddm.st a.all{grid-column:1/-1;border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;margin-bottom:2px}
-.navdd .ddm.st a span.sdots{display:flex;flex-direction:row;align-items:center;gap:3px;width:36px;flex:none}.navdd .ddm.st a i{width:10px;height:10px;border-radius:50%;flex:none}
+.navdd .ddm.st a>span:last-child{flex:1;min-width:0;white-space:normal}.navdd .ddm.st a span.sdots{display:flex;flex-direction:row;align-items:center;gap:3px;width:40px;flex:none}.navdd .ddm.st a i{width:10px;height:10px;border-radius:50%;flex:none}
 .navdd .ddm.st a span{display:flex;flex-direction:column;line-height:1.15}.navdd .ddm.st a small{font-weight:600;font-size:12px;color:#5B6B73}
 .navdd .ddm.st a:hover small{color:#00626A}
 .navdd:hover .ddm,.navdd:focus-within .ddm{display:block}
@@ -488,7 +488,7 @@ tr.hidden{display:none}
  .car .cards4>*,.car .cards3>*,.car .instr>*,.car .fgrid>*{flex:0 0 100%;scroll-snap-align:center}
  .car .carnav{display:flex}}
 details{margin-top:10px}summary{cursor:pointer;font-weight:700}
-code{background:var(--chip);padding:1px 5px;border-radius:5px}
+code{background:var(--chip);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere;word-break:break-word}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;font-size:15px}dt{font-weight:700}dd{margin:0;color:var(--ink2)}
 @media (max-width:560px){dl{grid-template-columns:1fr}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
@@ -518,6 +518,15 @@ document.addEventListener('click',function(e){var b=e.target.closest('.mpills-b 
     const want=location.hash.slice(1), hit=btns.find(b=>b.dataset.tab===want);
     if (hit) show(set,hit);
   });
+  // #g-<title of a graphic> opens the tab that holds it and scrolls to it
+  function toGraphic(){ const want=decodeURIComponent(location.hash.slice(1)); if(want.indexOf('g-')!==0) return;
+    const sl=t=>'g-'+t.toLowerCase().replace(/[\u2019']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+    const h=[...document.querySelectorAll('h3')].find(x=>sl(x.textContent)===want); if(!h) return;
+    for(let p=h.closest('.tabpanel');p;p=p.parentElement.closest('.tabpanel')){ const b=document.querySelector('[aria-controls="'+p.id+'"]'); if(b) show(b.closest('.tabset'),b); }
+    try{ history.replaceState(null,'','#'+want); }catch(e){}
+    const box=h.closest('.panel')||h; box.style.scrollMarginTop='84px';
+    [80,500,1200].forEach(ms=>setTimeout(()=>{ const y=box.getBoundingClientRect().top; if(ms===80||Math.abs(y-84)>60) box.scrollIntoView({block:'start'}); },ms)); }
+  toGraphic(); addEventListener('hashchange',toGraphic);
   document.querySelectorAll('.car').forEach(c=>{
     const track=c.querySelector('.cards4,.cards3,.instr,.fgrid'), prev=c.querySelector('.carnav .p'), next=c.querySelector('.carnav .n'), dots=c.querySelector('.carnav .cd');
     if(!track||!prev) return; const n=track.children.length; dots.innerHTML='<i></i>'.repeat(n);
@@ -981,7 +990,7 @@ def title_block(kicker, title, lede, crumb, units=True, kicker_color=LABEL['wave
 
 
 def measure_pills(names):
-    """'Measures' row on the overview: one grey pill per measurement, like the map labels."""
+    """'Measures' row on the overview: one gray pill per measurement, like the map labels."""
     names = [n for n in names if n]
     if not names:
         return ''
@@ -995,9 +1004,10 @@ def recent_range(fig, days=30, axes=('xaxis',)):
     try:
         xs = [x for t in fig['data'] for x in (t.get('x') or []) if x]
         last = pd.Timestamp(max(xs))
+        first = max(last - pd.Timedelta(days=days), pd.Timestamp(min(xs)))
         for ax in axes:
             fig['layout'].setdefault(ax, {})
-            fig['layout'][ax]['range'] = [(last - pd.Timedelta(days=days)).strftime('%Y-%m-%d %H:%M'), last.strftime('%Y-%m-%d %H:%M')]
+            fig['layout'][ax]['range'] = [first.strftime('%Y-%m-%d %H:%M'), last.strftime('%Y-%m-%d %H:%M')]
             fig['layout'][ax].setdefault('type', 'date')
     except Exception:
         pass
@@ -1036,8 +1046,8 @@ def record_cards(title, lede, groups, backs=None):
         if not items:
             continue
         (d0, v0), rest = items[0], items[1:]
-        front = (f'<div class="rk">{html.escape(label)}</div><div class="rv">{v0}</div><div class="rd">{html.escape(d0)}</div>'
-                 + ''.join(f'<div class="rr"><span>{html.escape(d)}</span><b>{v}</b></div>' for d, v in rest))
+        front = (f'<div class="rk">{html.escape(label)}</div><div class="rv">{v0}</div><div class="rd">{d0 if isinstance(d0, H) else html.escape(d0)}</div>'
+                 + ''.join(f'<div class="rr"><span>{d if isinstance(d, H) else html.escape(d)}</span><b>{v}</b></div>' for d, v in rest))
         bk = backs.get(label)
         if bk and bk[1]:
             head, lines, src = bk
@@ -1075,7 +1085,7 @@ def storm_cards(title, lede, storms, show=5, storm_note=""):
 
 
 def ramp_at(ramp, f):
-    """The colour at fraction f (0-1) along a list of hex colours."""
+    """The color at fraction f (0-1) along a list of hex colors."""
     f = max(0.0, min(1.0, f)) * (len(ramp) - 1)
     i = min(int(f), len(ramp) - 2)
     return mix(ramp[i], ramp[i + 1], f - i)
@@ -1084,15 +1094,18 @@ def ramp_at(ramp, f):
 def month_picker(group, measures):
     """Month by month: pick a measurement, then one row per month with a low-to-high bar (dot = average).
     measures = [dict(name, note, rows=[dict(month, days, lo, mean, hi, text_html)], total=bool,
-                     ramp=[colours] (optional), lo_txt/hi_txt=fmt function (optional))] ; rows newest first.
-    With a ramp, each bar shows its slice of one colour scale shared by every month (and a scale strip sits on top)."""
-    measures = [m for m in measures if m['rows']]
+                     ramp=[colors] (optional), lo_txt/hi_txt=fmt function (optional))] ; rows newest first.
+    With a ramp, each bar shows its slice of one color scale shared by every month (and a scale strip sits on top)."""
+    measures = sorted((m for m in measures if m['rows']), key=lambda m: m['name'].lower())      # pills in alphabetical order, here and in every day-by-day calendar
     if not measures:
         return ''
     pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(m["name"])}</button>'
                     for i, m in enumerate(measures))
     blocks = ''
     for i, m in enumerate(measures):
+        if m.get('html'):       # a measurement that brings its own chart
+            blocks += f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}">{m["html"]}</div>'
+            continue
         vals = [x for r in m['rows'] for x in ((0, r['hi']) if m.get('total') else (r['lo'], r['hi'], r['mean'])) if x is not None and x == x]
         lo, hi = (min(vals), max(vals)) if vals else (0, 1)
         span = (hi - lo) or 1
@@ -1113,7 +1126,7 @@ def month_picker(group, measures):
                         bar = f'<i class="g" style="left:0;width:100%;background:{grad};clip-path:inset(0 {100 - b:.1f}% 0 {a:.1f}% round 3px)"></i>'
                     else:
                         bar = f'<i style="left:{a:.1f}%;width:{b - a:.1f}%"></i>'
-                if r['mean'] is not None and r['mean'] == r['mean']:   # the dot takes the scale's colour at the average
+                if r['mean'] is not None and r['mean'] == r['mean']:   # the dot takes the scale's color at the average
                     dc = f';background:{ramp_at(ramp, pos(r["mean"]) / 100)}' if ramp else ''
                     bar += f'<b style="left:{pos(r["mean"]):.1f}%{dc}"></b>'
             if ramp and 'avg_html' in r:   # compact row: month | bar | average; days, low, and high on hover or tap
@@ -1140,6 +1153,7 @@ def pillify(group, body):
     head, secs = parts[0], [(parts[i], parts[i + 1]) for i in range(1, len(parts) - 1, 2)]
     if len(secs) < 2:
         return body
+    secs.sort(key=lambda s: _re.sub(r'<[^>]+>', '', s[0]).lower())
     names = [_re.sub(r'<[^>]+>', '', s) for s, _ in secs]
     pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(n)}</button>' for i, n in enumerate(names))
     blocks = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}">{b}</div>' for i, (_, b) in enumerate(secs))
@@ -1235,7 +1249,7 @@ def unitize(text):
     t = _re.sub(r'(?<![\w.])(\d[\d,]*(?:\.\d+)?) hPa\b', lambda m: uv(float(m.group(1).replace(',', '')), 'pres', 0, 2, m.group(0)), t)
     t = _re.sub(r'(?<![\w.])(\d[\d,]*(?:\.\d+)?) cm/s\b', lambda m: uv(float(m.group(1).replace(',', '')), 'cur', 0, 2, m.group(0)), t)
     t = _re.sub(r'(?<![\w.])(\d[\d,]*(?:\.\d+)?) kWh/m\b(?!²)', lambda m: uv(float(m.group(1).replace(',', '')), 'wenergy', 0, 0, m.group(0)), t)
-    # soil depths are written in centimetres: "15 cm", "0–15 cm"
+    # soil depths are written in centimeters: "15 cm", "0–15 cm"
     t = _re.sub(r'(?<![\w.])(\d+)–(\d+) cm\b(?!/)', lambda m: f'<span class="uvr" data-a="{m.group(1)}" data-b="{m.group(2)}">{m.group(0)}</span>', t)
     t = _re.sub(r'(?<![\w.–])(\d+) cm\b(?!/)', lambda m: uv(float(m.group(1)), 'depth', 0, 0, m.group(0)), t)
     return H(t)
@@ -1245,8 +1259,8 @@ UV_JS = r"""
 (function(){
   const C={temp:[c=>c*9/5+32,'°F','°C'],dtemp:[c=>c*9/5,'°F','°C'],speed:[v=>v*2.23694,'mph','m/s'],rain:[v=>v/25.4,'in','mm'],len:[v=>v*3.28084,'ft','m'],
     depth:[v=>v/2.54,'in','cm'],solar:[v=>v*.317,'BTU/ft²/h','W/m²'],energy:[v=>v*317.1,'BTU/ft²','kWh/m²'],diff:[v=>v*5.58,'in²/h','mm²/s'],flow:[v=>v/0.0283168,'cfs','m³/s'],
-    pres:[v=>v*0.02953,'inHg','hPa'],cur:[v=>v*0.0194384,'kn','cm/s'],wenergy:[v=>v*0.3048,'kWh/ft','kWh/m'],area:[v=>v*0.386102,'mi²','km²'],bulb:[v=>v*0.3048,'bulbs per foot','bulbs per metre']};
-  const fmt=(x,d)=>{ const s=x.toFixed(d).replace(/^-(0\.?0*)$/,'$1'); return Math.abs(x)>=10000? Number(s).toLocaleString('en-US',{maximumFractionDigits:d}) : s; };
+    pres:[v=>v*0.02953,'inHg','hPa'],cur:[v=>v*0.0194384,'kn','cm/s'],wenergy:[v=>v*0.3048,'kWh/ft','kWh/m'],area:[v=>v*0.386102,'mi²','km²'],bulb:[v=>v*0.3048,'bulbs per foot','bulbs per meter']};
+  const fmt=(x,d)=>{ const s=x.toFixed(d).replace(/^-(0\.?0*)$/,'$1'); return Math.abs(x)>=1000? Number(s).toLocaleString('en-US',{maximumFractionDigits:d}) : s; };
   function paint(m){ document.querySelectorAll('.uv').forEach(el=>{ const c=C[el.dataset.c]; if(!c) return; const v=+el.dataset.v;
     el.textContent = m ? fmt(v,+el.dataset.d)+' '+c[2] : fmt(c[0](v),+el.dataset.du)+' '+c[1]; });
     document.querySelectorAll('[data-uvt]').forEach(el=>{ el.title=el.dataset.uvt.replace(/\{(\w+):([-\d.]+):(\d):?(\d)?\}/g,(_,c,v,d,du)=>{ const k=C[c]; if(!k) return v; v=+v;

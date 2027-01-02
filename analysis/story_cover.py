@@ -65,7 +65,7 @@ def light(x=1260, v=2):
                f'<rect x="{x-9}" y="204" width="28" height="24" rx="6" fill="#fffdf7"/><rect x="{x-5}" y="208" width="20" height="16" rx="5" fill="#ffd97a"/>'
                f'<path d="M{x-14} 207 Q{x+5} 178 {x+24} 207Z" fill="#e46a5a"/><circle cx="{x+5}" cy="181" r="4" fill="#e46a5a"/>')
         return f'<g {SH}>{isl}{fence}{house}{tower}</g>'
-    if v==3:   # simple: few shapes, soft colours, rounded
+    if v==3:   # simple: few shapes, soft colors, rounded
         isl=f'<path d="M{x-190} 354 Q{x-40} 290 {x+120} 354Z" fill="#8cc29a"/>'
         house=(f'<rect x="{x-96}" y="304" width="64" height="42" rx="6" fill="#fffdf7"/><path d="M{x-104} 308 L{x-64} 278 L{x-24} 308Z" fill="#e4836b" stroke="#e4836b" stroke-width="8" stroke-linejoin="round"/>'
                f'<rect x="{x-84}" y="316" width="14" height="14" rx="7" fill="#ffd97a"/><rect x="{x-58}" y="322" width="14" height="24" rx="7" fill="{NAVY}"/>')

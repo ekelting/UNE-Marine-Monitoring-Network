@@ -165,6 +165,7 @@ def compare():
 <div id="cmpchart"></div>
 <div class="sum" id="sum"></div>
 <p class="note" style="margin-top:14px">Daily averages from each station’s own data file. Days with no readings are gaps.</p>
+<!--xp:compare-->
 </div>"""
     js = """<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@4.1.1/plotly.min.js"></script><script>
 (function(){
@@ -178,7 +179,7 @@ async function load(slug){ if(cache[slug]) return cache[slug];
   const t=await fetch('../'+slug+'/data/daily.csv').then(r=>r.ok?r.text():'').catch(()=>''); const L=t.trim().split('\\n'); const h=(L.shift()||'').split(',');
   cache[slug]={h, rows:L.map(l=>l.split(','))}; return cache[slug]; }
 function pills(){ const box=document.getElementById('sts'); box.innerHTML='';
-  M[m][2].forEach(([s,n])=>{ if(!(s in on)) on[s]=true; const b=document.createElement('button'); b.className='st'; b.style.setProperty('--c',C[s]);
+  M[m][2].slice().sort((a,b)=>a[1].localeCompare(b[1])).forEach(([s,n])=>{ if(!(s in on)) on[s]=true; const b=document.createElement('button'); b.className='st'; b.style.setProperty('--c',C[s]);
     b.textContent=n; b.setAttribute('aria-pressed',on[s]); b.onclick=()=>{on[s]=!on[s]; b.setAttribute('aria-pressed',on[s]); draw()}; box.appendChild(b) }) }
 async function draw(){ const [f,unit]=U(M[m][1]); const traces=[], stats=[]; const cut=period?new Date(Date.now()-period*864e5):null;
   for(const [s,n,col] of M[m][2]){ if(!on[s]) continue; const d=await load(s.split('#')[0]); const i=d.h.indexOf(col); if(i<0) continue;

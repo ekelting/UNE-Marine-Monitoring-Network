@@ -4,9 +4,12 @@ For each record day it looks at what else was going on at the same time, using d
   - the tide at the buoy at the moment of the record (high, low, or in between),
   - the Saco River's flow that day against its usual flow for the date (USGS, Cornish; 1991-2020 median),
   - rain in the three days up to it and the day's air temperature (UNE Ram Island station; NOAA Portland as a fallback),
-  - the open-ocean water temperature and wave height at NOAA's Portland buoy (44007).
-Only facts the data supports are written; anything missing is left out. Nothing here is a model or a guess at cause:
-the card says "what was going on", and the reader can see how it lines up.
+  - the open-ocean water temperature at NOAA's Portland buoy (44007), and waves and air pressure at our Camp Ellis buoy.
+Rules for every line (see "Why cards" in SITE_GUIDE.md):
+  - say a cause only when the data at that moment backs it up (cold AND fresher water = river water; low oxygen AND far below what
+    the water can hold = used up, not "warm water holds less"),
+  - if the usual suspects were ordinary that day, say so instead of guessing,
+  - say when the record is too short to hold a summer or a winter, and when a sensor is doubtful.
 """
 import glob
 import os
@@ -40,7 +43,9 @@ def _sources():
         q = pd.read_csv(os.path.join(ext, 'saco_daily.csv'), parse_dates=['date']).set_index('date')['q_cfs']
         base = q[(q.index.year >= 1991) & (q.index.year <= 2020)]
         _cache['river'] = q
-        _cache['river_usual'] = base.groupby(base.index.dayofyear).median()
+        u = base.groupby(base.index.dayofyear).median()
+        w = pd.concat([u.iloc[-7:], u, u.iloc[:7]]).rolling(15, center=True).mean().iloc[7:-7]      # two-week average, so one odd date does not set what is usual
+        _cache['river_usual'] = w
     except Exception:
         pass
     try:
@@ -62,6 +67,106 @@ def _sources():
     if len(ri):
         _cache['ram'] = ri
     return _cache
+
+
+def _ce():
+    """Hourly waves and air pressure at the Camp Ellis buoy, from the site being built (build_all sets SITE_OUT)."""
+    if 'ce' not in _cache:
+        x = pd.DataFrame()
+        p = os.path.join(os.environ.get('SITE_OUT', ''), 'camp-ellis', 'data', 'hourly.csv')
+        if os.path.exists(p):
+            x = pd.read_csv(p, parse_dates=['time_local']).set_index('time_local').sort_index()
+            x = x[~x.index.duplicated()]
+        _cache['ce'] = x
+    return _cache['ce']
+
+
+def _waves(day):
+    """(highest significant wave height in feet, where from, wave period) at Camp Ellis that day, or None."""
+    x = _ce()
+    if not len(x) or 'hs' not in x:
+        return None
+    w = x.loc[day:day + pd.Timedelta('23h59min')]
+    if w['hs'].notna().sum() < 12:
+        return None
+    k = w['hs'].idxmax()
+    return float(w['hs'].max()) * 3.28084, (_dir(w['dm'][k]) if 'dm' in w and w['dm'][k] == w['dm'][k] else None), float(w['tp'][k])
+
+
+def pressure_fall(pres, t):
+    """(lowest pressure within half a day of t, how far it fell in the 24 hours before that), in hPa."""
+    p = pres.dropna()
+    p = p.loc[t - pd.Timedelta('36h'):t + pd.Timedelta('12h')]
+    near = p.loc[t - pd.Timedelta('12h'):]
+    if len(near) < 6 or len(p) < 20:
+        return None
+    k = near.idxmin()
+    return float(near.min()), float(p.loc[k - pd.Timedelta('24h'):k].max() - near.min())
+
+
+def pressure_line(pres, t):
+    f = pressure_fall(pres, t) if pres is not None and len(pres) else None
+    if not f or f[1] < 12:
+        return None
+    return (f'Air pressure at the buoy fell {f[1]:.0f} hPa in a day, to {f[0]:.0f} hPa: ' + ('a strong storm moving in fast.' if f[1] >= 24 else 'a storm passing through.'))
+
+
+def _sun(day):
+    """That day's sunshine at Ram Island as a share of the sunniest day within three weeks of it (None without a working sensor)."""
+    ri = _sources().get('ram')
+    if ri is None or 'ram_total_solar' not in ri:
+        return None
+    if 'sun' not in _cache:
+        x = ri['ram_total_solar'].resample('1h').mean()
+        d = x.resample('1D').sum().where(x.resample('1D').count() >= 22)
+        _cache['sun'] = d.where(d > 50)
+    d = _cache['sun']
+    w = d.loc[day - pd.Timedelta('21D'):day + pd.Timedelta('21D')].dropna()
+    if day not in w.index or len(w) < 10:
+        return None
+    return float(w[day] / w.max())
+
+
+def _solubility(temp_c, sal):
+    """Most oxygen (mg/L) water can hold in contact with the air, at sea level (Garcia and Gordon 1992, Benson and Krause fit)."""
+    ts = np.log((298.15 - temp_c) / (273.15 + temp_c))
+    a = 2.00907 + 3.22014 * ts + 4.05010 * ts**2 + 4.94457 * ts**3 - 0.256847 * ts**4 + 3.88767 * ts**5
+    b = -0.00624523 - 0.00737614 * ts - 0.0103410 * ts**2 - 0.00817083 * ts**3
+    return float(np.exp(a + sal * b - 4.88682e-7 * sal**2)) * 1.42903
+
+
+def oxygen_line(pct, temp_c=None, sal=None):
+    """What a low oxygen reading means, from how full the water was."""
+    cap = ''
+    if temp_c is not None and sal is not None and temp_c == temp_c and sal == sal:
+        cap = f'{_f(temp_c):.0f} °F water this salty can hold about {_solubility(temp_c, sal):.1f} mg/L. '
+    if pct >= 90:
+        return cap + f'It was {pct:.0f}% full, close to normal: the low number mostly means the water was warm and salty, not short of oxygen.'
+    if pct >= 75:
+        return cap + f'It was {pct:.0f}% full, so living things had used a little more oxygen than the water took in.'
+    return cap + f'It was only {pct:.0f}% full: oxygen was being used up faster than waves and algae could put it back.'
+
+
+def season_note(how, index):
+    """Say so when a warmest or coldest day comes from a record that has not seen a whole summer or winter."""
+    d = pd.DatetimeIndex(index).normalize().unique()
+    if how == 'max' and int(d.month.isin([7, 8]).sum()) < 40:
+        return f'The record starts {d.min():%b %-d, %Y}, so it has no full summer in it yet.'
+    if how == 'min' and int(d.month.isin([1, 2]).sum()) < 40:
+        return 'The record has no full winter in it yet, so colder days are likely to come.'
+    return None
+
+
+def _sunrise(day, lat=43.46, lon=-70.36):
+    """Sunrise in local clock time, good to a few minutes."""
+    n = day.dayofyear
+    b = 2 * np.pi * (n - 81) / 364
+    eot = 9.87 * np.sin(2 * b) - 7.53 * np.cos(b) - 1.5 * np.sin(b)
+    dec = np.radians(23.45 * np.sin(2 * np.pi * (284 + n) / 365))
+    ha = np.degrees(np.arccos((np.sin(np.radians(-0.83)) - np.sin(np.radians(lat)) * np.sin(dec)) / (np.cos(np.radians(lat)) * np.cos(dec))))
+    utc = 12 - ha / 15 - lon / 15 - eot / 60
+    off = pd.Timestamp(day).tz_localize(TZ).replace(hour=12).utcoffset().total_seconds() / 3600
+    return pd.Timestamp(day).normalize() + pd.Timedelta(hours=float(utc + off))
 
 
 def _tide_stage(tide, t):
@@ -96,15 +201,18 @@ def _when(t):
 def _river(day):
     S = _sources()
     q, usual = S.get('river'), S.get('river_usual')
-    if q is None or day not in q.index or usual is None:
+    if q is None or usual is None:
         return None
-    v, u = float(q.loc[day]), float(usual.get(day.dayofyear, np.nan))
+    back = next((k for k in range(3) if day - pd.Timedelta(days=k) in q.index), None)      # the newest day's flow can lag a day or two
+    if back is None:
+        return None
+    v, u = float(q.loc[day - pd.Timedelta(days=back)]), float(usual.get(day.dayofyear, np.nan))
     if not u or u != u:
         return None
     r = v / u
     word = ('about a third of' if r < .4 else 'about half' if r < .65 else 'below' if r < .85 else 'about' if r < 1.2 else
             'above' if r < 1.5 else 'about twice' if r < 2.3 else f'about {r:.1f} times' if r < 2.6 else f'about {r:.0f} times')
-    return r, f'Saco River at {v:,.0f} cfs, {word} its usual flow'
+    return r, f'Saco River at {v:,.0f} cfs' + ('' if not back else ' the day before' if back == 1 else ' two days before') + f', {word} its usual flow'
 
 
 def _rain3(day):
@@ -144,83 +252,131 @@ def _ocean(day):
         return None
     r = n.loc[day]
     wt = r.get('wtmp_c')
-    wv = r.get('wvht_max_m')
+    wv = r.get('wvht_max_m') if r.get('wvht_n', 0) >= 12 else np.nan      # some days hold a single wave reading: not a day's highest
     return (None if wt != wt else _f(float(wt))), (None if wv != wv else float(wv) * 3.28084)
 
 
-def reasons(key, t, value, df_local, tide_local, estuary=True):
-    """Bullet sentences (plain text) for a record of measurement `key` at local time t."""
+def _mix(df, t):
+    """(salinity at t, usual salinity that week)."""
+    if 'sal_psu' not in df:
+        return None
+    x = df['sal_psu'].dropna()
+    w = x.loc[t - pd.Timedelta('3D'):t + pd.Timedelta('3D')]
+    if len(w) < 30:
+        return None
+    return float(x.asof(t)), float(w.median())
+
+
+def reasons(key, t, value, df_local, tide_local, estuary=True, saco=True):
+    """Bullet sentences (plain text) for a record of measurement `key` at local time t. saco=False where the Saco River is not the nearest source."""
     day = pd.Timestamp(t).normalize()
     out = []
     stage = _tide_stage(tide_local, t)
     when = _when(t)
-    riv = _river(day)
+    riv = _river(day) if saco else None
     rain = _rain3(day)
     ocean = _ocean(day)
+    mix = _mix(df_local, t)
+    fresher = bool(mix and mix[0] < mix[1] - max(2, .1 * mix[1]))
     at = lambda c: (df_local[c].asof(t) if c in df_local and len(df_local[c].dropna()) else None)
+    first = df_local.index.min()
+    opening = f'{when}' + (f', {stage}' if stage else '')
+    LOCAL = 'The small Batson and Little rivers reach the sea beside this beach, and are the likely source.'
 
     if key == 'sal_max':
-        out.append((f'{when}, {stage}: sea water pushes upriver.' if estuary else f'{when}, {stage}, when the saltiest ocean water comes in.')
-                   if stage == 'near high tide' else f'{when}' + (f', {stage}' if stage else '') + '.')
+        out.append(opening + (': the tide had pushed sea water up the river.' if estuary else ', when the most ocean water is in.') if stage == 'near high tide' else opening + '.')
         if riv:
             r, txt = riv
-            out.append(txt + (', so less fresh water held the sea back.' if r < .85 else '.'))
-        if rain and rain[0] < .25:
+            out.append(txt + (', so less fresh water held the sea back.' if r < .85 else '.' if r <= 1.2 else ', but little of that fresh water was reaching this spot.'))
+        if rain and rain[0] < .25 and (not riv or riv[0] < 1.2):
             out.append(f'Dry spell: {rain[0]:.2f} in of rain in the 3 days before.')
+        if day - first.normalize() <= pd.Timedelta('1D'):
+            out.append('This was the start of the record, so saltier days may have come before it.')
     elif key == 'sal_min':
-        if riv:
-            r, txt = riv
-            out.append(txt + ((', pushing the salty water out to sea.' if estuary else ': fresh river water spreads along the coast.') if r > 1.2 else '.'))
+        why_ = False
+        if riv and riv[0] > 1.2:
+            out.append(riv[1] + (', pushing the salty water out to sea.' if estuary else ': river water spread along the coast.'))
+            why_ = True
         if rain and rain[0] >= .25:
-            out.append(f'{rain[0]:.2f} in of rain in the 3 days before.')
-        out.append(f'{when}' + (f', {stage}' if stage else '')
-                   + (': even then the river kept it fresh.' if stage == 'near high tide' and riv and riv[0] > 1.2 else '.'))
+            out.append(f'{rain[0]:.2f} in of rain in the 3 days before.' + ('' if saco else ' ' + LOCAL))
+            why_ = True
+        elif not saco:
+            out.append(LOCAL)
+            why_ = True
+        out.append(opening + (': even then the river kept it fresh.' if stage == 'near high tide' and riv and riv[0] > 1.2 else
+                              ', when water draining off the land is least diluted by the sea.' if stage == 'near low tide' else '.'))
+        if not why_ and riv and rain:
+            out.append('Neither the river nor the rain was unusual that day, so the cause is not clear.')
     elif key == 'temp_max':
-        out.append(f'{when}' + (f', {stage}' if stage else '') + (', after a day of sun.' if 12 <= t.hour < 19 else '.'))
-        a = _air(day, 'max')
+        out.append(opening + '.')
+        a, sun = _air(day, 'max'), _sun(day)
         if a:
-            out.append(f'Air up to {a[0]:.0f} °F {a[1]}.')
-        if ocean and ocean[0]:
-            out.append(f'The sea was cooler ({ocean[0]:.0f} °F offshore), so the heat came from the sun-warmed ' + ('river.' if estuary else 'shallow water near shore.')
-                       if value is not None and _f(value) > ocean[0] + 1 else f'The sea offshore was {ocean[0]:.0f} °F.')
-    elif key == 'temp_min':
-        out.append(f'{when}' + (f', {stage}' if stage else '') + '.')
-        if ocean and ocean[0]:
-            if value is not None and _f(value) < ocean[0] - 2:
-                out.append(f'The sea was warmer ({ocean[0]:.0f} °F offshore): this was river water, which chills far faster than the ocean.' if estuary else
-                           f'The sea offshore was warmer ({ocean[0]:.0f} °F): shallow water near shore chills fastest on cold days.')
+            out.append(('A sunny day, with air up to ' if sun is not None and sun >= .75 else 'Air up to ') + f'{a[0]:.0f} °F {a[1]}.')
+        if ocean and ocean[0] and value is not None:
+            d = _f(value) - ocean[0]
+            if estuary and mix and mix[0] < 25 and d > 2:
+                out.append(f'The water was part river ({mix[0]:.0f} PSU) and warmer than the sea offshore ({ocean[0]:.0f} °F): the extra warmth came down the estuary.')
+            elif d > 2:
+                out.append(f'The sea offshore was cooler ({ocean[0]:.0f} °F): water near shore is shallower, so the same sun warms it more.')
             else:
-                out.append(f'The sea offshore was {ocean[0]:.0f} °F.')
+                out.append(f'The sea offshore was about the same ({ocean[0]:.0f} °F).')
+        n = season_note('max', df_local['temp_c'].dropna().index)
+        if n:
+            out.append(n)
+    elif key == 'temp_min':
+        out.append(opening + '.')
+        sea = f'The sea offshore was {ocean[0]:.0f} °F' if ocean and ocean[0] else None
+        if estuary and mix and mix[0] < 10:
+            out.append(f'This was river water ({mix[0]:.1f} PSU), which cools much faster than the ocean.' + (f' {sea}.' if sea else ''))
+        elif fresher:
+            out.append(f'Salinity was {mix[0]:.0f} PSU, against a usual {mix[1]:.0f} that week: cold river water had reached the buoy.' + (f' {sea}.' if sea else ''))
+        elif sea:
+            out.append(sea + (': water near shore is shallower, so it loses heat faster.' if value is not None and _f(value) < ocean[0] - 2 else ', about the same.'))
         a = _air(day, 'min')
         if a:
             out.append(f'Air down to {a[0]:.0f} °F {a[1]}.')
+        if day - first.normalize() <= pd.Timedelta('1D'):
+            out.append('This was the first day in the water, so colder days before it were not measured.')
+        else:
+            n = season_note('min', df_local['temp_c'].dropna().index)
+            if n:
+                out.append(n)
     elif key == 'do_min':
-        out.append(f'{when}' + (f', {stage}' if stage else '') + '.')
-        s, w = at('sal_psu'), at('temp_c')
-        if s is not None and s == s and w is not None and w == w:
-            out.append(f'Salty ({s:.0f} PSU), {_f(w):.0f} °F sea water: it holds less oxygen than cold river water.')
-        if riv and riv[0] < .85:
-            out.append(riv[1] + '.')
-        if value is not None and value >= 5:
-            out.append('Still healthy: fish get stressed below 5 mg/L.')
+        out.append(opening + ('. Overnight, nothing makes oxygen and everything uses it.' if t.hour < 9 else '.'))
+        s_, w, pc = at('sal_psu'), at('temp_c'), at('do_pct')
+        if pc is not None and pc == pc:
+            out.append(oxygen_line(float(pc), w if 'do_mgl' in df_local else None, s_ if 'do_mgl' in df_local else None))
+        if 'do_mgl' in df_local and value is not None:
+            out.append('Still healthy: many fish get stressed below 5 mg/L.' if value >= 5 else 'Below 5 mg/L, many fish get stressed.')
     elif key == 'chl_max':
-        out.append(f'{when}' + (f', {stage}' if stage else '') + '.')
-        if riv:
+        out.append(opening + ('. Before the sun is strong, algae glow more, so this sensor reads higher than at midday.' if t.hour < 9 else '.'))
+        if riv and estuary:
             r, txt = riv
-            out.append(txt + (': slow, clear water gives algae time and light to grow.' if r < .85 else '.'))
-        a = _air(day, 'max')
-        if a:
-            out.append(f'Warm day: air up to {a[0]:.0f} °F {a[1]}.')
+            if r < .85:
+                out.append(txt + ': slow water gives algae more time to grow before it is flushed out.')
+        w = at('temp_c')
+        if w is not None and w == w:
+            tp = df_local['temp_c'].dropna()
+            out.append(f'The water was {_f(w):.0f} °F' + (', among the warmest of the record.' if w >= tp.quantile(.9) else '.'))
+        pc = at('do_pct')
+        if pc is not None and pc == pc and pc > 105:
+            out.append(f'Oxygen was at {pc:.0f}% of what the water normally holds, a sign the algae were busy making it.')
     elif key == 'turb_max':
-        out.append(f'{when}' + (f', {stage}' if stage else '') + ('. Shallow water lets the current stir up mud.' if stage == 'near low tide' else '.'))
-        if rain and rain[0] >= .25:
-            out.append(f'{rain[0]:.2f} in of rain in the 3 days before washed mud into the river.')
-        elif rain:
-            out.append(f'Little rain ({rain[0]:.2f} in in 3 days): the mud was stirred up, not washed in.')
-        if ocean and ocean[1] and ocean[1] >= 6:
-            out.append(f'Stormy sea: waves up to {ocean[1]:.0f} ft offshore.')
-        if riv:
-            out.append(riv[1] + '.')
+        out.append(opening + '.')
+        wv, known = _waves(day), False
+        if wv and wv[0] >= 4:
+            out.append(f'Waves reached {wv[0]:.0f} ft at the Camp Ellis buoy, enough to stir up the bottom.')
+            known = True
+        if riv and riv[0] >= 1.5:
+            out.append(riv[1] + ', and a high river carries mud.')
+            known = True
+        if rain and rain[0] >= .5:
+            out.append(f'{rain[0]:.2f} in of rain in the 3 days before washed soil off the land.' if estuary else f'{rain[0]:.2f} in of rain in the 3 days before.')
+            known = known or estuary
+        if not known:
+            bits = ([f'waves were low ({wv[0]:.0f} ft)'] if wv else []) + (['the river was not high'] if riv else []) + (['there was little rain'] if rain and rain[0] < .5 else [])
+            say = ', '.join(bits[:-1]) + (', and ' if len(bits) > 2 else ' and ' if len(bits) == 2 else '') + bits[-1] if bits else ''
+            out.append((say[:1].upper() + say[1:] + ', so the' if say else 'The') + ' cause is not clear: a tidal current, a boat, or weed on the sensor could each do it.')
     return out[:4]
 
 
@@ -237,116 +393,84 @@ def _offshore(deg):
     return 200 <= deg % 360 <= 340 or deg % 360 < 10
 
 
-def _surge(day):
+def _extra():
+    """How far the sea at Portland stood above the predicted tide, in feet, beyond what is usual. The sea runs a few inches above NOAA's
+    tables on an ordinary day (they are based on 1983-2001 sea level), so that usual offset is taken out first."""
     ph = _sources().get('pwm_tide')
     if ph is None:
         return None
-    w = ph.loc[day:day + pd.Timedelta('23h59min')]
-    if not len(w) or w['surge'].notna().sum() < 6:
+    if 'extra' not in _cache:
+        _cache['extra'] = (ph['surge'] - ph['surge'].median()) * 3.28084
+    return _cache['extra']
+
+
+def _surge(day):
+    """(the day's highest storm surge in feet, the day's highest predicted tide in feet)."""
+    ph = _sources().get('pwm_tide')
+    if ph is None:
         return None
-    hp = w['pred_m'].max()
-    return float(w['surge'].max()) * 3.28084, float(hp) * 3.28084
+    w = _extra().loc[day:day + pd.Timedelta('23h59min')]
+    if w.notna().sum() < 6:
+        return None
+    return float(w.max()), float(ph['pred_m'].loc[day:day + pd.Timedelta('23h59min')].max()) * 3.28084
 
 
-def station_reasons(key, t, value, df_local):
-    """Weather, marsh, and pond stations. key like 'air_temp_c_max'; df_local has the station's own columns."""
+def _surge_at(t):
+    """Storm surge (feet) at Portland within an hour of t."""
+    x = _extra()
+    if x is None:
+        return None
+    w = x.loc[t - pd.Timedelta('1h'):t + pd.Timedelta('1h')].dropna()
+    return float(w.mean()) if len(w) else None
+
+
+def high_water_lines(t):
+    """Why the water was high at time t: the predicted tide, the moon, and the storm surge at that moment (not some other hour that day)."""
+    ph = _sources().get('pwm_tide')
     day = pd.Timestamp(t).normalize()
-    when = _when(t)
     out = []
-    at = lambda c: (df_local[c].asof(t) if c in df_local and df_local[c].notna().any() else None)
-    ok = lambda x: x is not None and x == x
-    wd, ws = at('wind_dir'), at('wind_ms')
-    dayw = lambda c, how: (getattr(df_local[c].loc[day:day + pd.Timedelta('23h59min')].dropna(), how)() if c in df_local else None)
-    ocean = _ocean(day)
-    if key == 'air_temp_c_max':
-        out.append(f'{when}.')
-        if ok(wd):
-            out.append(f'Wind from the {_dir(wd)}, off the land: no cool sea breeze.' if _offshore(wd)
-                       else f'Wind from the {_dir(wd)}, off the water, yet it still got this warm.')
-        if ocean and ocean[0]:
-            out.append(f'The sea offshore was {ocean[0]:.0f} °F.')
-    elif key == 'air_temp_c_min':
-        out.append(f'{when}' + (', before sunrise.' if t.hour < 8 else '.'))
-        if ok(ws) and ws < 1.5:
-            out.append('Almost no wind, so the coldest air settled near the ground.')
-        elif ok(wd) and ok(ws):
-            out.append(f'Wind from the {_dir(wd)} at {ws * 2.237:.0f} mph brought the cold air in.')
-        if ocean and ocean[0]:
-            out.append(f'The sea offshore was much warmer ({ocean[0]:.0f} °F), which keeps the coast milder than inland.')
-    elif key == 'rain_mm_sum':
-        g = dayw('gust_ms', 'max') if 'gust_ms' in df_local else None
-        if ok(g) and g * 2.237 >= 25:
-            gi = df_local['gust_ms'].loc[day:day + pd.Timedelta('23h59min')].idxmax()
-            gd = df_local['wind_dir'].asof(gi) if 'wind_dir' in df_local else None
-            out.append(f'A storm: gusts up to {g * 2.237:.0f} mph' + (f' from the {_dir(gd)}.' if ok(gd) else '.'))
-        p = dayw('pres_kpa', 'min') if 'pres_kpa' in df_local else None
-        if ok(p):
-            out.append(f'Air pressure fell to {p * 10:.0f} hPa (low pressure brings rain).')
-        if ocean and ocean[1] and ocean[1] >= 5:
-            out.append(f'Rough sea: waves up to {ocean[1]:.0f} ft offshore.')
-        riv = _river(day + pd.Timedelta('1D'))
-        if riv:
-            out.append('Next day: ' + riv[1] + '.')
-    elif key == 'gust_ms_max':
-        out.append(f'{when}' + (f', from the {_dir(wd)}.' if ok(wd) else '.'))
-        r = dayw('rain_mm', 'sum') if 'rain_mm' in df_local else None
-        if ok(r) and r > 2:
-            out.append(f'{r / 25.4:.2f} in of rain fell the same day.')
-        p = dayw('pres_kpa', 'min') if 'pres_kpa' in df_local else None
-        if ok(p):
-            out.append(f'Air pressure fell to {p * 10:.0f} hPa.')
-        if ocean and ocean[1]:
-            out.append(f'Waves up to {ocean[1]:.0f} ft offshore.')
-        sg = _surge(day)
-        if sg and sg[0] >= .5:
-            out.append(f'The wind piled the sea up {sg[0]:.1f} ft above the predicted tide at Portland.')
-    elif key == 'water_level_m_max':
-        out.append(f'{when}, at high tide.')
-        sg = _surge(day)
-        if sg:
-            out.append(f'Portland predicted a {sg[1]:.1f} ft high tide' + (', one of the highest of the month' if sg[1] >= 11 else '')
-                       + (f', and wind and low pressure added {sg[0]:.1f} ft more.' if sg[0] >= .4 else '.'))
-        rain = _rain3(day)
-        if rain and rain[0] >= .25:
-            out.append(f'{rain[0]:.2f} in of rain in the 3 days before.')
-    elif key == 'water_temp_c_max':
-        out.append(f'{when}' + (', after a day of sun.' if 12 <= t.hour < 19 else '.'))
-        a = _air(day, 'max')
-        if a:
-            out.append(f'Air up to {a[0]:.0f} °F {a[1]}.')
-    elif key == 'do_mgl_min':
-        out.append(f'{when}' + (': at night plants and algae use oxygen instead of making it.' if t.hour < 8 or t.hour >= 21 else '.'))
-        w = at('water_temp_c')
-        if ok(w):
-            out.append(f'The water was {_f(w):.0f} °F; warm water holds less oxygen.')
-        if value is not None and value < 5:
-            out.append('Below 5 mg/L fish start to get stressed.')
+    if ph is not None:
+        hi = (ph['pred_m'] * 3.28084).groupby(ph.index.normalize()).max()
+        if day in hi.index:
+            m = hi[(hi.index.year == day.year) & (hi.index.month == day.month)]
+            rank = int((m > hi[day] + .05).sum()) + 1
+            out.append(f'{"An" if int(hi[day]) in (8, 11) else "A"} {hi[day]:.1f} ft high tide was predicted at Portland' + (', the highest of the month.' if rank == 1 else ', one of the month’s highest.' if rank <= 5 else ', an ordinary one.'))
+    sg = _surge_at(t)
+    if sg is not None:
+        out.append(f'Wind and low pressure had raised the sea another {sg:.1f} ft just then.' if sg >= .5 else 'There was almost no storm surge at that moment: this was mostly the tide itself.')
+    return out
+
+
+def storm_reasons(t_peak, period=None, pres=None):
+    """What drove a wave-buoy storm: the wind over the 12 hours before the waves peaked, the pressure, swell from far off, and storm surge.
+    (Rain is left out: it comes with storms but does not make waves.)"""
+    t = pd.Timestamp(t_peak)
+    out, blow = [], None
+    ri = _sources().get('ram')
+    if ri is not None and 'ram_wind_speed' in ri:
+        w = ri.loc[t - pd.Timedelta('12h'):t]
+        if w['ram_wind_speed'].notna().sum() > 30:
+            th = np.radians(w['ram_wind_direction'])
+            deg = (np.degrees(np.arctan2((w['ram_wind_speed'] * np.sin(th)).mean(), (w['ram_wind_speed'] * np.cos(th)).mean())) + 360) % 360
+            blow, g = w['ram_wind_speed'].mean() * 2.237, w['ram_wind_gust'].max() * 2.237
+            sea = 35 <= deg <= 200
+            if blow >= 12:
+                out.append(f'Wind at Ram Island averaged {blow:.0f} mph from the {_dir(deg)} for the 12 hours before the peak, with gusts to {g:.0f} mph'
+                           + (': blowing in off the sea, it kept building the waves.' if sea else '. There is little open water in that direction, so these waves were built farther out to sea.'))
+            else:
+                out.append(f'The wind here was light (about {blow:.0f} mph), so these waves were built somewhere else.')
+    if period is not None and period == period and period >= 9 and (blow is None or blow < 12):
+        out.append(f'A wave every {period:.0f} seconds is long swell, the kind that travels in from a storm far out at sea.')
+    p = pressure_line(pres, t)
+    if p:
+        out.append(p)
+    x = _extra()
+    if x is not None:
+        w = x.loc[t - pd.Timedelta('12h'):t + pd.Timedelta('12h')].dropna()
+        if len(w) >= 12 and w.max() >= .8:
+            out.append(f'The same storm raised the sea at Portland {w.max():.1f} ft above the tide (storm surge).')
     return out[:4]
 
 
-def storm_reasons(start, hours, df_ram=None):
-    """Wave-buoy storms: what the weather and the sea level were doing."""
-    day = pd.Timestamp(start).normalize()
-    end = pd.Timestamp(start) + pd.Timedelta(hours=float(hours))
-    out = []
-    ri = _sources().get('ram')
-    if ri is not None and 'ram_wind_gust' in ri:
-        w = ri.loc[pd.Timestamp(start):end]
-        if len(w) > 10 and w['ram_wind_gust'].notna().any():
-            gi = w['ram_wind_gust'].idxmax()
-            out.append(f'Gusts up to {w["ram_wind_gust"].max() * 2.237:.0f} mph from the {_dir(w["ram_wind_direction"].asof(gi))} at Ram Island.')
-            r = w['ram_rain_mm'].sum() / 25.4
-            if r >= .1:
-                out.append(f'{r:.2f} in of rain fell during the storm.')
-    best = None
-    for k in range(int(float(hours) // 24) + 2):
-        sg = _surge(day + pd.Timedelta(days=k))
-        if sg and (best is None or sg[0] > best[0]):
-            best = sg
-    if best and best[0] >= .3:
-        out.append(f'The sea stood up to {best[0]:.1f} ft above the predicted tide at Portland (storm surge).')
-    return out[:3]
-
-
-SOURCES = ('What was going on, from the tide at the buoy, USGS Saco River flow at Cornish (usual = 1991–2020 median for the date), '
-           'UNE Ram Island or NOAA Portland weather, and NOAA buoy 44007 offshore.')
+SOURCES = ('What was going on, from the sensors on this page, the tide, USGS Saco River flow at Cornish (usual = 1991–2020 median for the time of year), '
+           'UNE Ram Island or NOAA Portland weather, the Camp Ellis wave buoy, and NOAA buoy 44007 offshore.')

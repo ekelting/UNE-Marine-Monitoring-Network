@@ -116,6 +116,8 @@ jobs:
       - run: pip install -r requirements.txt
       - name: 🏗️ Build every station page + the network home page
         run: python tools/build_all.py --out site
+      - name: 🔎 Check every page follows the site guide (warnings only)
+        run: python tools/check_consistency.py site || true
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

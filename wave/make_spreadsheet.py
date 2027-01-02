@@ -186,7 +186,7 @@ def build_xlsx(S, path, SS=None):
     wm.add_chart(b, f'A{tr + 3}')
     b2 = BarChart()
     b2.type = 'col'
-    b2.title, b2.y_axis.title = '⚡ Wave energy delivered each month', 'Wave energy (MJ per metre of coastline)'
+    b2.title, b2.y_axis.title = '⚡ Wave energy delivered each month', 'Wave energy (MJ per meter of coastline)'
     b2.x_axis.title = 'Month'
     b2.add_data(Reference(wm, min_col=12, max_col=12, min_row=3, max_row=end_m), titles_from_data=True)
     b2.set_categories(Reference(wm, min_col=1, min_row=4, max_row=end_m))
@@ -319,7 +319,7 @@ def build_xlsx(S, path, SS=None):
         ('Average peak period (Tp)', f'=AVERAGE({HR("C")})', 's', None,
          'Seconds between the dominant wave crests. Longer = more powerful swell.', '0.0'),
         ('Average wave power', f'=AVERAGE({HR("F")})', 'kW/m', None,
-         'Energy flowing past each metre of wave crest (deep-water estimate).', '0.00'),
+         'Energy flowing past each meter of wave crest (deep-water estimate).', '0.00'),
         ('Total wave energy', f'=SUM({HR("F")})/1000', 'MWh/m', f'=B{{r}}*1000/29',
          'Right-hand column ≈ days of electricity for a typical U.S. home (~29 kWh/day).', '0.0', '#,##0 "home-days"'),
         ('Lowest barometric pressure (hourly)', f'=MIN({HR("H")})', 'hPa', f'=B{{r}}*0.02953',
@@ -362,7 +362,7 @@ def build_xlsx(S, path, SS=None):
     c = wo.cell(row=row, column=2, value=1.5)
     c.fill, c.font, c.number_format, c.border = IN_FILL, _font(bold=True, color='0000FF'), '0.00', BOX
     wo.cell(row=row, column=4, value=f'=B{row}*3.28084').number_format = '0.0 "ft"'
-    wo.cell(row=row, column=5, value='Type any height in metres — the rows below update.').font = _font(italic=True, color='444444')
+    wo.cell(row=row, column=5, value='Type any height in meters — the rows below update.').font = _font(italic=True, color='444444')
     thr = row
     row += 1
     for label, f_, fmt in [('Hours above that height', f'=COUNTIF({B},">="&B{thr})', '#,##0'),
@@ -403,7 +403,7 @@ def build_xlsx(S, path, SS=None):
           ('Te — energy period', 'Period used to compute wave power; calculated from each wave spectrum.'),
           ('Direction', 'Compass direction the waves are coming FROM (0° = N, 90° = E).'),
           ('Swell vs. sea', 'Swell = long-period waves from distant storms (here: periods > 7.9 s); sea = short waves from local wind.'),
-          ('Wave power (kW/m)', 'Energy per second crossing each metre of wave crest.'),
+          ('Wave power (kW/m)', 'Energy per second crossing each meter of wave crest.'),
           ('* Wind', 'Estimated by the Spotter from the waves — not an anemometer measurement.')]
     for k, v in gl:
         wo.cell(row=row, column=1, value=k).font = _font(bold=True)

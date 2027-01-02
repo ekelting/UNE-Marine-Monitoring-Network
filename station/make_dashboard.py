@@ -22,7 +22,7 @@ import chartfit  # noqa: E402
 _sys.path.append(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', 'sonde'))
 import why  # noqa: E402
 
-# UNE colours for the measurement colours in each station's site.json (written before the palette change)
+# UNE colors for the measurement colors in each station's site.json (written before the palette change)
 _UNE = {'#eb6834': '#F26649', '#2a78d6': '#0096D6', '#1baf7a': '#2E9B80', '#4a3aa7': '#675894', '#eda100': '#F79026',
         '#008300': '#C4D82E', '#8a6d3b': '#81720F', '#0d366b': '#163E70'}
 for _v in bc.VARS:
@@ -35,7 +35,7 @@ SOIL_T = [[0, '#163E70'], [.25, '#0096D6'], [.5, '#7DB7D2'], [.65, '#FCE6B6'], [
 
 
 def month_ramp(v):
-    """Colour scale for a measurement's month bars: temperatures run cold to warm; others run from a pale tint to the chart colour."""
+    """Color scale for a measurement's month bars: temperatures run cold to warm; others run from a pale tint to the chart color."""
     if v['key'].endswith('temp_c') or v['key'].startswith('soil_t') or v['key'] == 'dewpt_c':
         return _TEMP_RAMP
     col = v.get('color') or '#0096D6'
@@ -188,6 +188,12 @@ def build_figs(S):
         if multi:
             lay[lname] = dict(orientation='h', x=1, xanchor='right', y=tops[i], yanchor='bottom', font=dict(size=11),
                               bgcolor='rgba(0,0,0,0)', itemsizing='constant', entrywidthmode='pixels')
+    import extras
+    if _os.path.basename(_os.path.normpath(_os.environ.get('BUOY_DIR', ''))) == 'old-orchard-beach-marsh':      # its spots are the legend: one strip on top for every panel
+        for t in tr:
+            t['showlegend'] = False
+        for k in [k for k in lay if k.startswith('legend')]:
+            lay.pop(k)
     figs['timeline'] = dict(data=tr, layout=lay)
 
     # ---------- day by day ----------
@@ -228,7 +234,7 @@ def build_figs(S):
             lay['yaxis' + ax] = dict(title=ttl, domain=[max(top - h, 0), top], anchor='x')
         figs['days'] = dict(data=tr, layout=lay)
 
-    # ---------- soil profile pictures: depth down the side, days across, colour = temperature or wetness ----------
+    # ---------- soil profile pictures: depth down the side, days across, color = temperature or wetness ----------
     st_k = sorted([v['key'] for v in bc.VARS if v['key'].startswith('soil_t_') and f'{v["key"]}_mean' in dy], key=lambda k: int(k.split('_')[-1]))
     sm_k = sorted([v['key'] for v in bc.VARS if v['key'].startswith('soil_moist_') and f'{v["key"]}_mean' in dy], key=lambda k: int(k.split('_')[-1]))
     if len(dy) > 1 and (len(st_k) > 1 or len(sm_k) > 1):
@@ -379,16 +385,30 @@ def _wq_reasons(key, how, t0, value, dfl):
     if k == 'cdom':
         day = pd.Timestamp(t0).normalize()
         out = [f'{pd.Timestamp(t0):%-I:%M %p}.']
-        riv, rain = why._river(day), why._rain3(day)
-        if riv:
-            out.append(riv[1] + (': more river water carrying tea-coloured material from marshes and forests.' if riv[0] > 1.2 else '.'))
-        if rain and rain[0] >= .25:
-            out.append(f'{rain[0]:.2f} in of rain in the 3 days before washed organic matter into the river.')
-        s_ = d['sal_psu'].asof(t0) if 'sal_psu' in d else None
-        if s_ is not None and s_ == s_:
-            out.append(f'Salinity was {s_:.1f} PSU' + (', fresher than usual: river water had reached the buoy.' if s_ < d['sal_psu'].median() - 1 else '.'))
+        riv, mix = why._river(day), why._mix(d, pd.Timestamp(t0))
+        if mix and mix[0] < mix[1] - 1:
+            out.append(f'Salinity was {mix[0]:.0f} PSU, fresher than that week\'s usual {mix[1]:.0f}: river water, stained like weak tea by marshes and forests, had reached the buoy.')
+            if riv:
+                out.append(riv[1] + '.')
+        else:
+            out.append('The water was not fresher than usual' + (f' ({mix[0]:.0f} PSU)' if mix else '') + ', so this was probably not river water. Algae and stirred-up bottom can also add organic matter.')
+            if riv and riv[0] > 1.2:
+                out.append(riv[1] + ', though.')
         return out[:4]
-    return why.reasons(f'{k}_{how}', t0, None if k == 'do' else value, d, tide, estuary=False)
+    out = why.reasons(f'{k}_{how}', t0, value, d, tide, estuary=False)
+    if k == 'do' and how == 'min':
+        p = _os.path.join(_os.environ.get('SITE_OUT', ''), 'camp-ellis', 'data', 'sensors_hourly.csv')
+        if _os.path.exists(p):
+            x = pd.read_csv(p, parse_dates=['time_local']).set_index('time_local')
+            c = [n for n in x if 'oxygen saturation' in n.lower()]
+            if c:
+                m = x[c[0]].resample('1D').min().dropna()
+                day = pd.Timestamp(t0).normalize()
+                w = m.loc[day - pd.Timedelta('2D'):day + pd.Timedelta('2D')]
+                if len(w):
+                    out.append(f'The oxygen sensor on the Camp Ellis buoy, about half a mile away, also hit its lowest of the record that week ({w.min():.0f}% full), so oxygen really was low then.' if w.min() <= m.nsmallest(5).max()
+                               else f'The oxygen sensor on the Camp Ellis buoy, about half a mile away, only fell to {w.min():.0f}% full that week, so this reading may be off.')
+    return out
 
 
 def _pill_names(df):
@@ -399,6 +419,8 @@ def _pill_names(df):
         if v['key'] not in df or v.get('agg') == 'dir':
             continue
         lab = v['label'].lower()
+        if bc.CFG.get('positions') and len(bc.CFG['positions']) > 4:      # many spots: name the measurement once, not once per spot
+            lab = _re.sub(r'(,| \().*$', '', lab)
         if _re.search(r'battery|volt|diag', lab):
             continue
         lab = _re.sub(r'\s+[\d.–-]+\s*(cm|in|m)\s*$', '', lab).strip()
@@ -408,7 +430,8 @@ def _pill_names(df):
             n[lab] = 0
         n[lab] = n.get(lab, 0) + 1
         out.setdefault(lab, None)
-    return [f'{k} at {n[k]} depths' if n[k] > 1 else k for k in out]
+    many = 'spots' if len(bc.CFG.get('positions') or []) > 4 else 'depths'
+    return [f'{k} at {n[k]} {many}' if n[k] > 1 else k for k in out]
 
 
 def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None, source_url=None):
@@ -463,12 +486,6 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     OOB = _slug == 'old-orchard-beach-marsh'
     if OOB:
         figs.pop('days', None)
-        f_ = extras.oob_tide(df)
-        if f_:
-            figs['oobtide'] = f_
-        f_ = extras.oob_distance()
-        if f_:
-            figs['oobdist'] = f_
         f_, S['oobhw'] = extras.oob_highwater(df)
         if f_:
             figs['oobhw'] = f_
@@ -556,7 +573,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
     me = dict(lat=bc.CFG['mooring_lat'], lon=bc.CFG['mooring_lon'], kind=bc.CFG.get('kind', 'wx'), label=bc.SITE_SHORT,
               sub=bc.CFG.get('station_desc', 'UNE monitoring station'))
     _pp = theme.POSITION_PHOTOS.get(_slug, [])
-    pieces = [dict(p, photo=(f'../img/instr/{_pp[i]}.jpg' if i < len(_pp) and _pp[i] else '')) for i, p in enumerate(bc.CFG.get('positions') or [])]
+    pieces = [dict(p, color=(extras.SPOT_COL[i] if len(bc.CFG['positions']) == len(extras.SPOT_COL) else ''), photo=(f'../img/instr/{_pp[i]}.jpg' if i < len(_pp) and _pp[i] else '')) for i, p in enumerate(bc.CFG.get('positions') or [])]
     mapdata = mapjs.mapdata(me, bc.SISTER_SITES, zoom=11, pieces=pieces)
     here = {}
     for v in bc.VARS:
@@ -601,11 +618,10 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         e_, s_ = S['df'].index.max(), S['df'].index.max() - pd.Timedelta(days=30)
         ov = theme.panel('A typical day lately' if not bc.CFG.get('offline') else 'A typical day, last month on the water',
                          f'{s_:%b %-d} – {e_:%b %-d, %Y}.' if bc.CFG.get('offline') else 'The last 30 days.', theme.insight_list(theme.H(wqfull.typical(S['df'])), 6))
-    elif OOB and 'oobtide' in figs:
-        ov = (theme.panel('The tide moving up the marsh', 'The last 3 days at each spot, from the ocean side of the New Salt Road tide gate (darkest) up the marsh to Casco Avenue (lightest). '
-                          'Gaps are low tide, when the water drops below a sensor.', '<div id="oobtide" class="chart"></div>', wide=True)
-              + (theme.panel('Where the spots are', 'Each numbered spot, measured along the marsh from the tide gate.', '<div id="oobdist" class="chart" style="min-height:0"></div>', wide=True)
-                 if 'oobdist' in figs else ''))
+    elif OOB:
+        days_ = (S['df'].index.max() - S['df'].index.min()).days
+        ov = theme.panel('A typical day lately', 'The last 30 days.' if days_ >= 29 else f'{st["first"]:%B %-d}, when it started, to today.',
+                         theme.insight_list(theme.unitize(theme.H(extras.oob_typical(S['df'], S.get('oobgate') or {}))), 6))
     else:
         ov = theme.panel('What the data says', '', theme.insight_list(cards, 5))
     ov = (ov
@@ -615,8 +631,9 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         theme.recent_range(figs['timeline'])
     tabs = [('overview', 'overview', f'<div class="panels">{ov}</div>'),
             ('recent', 'recent', '<div class="panels">' + theme.panel('Every reading',
-'The last 30 days.'
-                + (' Rain bars are hourly totals.' if 'rain_mm' in df and df['rain_mm'].notna().any() else ''), '<div id="timeline" class="chart"></div>', wide=True) + '</div>')]
+                ('The last 30 days.' if (S['df'].index.max() - S['df'].index.min()).days >= 29 else f'{st["first"]:%B %-d}, when it started, to today.')
+                + (' The spots run up the marsh from the tide gate, and each color is the same spot in every chart.' if OOB else '')
+                + (' Rain bars are hourly totals.' if 'rain_mm' in df and df['rain_mm'].notna().any() else ''), (extras.oob_spot_legend(S['df']) if OOB else '') + '<div id="timeline" class="chart"></div>', wide=True) + '</div>')]
     pat = ''
     if has('windcal'):
         pat += theme.panel('Wind, day by day', 'One arrow per day, newest month at the top. Each arrow points the way the wind blew, and the bigger the arrow, the windier the day: '
@@ -624,9 +641,9 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                            '<div id="windcal" class="chart"></div><button type="button" class="seg" id="wc-all" hidden style="margin-top:8px"></button>', wide=True)
     if has('rose'):
         pat += theme.panel('Where the wind comes from', ('How often the steady wind (left wedge) and the gusts (right wedge) come from each direction. Wind under ' + wxfull._cv(0.447, 'speed', 9, 'm/s') + ' has no clear direction and is left out. '
-                           if S.get('wxD') is not None else 'Each wedge shows how often the wind blows from that direction; colours show how strong. ')
+                           if S.get('wxD') is not None else 'Each wedge shows how often the wind blows from that direction; colors show how strong. ')
                            + 
-                           'Distance from the centre = % of the time.', '<div id="rose" class="chart"></div>', wide=True)
+                           'Distance from the center = % of the time.', '<div id="rose" class="chart"></div>', wide=True)
     if has('pools'):
         pat += theme.panel('The vernal pools', 'Daily water depth in vernal pools 23 and 24, with daily rain hanging from the top. Vernal pools fill with rain and snowmelt '
                            'and usually dry out in summer, which keeps fish out and makes them nurseries for frogs and salamanders.', '<div id="pools" class="chart"></div>', wide=True)
@@ -681,6 +698,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                            + (f" Every tide is also a mix of regular “beats” set by the Moon and Sun (bars below); together they explain {(S.get('fp') or {}).get('r2', 0) * 100:.0f}% of the marsh’s ups and downs. "
                               'The shallow-water beats (M4, M6) show the narrow channel squeezing the tide, so it rises faster than it falls.' if has('fp2') else ''),
                            '<div id="coast" class="chart"></div>' + ('<div id="fp2" class="chart" style="min-height:0"></div>' if has('fp2') else ''), wide=True)
+    pat += '<!--xp:patterns-->'          # charts that need more than one station's data are added here by web/newplots.py
     if pat:
         tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
     # big events: the days that stood out
@@ -696,6 +714,11 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         if v is None or key not in df or not df[key].notna().any():
             continue
         ser = dfl[key].dropna()
+        for q in bc.CFG.get('doubtful', []):              # readings that cannot be trusted for a record (the note says why)
+            if key in q['vars']:
+                ser = ser[ser.index < pd.Timestamp(q['from']).tz_localize(None)] if q.get('from') else ser.iloc[:0]
+        if not len(ser):
+            continue
         d = getattr(ser.resample('1D'), how)().dropna()   # Maine calendar days
         top = d.nsmallest(3) if how == 'min' else d.nlargest(3)
         groups.append((label, [(f'{t:%b %-d, %Y}', cv(x, v, 2) if how == 'sum' else cv(x, v)) for t, x in top.items()]))
@@ -707,12 +730,12 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                 lines = (_wq_reasons(key, how, t0, float(top.iloc[0]), dfl) if WQ else
                          wxfull.forest_reasons(f'{key}_{how}', t0, dfl, S['wxD']) if S.get('wxD') is not None
                          else envfull.reasons(f'{key}_{how}', t0, dfl, S['envD']) if ENV
-                         else why.station_reasons(f'{key}_{how}', t0, float(top.iloc[0]), dfl))
+                         else [])
             except Exception as e:   # context is a nice-to-have: never break the page over it
                 print(f'::warning::why {label}: {e}')
                 lines = []
             if lines:
-                backs[label] = (f'Why {day0:%b %-d}?', lines, ('What was going on, from this station\'s own sensors.' if wxfull.self_sky() else 'What was going on, from this station\'s own sensors and the sunshine at '
+                backs[label] = (f'Why {day0:%b %-d}?', lines, ('What was going on, from this station\'s own sensors, the Camp Ellis buoy, and NOAA Portland weather.' if wxfull.self_sky() else 'What was going on, from this station\'s own sensors, the Camp Ellis buoy’s barometer, and the weather at '
                                 + bc.CFG['open_sky'].get('name', 'a nearby station') + '.') if S.get('wxD') is not None else envfull.SOURCES if ENV else why.SOURCES)
                 if WQ:
                     backs[label] = (backs[label][0], backs[label][1], why.SOURCES)
@@ -726,13 +749,17 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                     backs['Biggest tide range'] = (f'Why {tr_.index[0]:%b %-d}?', lines, envfull.SOURCES)
             except Exception as e:
                 print(f'::warning::why tide range: {e}')
+    if OOB:
+        groups, backs = extras.oob_records(dfl, groups, backs)
     big = theme.record_cards('Days that stood out', 'The most extreme day for each measurement since the station started, with the next two underneath (daily highs, lows, and totals).'
                              + (' Tap a card to see why.' if backs else ''), groups, backs)
     if OOB and 'oobhw' in figs:
         cut_ = (S.get('oobhw') or {}).get('cut')
-        big = theme.panel('Highest water so far, all the way up the marsh', 'Each dot is a spot\'s highest water since the station started, placed at its distance from the tide gate, with a typical day\'s high tide dashed underneath. '
+        big = theme.panel('Highest water so far, all the way up the marsh', 'Each dot is a spot\'s highest water since the station started, in order up the marsh from the tide gate, with a typical day\'s high tide dashed underneath. '
                           + (f'The gate took {theme.uv(cut_, "len", 2, 1, "%.1f ft" % (cut_ * 3.28084))} off the biggest tide; ' if cut_ else '')
                           + 'past the gate the high water is nearly level all the way up the marsh.', '<div id="oobhw" class="chart"></div>', wide=True) + big
+    if big and bc.CFG.get('doubtful'):
+        big += theme.panel('Left out of the record days', '', ''.join(f'<p>{esc(q["note"])}</p>' for q in bc.CFG['doubtful']), wide=True)
     if big:
         tabs.append(('big-events', 'big events', f'<div class="panels">{big}</div>'))
     full = ''
@@ -786,10 +813,10 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
         full += theme.panel('Month by month', '', envfull.month_by_month(S['envD']), wide=True)
     elif OOB:
         full += theme.panel('Day by day', '', extras.oob_every_day(df), wide=True)
-        full += theme.panel('Month by month', '', extras.oob_month_by_month(mmeas), wide=True)
+        full += theme.panel('Month by month', '', extras.oob_month_by_month(df), wide=True)
     else:
         full += theme.panel('Month by month', '', theme.month_picker('mo', mmeas), wide=True)
-    tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
+    tabs.append(('full-record', 'full record', f'<div class="panels">{full}<!--xp:full--></div>'))
     dl_links = ''.join(f'<a href="{esc(h)}" download>{esc(lbl)} ↓</a>' for lbl, h in (downloads or []))
     DATA = (f'<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
             f'<span class="sub">Every reading since {st["first"]:%B %-d, %Y}</span><span class="r">{theme.dl_menu(dl_links)}</span></div>'
@@ -832,7 +859,7 @@ def build_html(S, path, plotly_src, downloads=None, notice='', archive_url=None,
                         '<div class="card"><div id="windcal" class="chart"></div>'
                         '<button type="button" class="seg" id="wc-all" hidden style="margin-top:8px"></button></div></section>') if has('windcal') else '',
         '%%ROSE%%': ('<section><h2>🧭 Where the wind comes from</h2><p class="lede">Each wedge shows how often the wind blows from that '
-                     'direction; colours show how strong. Distance from the centre = % of the time.</p>'
+                     'direction; colors show how strong. Distance from the center = % of the time.</p>'
                      '<div class="card"><div id="rose" class="chart"></div></div></section>') if has('rose') else '',
         '%%HOWTO%%': (('<li>This page updates itself <b>every hour</b> from LI-COR Cloud, where the station sends its readings. All times are Eastern (EST/EDT).</li><li>The full record from this and every other station is in <a href="https://une.box.com/s/6gm2pq078kwrdsxzy94zenltzu4gppmy">our Box folder</a>, and archived with a DOI on <a href="https://doi.org/10.5281/zenodo.25543061">Zenodo</a> for citing.</li>'
                        if bc.CFG.get('licor') else
@@ -1015,7 +1042,10 @@ let mapMode='street';
 try{ mapMode = localStorage.getItem('buoy-map') || 'street'; }catch(e){}
 // "Every reading": more than ~5 weeks on screen shows daily averages (with each day's low-high band) and daily rain
 // totals; zooming in to 5 weeks or less shows every reading. Flipping is just a visibility change, so it is instant.
-let TL_MODE='daily', TL_RANGE=null;
+let TL_RANGE=(ORIG.timeline&&ORIG.timeline.layout.xaxis&&ORIG.timeline.layout.xaxis.range||null), TL_MODE=TL_RANGE?'raw':'daily';
+if (TL_RANGE) TL_RANGE=TL_RANGE.slice();
+const TL_OFF=new Set();      // measurements switched off in the legend above the chart (stations with several spots)
+const tlOn=(t,mode)=> !(t.uid && /^[dr]:/.test(t.uid)) || ((t.uid[0]==='d')===(mode==='daily') && !TL_OFF.has(t.uid.split(':')[1]));
 const tParse=x=>Date.parse(String(x).replace(' ','T'));
 function tlZoom(el, ev){
   let span;
@@ -1027,7 +1057,7 @@ function tlZoom(el, ev){
   const mode = span>35 ? 'daily' : 'raw';
   if (mode!==TL_MODE){
     TL_MODE=mode;
-    Plotly.restyle(el, {visible: el.data.map(t=> t.uid && /^[dr]:/.test(t.uid) ? ((t.uid[0]==='d')===(mode==='daily')) : (t.visible===undefined ? true : t.visible))});
+    Plotly.restyle(el, {visible: el.data.map(t=> t.uid && /^[dr]:/.test(t.uid) ? tlOn(t,mode) : (t.visible===undefined ? true : t.visible))});
   }
   tlFitY(el);
 }
@@ -1068,6 +1098,9 @@ function soilUnits(f, L, us){
   Object.assign(L.yaxis,{tickvals:ticks, ticktext:ticks.map(v=>String(rd(v))), range:[bottom,0], autorange:false, title:{text:'depth ('+lu+')'}});
   if (M.layers && L.yaxis2) L.yaxis2.title=Object.assign({}, L.yaxis2.title||{}, {text:'rain ('+lu+')'});
 }
+document.querySelectorAll('.spotleg button').forEach(b=>b.onclick=()=>{ const on=b.getAttribute('aria-pressed')!=='true', el=document.getElementById('timeline'); b.setAttribute('aria-pressed',on);
+  b.dataset.keys.split(',').forEach(k=>on?TL_OFF.delete(k):TL_OFF.add(k));
+  Plotly.restyle(el,{visible:el.data.map(t=>tlOn(t,TL_MODE))}).then(()=>tlFitY(el)); });
 function render(){
   for (const id of Object.keys(ORIG)){
     const el=document.getElementById(id); if(!el) continue;
@@ -1082,7 +1115,7 @@ function render(){
     }
     const L=themed(JSON.parse(sub(JSON.stringify(f.layout))));
     if (id==='timeline'){   // daily averages when zoomed out, every reading when zoomed in (see tlZoom below)
-      for (const t of f.data) if (t.uid && /^[dr]:/.test(t.uid)) t.visible = (t.uid[0]==='d') === (TL_MODE==='daily');
+      for (const t of f.data) if (t.uid && /^[dr]:/.test(t.uid)) t.visible = tlOn(t,TL_MODE);
       if (TL_RANGE) { L.xaxis.range=TL_RANGE.slice(); L.xaxis.autorange=false; } }
     if (id==='windcal'){   // wind calendar: show the latest 12 months unless "show all" is on
       if (curTheme()==='dark') f.data[0].marker.color='#7fb2f0';
@@ -1112,6 +1145,7 @@ function render(){
     if (L.meta && L.meta.soil){ soilUnits(f, L, unit==='us'); el.style.height=L.height+'px'; }
     const cfg = L.map ? {responsive:true,displaylogo:false,modeBarButtonsToRemove:['lasso2d','select2d']} : chartFit(el, f, L);
     try { Plotly.react(el,f.data,L,cfg); } catch(e){ console.error(id,e); }
+    if (id==='timeline' && TL_RANGE) tlFitY(el);
     if (id==='timeline' && !el._tlHook && el.on){ el._tlHook=true; el.on('plotly_relayout', ev=>tlZoom(el, ev)); }
   }
   document.querySelectorAll('.cv').forEach(el=>{ const v=parseFloat(el.dataset.v), c=el.dataset.c, d9=el.dataset.d==='9', d=d9?(unit==='us'?0:1):+(el.dataset.d||1); if(isNaN(v)) return;

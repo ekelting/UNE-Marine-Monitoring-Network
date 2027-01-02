@@ -23,7 +23,7 @@ E = {
                  'Drinking water ≈ 0. Brackish (mixed) water ≈ 5–18. Open Gulf of Maine ≈ 31–33. Sudden drops usually follow heavy rain.'),
     'do': ('🫧', 'Dissolved oxygen',
            'Oxygen gas dissolved in the water — the oxygen that fish, crabs, clams, and worms breathe through their gills or skin. '
-           'Shown in mg/L (milligrams per litre), and sometimes as % saturation: 100% means the water holds as much oxygen as it '
+           'Shown in mg/L (milligrams per liter), and sometimes as % saturation: 100% means the water holds as much oxygen as it '
            'naturally can at that temperature and saltiness.',
            'Low oxygen stresses or kills marine life. It drops when water is warm, still, or full of decaying plant material, '
            'and it swings up and down every day because algae make oxygen in sunlight and everything uses it up at night.',
@@ -31,7 +31,7 @@ E = {
            'Saturation above 100% means algae are photosynthesising hard.'),
     'chl': ('🌿', 'Chlorophyll',
             'The green pigment inside microscopic floating algae (phytoplankton). The sensor shines blue light into the water and '
-            'measures how much the chlorophyll glows back. Units: µg/L (micrograms per litre).',
+            'measures how much the chlorophyll glows back. Units: µg/L (micrograms per liter).',
             'Phytoplankton are the base of the ocean food web — and they make about half of the oxygen on Earth. Too much, though, '
             'can mean a bloom that later uses up oxygen as it decays, and a few kinds of algae are toxic.',
             'Under ~2 µg/L: clear, low-algae water. 2–10: normal coastal levels. Above ~10: bloom conditions.'),
@@ -42,7 +42,7 @@ E = {
             'often before bacteria tests come back from a lab. It helps decide when to check shellfish beds or swimming beaches.',
             'Watch for changes, not the number itself: these sensors are not calibrated to an absolute scale (they can even read below '
             'zero). A sharp rise above the usual level, especially after rain, is the thing to notice.'),
-    'cdom': ('🍵', 'CDOM (coloured dissolved organic matter)',
+    'cdom': ('🍵', 'CDOM (colored dissolved organic matter)',
              'The "tea" in the water: dissolved bits of decaying leaves, marsh grass, and soil that tint water yellow-brown. The sensor '
              'measures how much it glows under ultraviolet light, in ppb (parts per billion, quinine-sulfate equivalents).',
              'CDOM mostly comes from land — rivers, marshes, and runoff — so it is a handy tracer of fresh water reaching the bay. It also '
@@ -85,7 +85,7 @@ E = {
                  'Direction decides which beaches take the hit and which way sand is pushed along the shore.',
                  '"E" means waves rolling in from the east.'),
     'wave_energy': ('⚡', 'Wave energy',
-                    'How much energy the waves carry toward shore, per metre (or foot) of coastline. It grows with the square of wave height '
+                    'How much energy the waves carry toward shore, per meter (or foot) of coastline. It grows with the square of wave height '
                     'and with the period.',
                     'It is the best single measure of how hard the ocean is working on the coast — useful for erosion studies.',
                     '1 kWh ≈ running a microwave for an hour.'),
@@ -117,7 +117,7 @@ E = {
     'radar_motion': ('🎨', 'Motion',
                      'How much each spot\'s radar echo changes during the 5-minute scan. Moving water flickers constantly; land and rocks barely change.',
                      'Motion is how the radar maps where the water is active, and it feeds the "Zones" map and the whitewater measurement.',
-                     'On the Motion map, warm colours = lots of change (waves, surf, boats); cool or clear = steady (land, sheltered water).'),
+                     'On the Motion map, warm colors = lots of change (waves, surf, boats); cool or clear = steady (land, sheltered water).'),
     'radar_zones': ('🗺️', 'Zones',
                     'SeaSignals sorts every spot the radar can see into land, open sea, "active" water (bright and moving — like breaking waves), '
                     'and shadow (places hidden behind islands or the shore, which the radar cannot see).',

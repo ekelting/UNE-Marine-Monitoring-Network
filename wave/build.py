@@ -99,6 +99,9 @@ def main():
     hr = L(S['hourly'].copy())
     hr.index.name = 'time_local'
     hr.round(4).to_csv(os.path.join(a.out, 'data', 'hourly.csv'))
+    import json as _json                       # times the buoy was dragged well away from its spot: the analyses leave them out
+    _loc = lambda t: bc.naive(pd.DataFrame(index=pd.DatetimeIndex([t]))).index[0].strftime('%Y-%m-%d %H:%M')  # noqa: E731
+    _json.dump([[_loc(x), _loc(y)] for x, y in (bd.qc.get('moved') or [])], open(os.path.join(a.out, 'data', 'away.json'), 'w'))
     S['daily'].round(4).to_csv(os.path.join(a.out, 'data', 'daily.csv'))
     S['monthly'].round(4).to_csv(os.path.join(a.out, 'data', 'monthly.csv'), index=False)
     ev = S['storms'].copy()
@@ -106,7 +109,7 @@ def main():
         for c in ['start', 'end', 'peak_time']:
             ev[c] = ev[c].dt.strftime('%Y-%m-%d %H:%M')
     ev.round(3).to_csv(os.path.join(a.out, 'data', 'storms.csv'), index=False)
-    downloads = [('📊 Spreadsheet (.xlsx)', xlsx), ('⬇️ Daily CSV', 'data/daily.csv'), ('⬇️ Hourly CSV', 'data/hourly.csv'),
+    downloads = [('📊 Spreadsheet (.xlsx)', xlsx), ('⬇️ Daily CSV', 'data/daily.csv'), ('⬇️ Hourly CSV', 'data/hourly.csv'), ('⬇️ Monthly CSV', 'data/monthly.csv'),
                  ('⬇️ Storms CSV', 'data/storms.csv')]
     if SS.get('has'):
         sh = L(SS['hourly'].copy())

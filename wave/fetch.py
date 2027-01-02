@@ -255,6 +255,10 @@ def fetch_sensors(api, start, end):
     return pd.DataFrame([{k: it.get(k) for k in keep} for it in items])
 
 
+def _saved(save, df, *a):
+    return save(df, *a) if len(df) else 0
+
+
 # ------------------------------------------------------------------ main --
 def main():
     ap = argparse.ArgumentParser()
@@ -295,6 +299,33 @@ def main():
     safe('pressure', lambda: walk('baro', 1, fetch_baro, lambda d: merge_daily(d, 'baro', ['Epoch Time', 'Processing Source'])))
     safe('sensors', lambda: walk('sensors', 1, fetch_sensors,
                                  lambda d: merge_daily(d, None, ['timestamp', 'sensorPosition', 'data_type_name'], 'sensors', 'sensors')))
+
+    def refill():
+        """Ask Sofar once more about every long gap in the stored record, in case the data arrived late."""
+        asked = st.setdefault('gaps_asked', {})
+        cols = []
+        for f in bc.find_csvs(DATA):
+            if 'Epoch Time' in pd.read_csv(f, nrows=0).columns:
+                cols.append(pd.read_csv(f, usecols=['Epoch Time'])['Epoch Time'])
+        if not cols:
+            return
+        t = pd.Series(pd.to_datetime(pd.to_numeric(pd.concat(cols), errors='coerce').dropna().unique(), unit='s', utc=True)).sort_values().reset_index(drop=True)
+        d = t.diff()
+        for i in d.index[d > pd.Timedelta('3h')]:
+            g0, g1 = t[i - 1], t[i]
+            if iso(g0) in asked or time.time() > t_stop:
+                continue
+            n, a_ = 0, g0
+            while a_ < g1:
+                b_ = min(a_ + pd.Timedelta('1D'), g1)
+                n += _saved(merge_daily, fetch_waves(api, a_, b_), 'waves', ['Epoch Time', 'Processing Source'])
+                n += _saved(merge_daily, fetch_baro(api, a_, b_), 'baro', ['Epoch Time', 'Processing Source'])
+                n += _saved(merge_daily, fetch_sensors(api, a_, b_), None, ['timestamp', 'sensorPosition', 'data_type_name'], 'sensors', 'sensors')
+                a_ = b_
+            asked[iso(g0)] = int(n)
+            save_state(st)
+            print(f'   gap {iso(g0)} → {iso(g1)}: Sofar sent {n} rows')
+    safe('gaps', refill)
 
     def status():
         s = fetch_status(api)

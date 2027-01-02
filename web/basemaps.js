@@ -2,9 +2,9 @@
    UNEBASE(mode, dark, metric) returns a Leaflet layer for:
      'street'    Esri's ocean map (depth shading) while zoomed out; past zoom 13, where that map has no detail
                  along this coast ("Map data not yet available"), it switches by itself to Esri's street map.
-                 Dark theme: Esri's dark grey map, enlarged past its last detailed level instead of erroring.
+                 Dark theme: Esri's dark gray map, enlarged past its last detailed level instead of erroring.
      'satellite' Esri World Imagery with place and road names on top, sharp down to docks and buildings.
-     'chart'     NOAA's nautical chart (soundings and depth contours, in feet or metres).
+     'chart'     NOAA's nautical chart (soundings and depth contours, in feet or meters).
    Also accepts the older names 'map' (= street). */
 (function () {
   const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';

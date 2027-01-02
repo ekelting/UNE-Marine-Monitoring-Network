@@ -45,13 +45,15 @@ STORM_MIN_HOURS = 6       # ... for at least this many hours
 STORM_MERGE_GAP_H = 6     # dips shorter than this are merged into one event
 CALM_HS_M = 0.3           # "glassy" threshold used for calm streaks
 SETTLE_HOURS = 6          # after the buoy first stays on its mooring, wait this long before trusting sensor readings
-# the "wave vibe" scale used on the dashboard (upper limit of Hs in metres, emoji, name, description)
+# the "wave vibe" scale used on the dashboard (upper limit of Hs in meters, emoji, name, description)
 VIBES = [(0.3, '😴', 'Glassy', 'Flat, lake-like water.'),
          (0.6, '🙂', 'Gentle', 'Small, easy waves.'),
          (1.0, '🌊', 'Lively', 'Noticeable waves rolling in.'),
          (1.5, '💪', 'Rough', 'Big for this bay — whitecaps likely.'),
          (2.5, '⚠️', 'Stormy', 'Storm waves — erosion weather.'),
          (99, '🌀', 'Huge storm', 'Among the biggest seas this buoy sees.')]
+AT_SEA_M = 2000           # farther than this from the usual mooring = ashore, at the dock, or in transit: dropped
+CARRIED_MS = 1.0          # faster than this between fixes = on a boat
 OFF_STATION_M = 150       # positions farther than this from the mooring = deployment/transit, dropped
 RHO_G2_64PI = 1025 * 9.81 ** 2 / (64 * math.pi) / 1000  # kW/m per (m^2 s) = 0.49
 
@@ -177,7 +179,7 @@ def load_all(root, cache_dir=None, verbose=True):
 
 
 def wave_power_kw_m(hs, te, depth=None):
-    """Wave energy flux P = E·Cg (kW per metre of crest). Uses finite-depth linear theory when the site
+    """Wave energy flux P = E·Cg (kW per meter of crest). Uses finite-depth linear theory when the site
     depth is known (site.json depth_m), otherwise the deep-water limit ρg²Hs²Te/64π."""
     depth = DEPTH_M if depth is None else depth
     hs, te = np.asarray(hs, float), np.asarray(te, float)
@@ -204,6 +206,22 @@ class BuoyData:
     qc: dict = field(default_factory=dict)
 
 
+def _carried(raw):
+    """Times when the buoy was moving faster than a current could take it (on a boat), with an hour either side to settle."""
+    p = raw.dropna(subset=['lat', 'lon']).groupby('t')[['lat', 'lon']].first().sort_index()
+    if len(p) < 3:
+        return []
+    k = math.cos(math.radians(float(p['lat'].median())))
+    step = np.hypot(p['lat'].diff() * 111_320, p['lon'].diff() * 111_320 * k)
+    dt = p.index.to_series().diff().dt.total_seconds()
+    fast = p.index[((step / dt > CARRIED_MS) & (step > 300)).values]
+    bad = pd.Series(False, index=p.index)
+    for t in fast:
+        t_prev = p.index[max(p.index.get_loc(t) - 1, 0)]
+        bad[(p.index >= t_prev - pd.Timedelta('1h')) & (p.index <= t + pd.Timedelta('1h'))] = True
+    return raw['t'][raw['t'].isin(p.index[bad.values])].unique()
+
+
 def clean(raw, spec, files):
     qc = {}
     raw = raw.drop_duplicates(subset=['t', 'src', 'hs', 'pres'])
@@ -217,7 +235,9 @@ def clean(raw, spec, files):
     dist = np.hypot((raw['lat'] - lat0) * 111_320,
                     (raw['lon'] - lon0) * 111_320 * math.cos(math.radians(lat0)))
     raw = raw.assign(dist_m=dist)
-    off = raw['dist_m'] > OFF_STATION_M
+    # Left out only when the buoy was not measuring the bay's waves: ashore or at the dock, or being carried by a boat. A buoy that a
+    # storm has dragged along the bottom, or that floats free nearby, still measures real waves, so those readings stay.
+    off = (raw['dist_m'] > AT_SEA_M) | raw['t'].isin(_carried(raw))
     qc['off_station_rows'] = int(off.sum())
     qc['mooring_lat'], qc['mooring_lon'] = float(lat0), float(lon0)
     # when did the buoy settle on its mooring? = start of the first 12 h stretch with every fix on station
@@ -229,6 +249,16 @@ def clean(raw, spec, files):
     qc['settled_utc'] = settled + pd.Timedelta(hours=SETTLE_HOURS)
     raw = raw[~off]
     raw = raw[raw['t'] >= settled]
+    # where the anchor was at the time (it can shift in a storm), for the page's distance-from-anchor number
+    fx = raw.dropna(subset=['lat']).groupby('t')[['lat', 'lon']].first().sort_index()
+    a = fx.rolling('3D', min_periods=1).median()
+    away = np.hypot((fx['lat'] - a['lat']) * 111_320, (fx['lon'] - a['lon']) * 111_320 * math.cos(math.radians(lat0)))
+    raw = raw.assign(dist_m=raw['t'].map(away))
+    # dragged: hours spent well away from the usual spot, told on the page
+    moved = fx[np.hypot((fx['lat'] - lat0) * 111_320, (fx['lon'] - lon0) * 111_320 * math.cos(math.radians(lat0))) > 400]
+    if len(moved):
+        cut = (moved.index.to_series().diff() > pd.Timedelta('36h')).cumsum()
+        qc['moved'] = [(g.index[0], g.index[-1]) for _, g in moved.groupby(cut) if g.index[-1] - g.index[0] > pd.Timedelta('12h')]
 
     # --- wave rows: prefer 15-min "hdr" estimates, fill gaps with 30-min onboard ones
     w = raw.dropna(subset=['hs'])
@@ -580,8 +610,8 @@ def insights(S):
 
     # energy fun fact
     homes_days = st['energy_mwh_m'] * 1000 / 29
-    out.append(("⚡", f"~{st['energy_mwh_m']:.1f} MWh of wave energy per metre of coastline",
-                f"That's the energy that rolled past each metre-wide strip of the buoy site since deployment — roughly what a typical U.S. home "
+    out.append(("⚡", f"~{st['energy_mwh_m']:.1f} MWh of wave energy per meter of coastline",
+                f"That's the energy that rolled past each meter-wide strip of the buoy site since deployment — roughly what a typical U.S. home "
                 f"uses in {homes_days:.0f} days. (Estimate; treat as ballpark.) The buoy has ridden an estimated "
                 f"{st['n_waves'] / 1e6:.1f} million waves."))
 
@@ -609,7 +639,9 @@ def qc_notes(S):
         + "). These jump up for one 15-min sample and immediately back down — typical of the buoy being yanked by its mooring, "
           "hit by debris/ice, or a processing glitch, not real waves.",
         f"{q['tp_over_22s']} peak-period values above 22 s were blanked (implausible for this sheltered bay; usually low-frequency noise).",
-        f"{q['off_station_rows']} rows logged during deployment (buoy more than {OFF_STATION_M * 3.28084:.0f} ft from its mooring) were dropped.",
+        f"{q['off_station_rows']} rows logged ashore, at the dock, or on a boat were dropped. Readings from a buoy dragged or adrift nearby are kept.",
+        *([f"Storms moved this buoy: {'; '.join(f'{local(pd.DatetimeIndex([x]))[0]:%b %-d} to {local(pd.DatetimeIndex([y]))[0]:%b %-d, %Y}' for x, y in q['moved'])}. "
+           "It still measured real waves, from a spot up to about a mile from its usual one, so those readings are kept."] if q.get('moved') else []),
         "Wind speed/direction are estimated by the Spotter from the wave spectrum, not measured by an anemometer — "
         "they are unreliable in light winds and in sheltered water.",
         (f"Wave power/energy use linear wave theory for a water depth of {DEPTH_M * 3.28084:.0f} ft (P = E·Cg), with the energy period Te "

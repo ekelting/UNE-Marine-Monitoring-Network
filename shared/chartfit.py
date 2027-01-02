@@ -5,7 +5,7 @@ the width it is drawn at, so the same figure reads well on a phone and on a lapt
   chartFit(el, f, L)   call just before Plotly.react(el, f.data, L, cfg); changes f.data / L in place and returns cfg
 
 What it does on narrow screens (chart narrower than 600 px):
-  - hides Plotly's floating toolbar, which otherwise sits on top of legends, buttons and colour-bar titles
+  - hides Plotly's floating toolbar, which otherwise sits on top of legends, buttons and color-bar titles
   - puts a wind/wave/current rose's legend directly under the rose and sizes the chart to fit, with no empty gap
   - single legends become a compact horizontal block above the plot; faint "(hourly)" lines drop out of the legend
   - month-by-month bar/box charts label every few months with a short name, written flat instead of sideways

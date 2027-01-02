@@ -26,11 +26,16 @@ CAL_CSS = """<style>
 .wxcal .c.x{background:transparent;border:1px dashed #D7DCDE}
 @media (max-width:640px){.wxdays,.wxcal{grid-template-columns:30px repeat(31,minmax(0,1fr));gap:1.5px}.wxdays span{font-size:8px}.wxcal .m{font-size:11px}.wxcal .c{border-radius:2px}}
 .chart-svg text{font-family:Figtree,system-ui,sans-serif}
+.only-n{display:none!important}@media(max-width:640px){.only-w{display:none!important}.only-n{display:block!important}}
+.stack{display:grid;gap:20px;align-content:start}
+.qtbl .pl{display:inline-block}
+@media(max-width:640px){svg.chart-svg[width]{overflow:visible}svg.chart-svg[width] text{font-size:24px}svg.chart-svg[width] polyline{stroke-width:4px}svg.chart-svg[width] text[transform]{display:none}}
 .legend-row{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;font-weight:600;margin:0 0 8px}
 .legend-row i{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
 .stbl{width:100%;border-collapse:collapse;font-size:14px}
 .stbl th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink2);border-bottom:2px solid var(--line);padding:8px}
 .stbl td{padding:9px 8px;border-bottom:1px solid var(--line)}
+@media(max-width:640px){.qtbl thead{display:none}.qtbl,.qtbl tbody,.qtbl tr{display:block}.qtbl tr{padding:10px 2px;border-bottom:1px solid var(--line)}.qtbl td{display:flex;justify-content:space-between;gap:12px;padding:2px 0;border:0;text-align:right}.qtbl td::before{content:attr(data-l);color:var(--ink2);font-size:12.5px;text-align:left;flex:none}}
 .rose-wrap{display:flex;gap:28px;align-items:center;flex-wrap:wrap}.rose-wrap svg{width:min(440px,100%)}.rose-side{flex:1;min-width:240px}
 .rose-side p{margin:0 0 10px}
 .tl{position:relative;height:30px;background:#EEF1EF;border-radius:6px;margin:6px 0 2px}
@@ -59,8 +64,8 @@ def uvs(v, conv, dm, du):
         return '–'
     f = {'len': lambda x: x * 3.28084, 'speed': lambda x: x * 2.23694, 'dist': lambda x: x * 0.621371}[conv]
     unit = {'len': 'ft', 'speed': 'mph', 'dist': 'mi'}[conv]
-    if conv == 'dist':     # km → mi (the page's unit switch knows lengths in metres, so distances use their own little span)
-        return f'<span class="uvk" data-km="{v:.4g}">{f(v):,.0f} mi</span>'
+    if conv == 'dist':     # km → mi (the page's unit switch knows lengths in meters, so distances use their own little span)
+        return f'<span class="uvk" data-km="{v:.6g}">{f(v):,.0f} mi</span>'
     return theme.uv(v, conv, dm, du, f'{f(v):.{du}f} {unit}')
 
 
@@ -88,12 +93,137 @@ def tile(label, value_html, sub=''):
             f'<div class="t-value">{value_html}</div><div class="t-sub">{sub}</div></div>')
 
 
-def page(slug, kind, title, desc, hero, data, about, base='../', extra_css='', extra_js=''):
+def page(slug, kind, title, desc, hero, data, about, base='../', extra_css='', extra_js='', mapdata=None, plotly_src=''):
     body = (theme.header(base) + f'<main id="main" style="{theme.kind_style(kind)}">' + hero + data + about
             + theme.nearby(slug, base) + '</main>' + theme.footer())
-    return ('<!doctype html>\n<html lang="en" data-theme="light"><head>' + theme.head(title, desc)
+    import mapjs
+    extra_css += mapjs.CSS if mapdata else ''
+    extra_js += (SHARED_JS + (mapjs.JS.replace('%%MAPDATA%%', mapdata) + MAP_RUN_JS if mapdata else '') + (EVERY_JS if plotly_src else '')) if mapdata or plotly_src else ''
+    return ('<!doctype html>\n<html lang="en" data-theme="light"><head>' + theme.head(title, desc) + (mapjs.HEAD if mapdata else '') + (f'<script src="{plotly_src}"></script>' if plotly_src else '')
             + '<style>' + theme.CSS + extra_css + '</style>' + CAL_CSS + '</head>\n<body>' + body
             + '<script>' + theme.JS + theme.UV_JS + TAB_JS + DIST_JS + UNIT_KNOB_JS + extra_js + '</script></body></html>')
+
+
+def two_sizes(draw, label, wide=(960, 400), narrow=(440, 400)):
+    """The same chart drawn twice, once wide and once in a phone's shape. draw(W, H) returns what goes inside the svg."""
+    return ''.join(f'<svg class="chart-svg {c}" viewBox="0 0 {w} {h}" style="width:100%" role="img" aria-label="{html.escape(label)}">{draw(w, h)}</svg>' for c, (w, h) in (('only-w', wide), ('only-n', narrow)))
+
+
+# ---------------- the standard overview and recent pieces, the same as on every other instrument page ----------------
+def typical_panel(cards, lede='The last 30 days.', title='A typical day lately'):
+    """cards: [(heading, sentence)] about an ordinary day; the extremes belong on the big events tab."""
+    h = ''.join(f'<div class="card insight"><div class="i-emoji"></div><div><h4>{a}</h4><p>{b}</p></div></div>' for a, b in cards)
+    return theme.panel(title, lede, theme.insight_list(h, 6))
+
+
+def where_panel(noun, rows, measures):
+    """'Where is the …?': the map, then position, instrument, how often it reports, and what it measures."""
+    import mapjs
+    kv = ''.join(f'<div class="kv"><span>{k}</span><b>{v}</b></div>' for k, v in rows) + theme.measure_pills(measures)
+    return theme.panel(f'Where {noun}?', '', '<div class="maptools"><button class="seg" data-map="street" aria-pressed="true">Map</button>'
+                       '<button class="seg" data-map="satellite" aria-pressed="false">Satellite</button><button class="seg" data-map="chart" aria-pressed="false">Nautical chart</button></div>'
+                       f'<div id="map" style="height:380px;border-radius:12px;overflow:hidden"></div>{mapjs.LEGEND}<div style="margin-top:10px">{kv}</div>')
+
+
+def position(lat, lon):
+    return f'{lat:.5f}° N, {abs(lon):.5f}° W'
+
+
+def every_reading(rows, lede, title='Every reading'):
+    """The stacked, zoomable record. rows: [(axis title, conv or '', unit text, [(name, color, Series)])]; lengths follow the units switch."""
+    import json
+    out = []
+    for t, conv, unit, traces in rows:
+        tr = []
+        for name, col, x in traces:
+            x = x.dropna()
+            g = x.index.to_series().diff() > pd.Timedelta('3h')      # break the line at gaps, as on the other pages
+            if g.any():
+                x = pd.concat([x, pd.Series(np.nan, index=x.index[g.values] - pd.Timedelta(minutes=1))]).sort_index()
+            tr.append(dict(n=name, c=col, x=[f'{i:%Y-%m-%d %H:%M}' for i in x.index], y=[None if not np.isfinite(v) else round(float(v), 3) for v in x]))
+        out.append(dict(t=t, conv=conv, unit=unit, tr=tr))
+    return theme.panel(title, lede, f'<div id="timeline" class="chart" style="width:100%"></div><script type="application/json" id="every-data">{json.dumps(out)}</script>', wide=True)
+
+
+SHARED_JS = r"""
+function unitKey(){ const b=document.getElementById('u-si'); return b&&b.getAttribute('aria-pressed')==='true'?'metric':'us'; }
+function onUnits(f){ document.querySelectorAll('#u-si,#u-us').forEach(b=>b.addEventListener('click',()=>setTimeout(f,0))); }
+"""
+MAP_RUN_JS = r"""
+let mapMode='street'; try{ mapMode=localStorage.getItem('buoy-map')||'street'; }catch(e){}
+function mapDraw(){ document.querySelectorAll('[data-map]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.map===mapMode)); renderMap(); }
+document.querySelectorAll('[data-map]').forEach(b=>b.onclick=()=>{ mapMode=b.dataset.map; try{localStorage.setItem('buoy-map',mapMode)}catch(e){} mapDraw(); });
+mapDraw(); onUnits(mapDraw); addEventListener('resize',()=>{ if(LMAP) renderMap(); });
+"""
+EVERY_JS = r"""
+(function(){ const el=document.getElementById('timeline'), src=document.getElementById('every-data'); if(!el||!src||typeof Plotly==='undefined') return;
+  const R=JSON.parse(src.textContent), css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim(); let range=null;
+  function draw(){ const us=unitKey()==='us', n=R.length, gap=.05, h=(1-gap*(n-1))/n, ink=css('--ink2')||'#4E5E66', grid='#E4E8E9', T=[];
+    const btn=(c,l,s)=>({count:c,label:l,step:s,stepmode:'backward'}), phone=innerWidth<640;
+    const L={height:190*n+(phone?190:150),margin:{l:phone?52:70,r:16,t:56,b:phone?120:80},hovermode:'x unified',paper_bgcolor:'rgba(0,0,0,0)',plot_bgcolor:'rgba(0,0,0,0)',font:{family:'system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif',color:ink,size:13},
+      showlegend:true,legend:{orientation:'h',yref:'container',y:0,yanchor:'bottom',x:0},
+      xaxis:{type:'date',gridcolor:grid,linecolor:grid,anchor:n>1?'y'+n:'y',range:range||undefined,rangeselector:{buttons:[btn(1,'1 day','day'),btn(3,'3 days','day'),btn(7,'1 wk','day'),btn(1,'1 mo','month')],x:0,y:1.01,yanchor:'bottom',bgcolor:css('--chip')||'#EEF1F3',activecolor:css('--chip2')||'#B8DDF4',font:{color:ink,size:11}}}};
+    R.forEach((r,i)=>{ const ax=i?String(i+1):'', k=r.conv==='len'&&us?3.28084:1, u=r.conv==='len'?(us?'ft':'m'):r.unit, top=1-i*(h+gap);
+      L['yaxis'+ax]={title:{text:r.t+' ('+u+')',font:{size:12,color:ink},standoff:10},domain:[Math.max(0,top-h),top],gridcolor:grid,zerolinecolor:grid,rangemode:'tozero',anchor:'x'};
+      r.tr.forEach(t=>T.push({x:t.x,y:t.y.map(v=>v==null?null:v*k),name:t.n,yaxis:'y'+ax,type:'scatter',mode:'lines',line:{color:t.c,width:1.7},hovertemplate:'%{y:.2f} '+u+'<extra>'+t.n+'</extra>'})); });
+    Plotly.react(el,T,L,{displaylogo:false,responsive:true,displayModeBar:!phone,modeBarButtonsToRemove:['lasso2d','select2d','autoScale2d','toggleSpikelines']}).then(()=>{ if(el._h) return; el._h=true;
+      el.on('plotly_relayout',ev=>{ if(ev['xaxis.range']) range=ev['xaxis.range'].slice(); else if('xaxis.range[0]' in ev) range=[ev['xaxis.range[0]'],ev['xaxis.range[1]']]; else if(ev['xaxis.autorange']) range=null; else return; fit(); }); }); }
+  function fit(){ const up={}; R.forEach((r,i)=>{ const key='yaxis'+(i?i+1:''); if(!range){ up[key+'.autorange']=true; return; } const a=String(range[0]).replace('T',' ').slice(0,16), b=String(range[1]).replace('T',' ').slice(0,16), k=r.conv==='len'&&unitKey()==='us'?3.28084:1; let m=0;
+      r.tr.forEach(t=>t.x.forEach((x,j)=>{ if(x>=a&&x<=b&&t.y[j]!=null) m=Math.max(m,t.y[j]*k); })); if(m) up[key+'.range']=[0,m*1.08]; }); Plotly.relayout(el,up); }
+  draw(); onUnits(draw); addEventListener('resize',()=>{ if(el.offsetParent) Plotly.Plots.resize(el); });
+})();
+"""
+
+
+def moon(day):
+    """('new' or 'full', whole days to the nearest one, 'after' or 'before' it)."""
+    syn = 29.530588853
+    age = ((pd.Timestamp(day) + pd.Timedelta('12h') - pd.Timestamp('2000-01-06 18:14')) / pd.Timedelta(days=1)) % syn
+    n, k, w = min([('new', age, 'after'), ('new', syn - age, 'before'), ('full', abs(age - syn / 2), 'after' if age >= syn / 2 else 'before')], key=lambda c: c[1])
+    return n, int(round(k)), w
+
+
+def plotly_cdn():
+    import plotly
+    return f'https://cdn.jsdelivr.net/npm/plotly.js-dist-min@{plotly.offline.get_plotlyjs_version()}/plotly.min.js'
+
+
+def write_tables(out_dir, stem, about, df, how=('mean', 'min', 'max')):
+    """Hourly, daily, and monthly CSVs, the last 30 days, and the spreadsheet; returns the same download links every station page has."""
+    from openpyxl.styles import Font, PatternFill
+    from openpyxl.utils import get_column_letter
+    d = os.path.join(out_dir, 'data')
+    os.makedirs(d, exist_ok=True)
+    hourly = df.resample('1h').mean().dropna(how='all').round(4).rename_axis('time_local')
+
+    def table(rule):
+        t = df.resample(rule).agg(list(how))
+        t.columns = ['_'.join(c) for c in t.columns]
+        return t.dropna(how='all').round(4)
+    daily, monthly = table('1D').rename_axis('date'), table('MS')
+    daily.index = daily.index.strftime('%Y-%m-%d')
+    monthly.index = monthly.index.strftime('%Y-%m')
+    monthly = monthly.rename_axis('month')
+    hourly.to_csv(os.path.join(d, 'hourly.csv')); daily.to_csv(os.path.join(d, 'daily.csv')); monthly.to_csv(os.path.join(d, 'monthly.csv'))
+    df[df.index > df.index.max() - pd.Timedelta(days=30)].round(4).rename_axis('time_local').to_csv(os.path.join(d, 'readings_last30days.csv'))
+    xlsx = f'{stem}_Summary.xlsx'
+    with pd.ExcelWriter(os.path.join(out_dir, xlsx), engine='openpyxl') as xw:
+        pd.DataFrame({'': about}).to_excel(xw, sheet_name='About', index=False, header=False)
+        monthly.reset_index().to_excel(xw, sheet_name='Monthly', index=False)
+        daily.reset_index().to_excel(xw, sheet_name='Daily', index=False)
+        hourly.reset_index().to_excel(xw, sheet_name='Hourly', index=False)
+        for ws in xw.book.worksheets:
+            if ws.title == 'About':
+                ws.column_dimensions['A'].width = 130
+                ws['A1'].font = Font(bold=True, size=14)
+                continue
+            ws.freeze_panes = 'B2'
+            for i, col in enumerate(ws.iter_cols(min_row=1, max_row=1), 1):
+                col[0].font = Font(bold=True, color='FFFFFF')
+                col[0].fill = PatternFill('solid', fgColor='24425E')
+                ws.column_dimensions[get_column_letter(i)].width = 20
+    return (f'<a href="{xlsx}" download>Spreadsheet (.xlsx) ↓</a><a href="data/hourly.csv" download>Hourly CSV ↓</a><a href="data/daily.csv" download>Daily CSV ↓</a>'
+            '<a href="data/monthly.csv" download>Monthly CSV ↓</a>')
 
 
 def data_band(sub, tabs, dl='', help_html=None):
@@ -103,8 +233,9 @@ def data_band(sub, tabs, dl='', help_html=None):
 
 
 # ---------------- day by day (the square calendar, like every other instrument page) ----------------
-def day_by_day(D, blocks, group='days'):
-    """D: daily DataFrame (DatetimeIndex). blocks: [(name, question, column, ramp, lo, hi, tip(date_text, v), key_lo, key_hi)]."""
+def day_by_day(D, blocks, group='days', start=None):
+    """D: daily DataFrame (DatetimeIndex). blocks: [(name, question, column, ramp, lo, hi, tip(date_text, v), key_lo, key_hi)].
+    start: days before it (before the instrument's record begins) are left blank instead of drawn as missing."""
     if not len(D):
         return ''
     months = sorted({p for p in D.index.to_period('M')})[::-1]
@@ -119,6 +250,9 @@ def day_by_day(D, blocks, group='days'):
                     cells += '<span></span>'
                     continue
                 t = p.start_time.normalize() + pd.Timedelta(days=i)
+                if start is not None and t < start:
+                    cells += '<span></span>'
+                    continue
                 v = D[col].get(t, np.nan) if col in D else np.nan
                 if v is None or not np.isfinite(v):
                     cells += '<span class="c x"></span>'
@@ -128,6 +262,7 @@ def day_by_day(D, blocks, group='days'):
             rows += f'<div class="wxcal"><span class="m">{p.strftime("%b")}</span>{cells}</div>'
         key = f'<span>{klo}</span><span class="gr" style="background:linear-gradient(90deg,{",".join(ramp)})"></span><span>{khi}</span>'
         out.append((name, q, key, head + rows))
+    out.sort(key=lambda b: b[0].lower())      # pills in alphabetical order
     pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(n)}</button>' for i, (n, *_r) in enumerate(out))
     body = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}"><p class="wxq">{q}</p><div class="wxkey">{k}</div>{g}</div>'
                    for i, (_, q, k, g) in enumerate(out))
@@ -168,14 +303,16 @@ def _tspan(v, conv, d):
     return f'<tspan class="uv" data-v="{v:.4g}" data-c="{conv}" data-d="{d}" data-du="{d}">{v * f[0]:.{d}f} {f[1]}</tspan>'
 
 
-def line_chart(series, conv='len', y0=0, y1=None, h=240, w=1000, gap='3h', label='', marks=(), d=1):
-    """series: [(name, colour, pd.Series, dashed)] with DatetimeIndex; values in metric. Gaps longer than `gap` break the line."""
+def line_chart(series, conv='len', y0=0, y1=None, h=240, w=1000, gap='3h', label='', marks=(), d=1, xlim=None):
+    """series: [(name, color, pd.Series, dashed)] with DatetimeIndex; values in metric. Gaps longer than `gap` break the line."""
     xs = [s.dropna() for _, _, s, _ in series]
     xs = [x for x in xs if len(x)]
     if not xs:
         return ''
     t0 = min(x.index.min() for x in xs)
     t1 = max(x.index.max() for x in xs)
+    if xlim:                # a fixed time axis, so charts stacked above each other line up
+        t0, t1 = xlim
     span = (t1 - t0).total_seconds() or 1
     y1 = y1 if y1 is not None else max(float(x.max()) for x in xs) * 1.02
     ticks, y1 = nice_ticks(y1, conv)
@@ -217,7 +354,7 @@ def line_chart(series, conv='len', y0=0, y1=None, h=240, w=1000, gap='3h', label
 
 
 def scatter(points, conv_x='len', conv_y='len', x1=None, y1=None, h=300, w=1000, label='', one_to_one=False, dx=1, dy=1, xname='', yname=''):
-    """points: [(x, y, colour, title)] in metric."""
+    """points: [(x, y, color, title)] in metric."""
     if not points:
         return ''
     xt, x1 = nice_ticks(x1 or max(p[0] for p in points), conv_x)
@@ -243,10 +380,12 @@ def scatter(points, conv_x='len', conv_y='len', x1=None, y1=None, h=300, w=1000,
 
 
 D16 = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
+D16W = ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast',
+        'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest']
 ROSE = ['#E3F0F5', '#7DC3E0', '#0096D6', '#675894', '#F26649']
 
 
-def rose(vals, tips, centre='', label='', vmax=None, shore=None, freq=None, geo=None):
+def rose(vals, tips, center='', label='', vmax=None, shore=None, freq=None, geo=None):
     """16 wedges (N first, clockwise). vals: fraction-like numbers (None = no data); longer, warmer wedges = more."""
     cx, cy, R0, R1 = 250, 245, 34, 200
     good = [v for v in vals if v is not None and np.isfinite(v)]
@@ -273,7 +412,7 @@ def rose(vals, tips, centre='', label='', vmax=None, shore=None, freq=None, geo=
         out.append(f'<text x="{tx:.0f}" y="{ty - 2:.0f}" font-size="10.5" text-anchor="middle" fill="#8C7B58">beach</text><text x="{tx:.0f}" y="{ty + 10:.0f}" font-size="10.5" text-anchor="middle" fill="#8C7B58">faces {shore}°</text>')
     out += [f'<circle cx="{cx}" cy="{cy}" r="{R0 + f * (R1 - R0):.0f}" fill="none" stroke="#E1E6E8" stroke-dasharray="3 4"/>' for f in (.25, .5, .75, 1)]
     if freq is not None:
-        # how often the waves came from each direction: a thin grey band just outside the chart, longer arc = more hours
+        # how often the waves came from each direction: a thin gray band just outside the chart, longer arc = more hours
         for k, f in enumerate(freq):
             if f < .01: continue
             half = 10.5 * min(1, f / max(freq)) ** .5
@@ -306,13 +445,13 @@ def rose(vals, tips, centre='', label='', vmax=None, shore=None, freq=None, geo=
         d2 = 'M' + ' L'.join(f'{mx + (x - mx) * .72:.1f} {my + (y - my) * .72 - 1:.1f}' for x, y in ring) + 'Z'
         out.append(f'<path d="{d}" fill="#C9B49A" stroke="#A8927C" stroke-width=".5"/><path d="{d2}" fill="#86C46B"/>'
                    f'<circle cx="{cx - ox * k:.1f}" cy="{cy - oy * k:.1f}" r="1.6" fill="{geo.get("colors", ["#231F20"])[0]}" stroke="#fff" stroke-width=".5"/>'
-                   f'<text x="{cx}" y="{cy + 16:.0f}" font-size="9" font-weight="700" text-anchor="middle" fill="#5B6B73">{html.escape(centre)}</text>')
+                   f'<text x="{cx}" y="{cy + 16:.0f}" font-size="9" font-weight="700" text-anchor="middle" fill="#5B6B73">{html.escape(center)}</text>')
     elif geo:
         for (gx, gy), c in zip(geo['gauges'], geo.get('colors', ['#231F20'] * 2)):
             out.append(f'<circle cx="{cx + gx * R1:.1f}" cy="{cy + gy * R1:.1f}" r="5" fill="{c}" stroke="#fff" stroke-width="1.5"/>')
     else:
         out.append(f'<circle cx="{cx}" cy="{cy}" r="{R0 - 4}" fill="#F6F5F0" stroke="#C9C7BF"/>'
-                   f'<text x="{cx}" y="{cy + 4}" font-size="10" text-anchor="middle" fill="#5B6B73">{html.escape(centre)}</text>')
+                   f'<text x="{cx}" y="{cy + 4}" font-size="10" text-anchor="middle" fill="#5B6B73">{html.escape(center)}</text>')
     vb = '-30 -10 560 510' if shore is not None else '0 0 500 490'
     return f'<svg class="chart-svg" viewBox="{vb}" role="img" aria-label="{html.escape(label)}">' + ''.join(out) + '</svg>'
 

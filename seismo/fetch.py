@@ -7,7 +7,7 @@ publishes the world's earthquakes on its FDSN event service. Each run:
   2. turns each 10 minutes into two numbers and appends them to data/shake/shake_YYYY-MM.csv:
        rumble = how hard the ground shakes at 1-10 Hz (waves breaking on the island, wind, people)
        hum    = how hard it shakes at 0.1-0.4 Hz (the ocean "microseism": storm waves far out at sea pressing on the sea floor)
-     both in micrometres per second, using the median of the ten 1-minute values so a passing footstep or quake doesn't count,
+     both in micrometers per second, using the median of the ten 1-minute values so a passing footstep or quake doesn't count,
   3. keeps a 6-second min/max trace of the last 2 days for the drum chart (data/heli/heli_YYYY-MM-DD.json),
   4. asks the USGS for earthquakes in the same hours and checks whether each one shows up on Ram Island (data/quakes.csv),
   5. fills in older history a day or two per run, back to the day the station started.
@@ -272,21 +272,61 @@ def main():
         t = t2
         st['done_until'] = t.isoformat()
         save_state(st)
-    # 2. history, newest first, until the time or the hour budget runs out
+    # 2. history, newest first, until the time or the hour budget runs out. The server often cuts a download short or times out,
+    #    so each hour gets two tries, then two more as half hours. An hour that still fails is set aside in state['gaps'] and tried
+    #    again on later runs. Two bad hours in a row mean the server itself is down: stop, and start from the same place next run.
+    def fetch_span(t0, t1, split=True):
+        msg = 'out of time'
+        for attempt in range(2):
+            if time.time() > t_end - 120:
+                return False
+            try:
+                process(shake, t0, t1)
+                return True
+            except Exception as e:
+                msg = (str(e).splitlines() or ['unknown error'])[0][:120]
+                time.sleep(10)
+        if split:
+            mid = t0 + (t1 - t0) / 2
+            return fetch_span(mid, t1, False) and fetch_span(t0, mid, False)
+        print(f'::warning::history {t0:%Y-%m-%d %H:%M} UTC not fetched ({msg})')
+        return False
     hours = 0
-    back = pd.Timestamp(st['back_from'])
-    while back > START and hours < a.backfill_hours and time.time() < t_end - 120:
-        t0 = max(back - pd.Timedelta('1h'), START)
-        try:
-            process(shake, t0, back)
-        except Exception as e:
-            print(f'::warning::history {t0} failed ({e}); trying again next run')
+    gaps = [pd.Timestamp(g) for g in st.get('gaps', [])]
+    for g in gaps[:3]:                                          # a few set-aside hours first
+        if not fetch_span(g, g + pd.Timedelta('1h')):
+            gaps = [x for x in gaps if x != g] + [g]            # to the back of the line, so others get a turn
             break
+        gaps = [x for x in gaps if x != g]
+        spans.append((g, g + pd.Timedelta('1h')))
+    back, bad = pd.Timestamp(st['back_from']), None             # bad: an hour that just failed, not yet set aside
+    while back > START and hours < a.backfill_hours and time.time() < t_end - 180:
+        t0 = max(back - pd.Timedelta('1h'), START)
+        if not fetch_span(t0, back):
+            if bad is not None or time.time() > t_end - 180:
+                if bad is not None:                             # stuck at the same place three runs in a row: set both hours aside and move on
+                    k = st['stuck'][1] + 1 if (st.get('stuck') or [None])[0] == bad.isoformat() else 1
+                    st['stuck'] = [bad.isoformat(), k]
+                    if k >= 3:
+                        gaps += [bad, t0]
+                        st['back_from'] = t0.isoformat()
+                        del st['stuck']
+                break
+            bad = t0
+            back = t0
+            continue
+        if bad is not None:                                     # the hour after it worked, so that one hour really is the problem
+            gaps.append(bad)
+            bad = None
         spans.append((t0, back))
         back = t0
         hours += 1
         st['back_from'] = back.isoformat()
+        st['gaps'] = [g.isoformat() for g in gaps]
         save_state(st)
+    back = pd.Timestamp(st['back_from'])
+    st['gaps'] = [g.isoformat() for g in gaps]
+    save_state(st)
     if hours:
         print(f'History: {hours} hour(s), now back to {back:%Y-%m-%d %H:%M} UTC')
     # 3. earthquakes in the hours just processed

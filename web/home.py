@@ -40,7 +40,7 @@ def card(slug, src, key, lbl, kind, detail):
 def hero_map():
     svg = open(os.path.join(HERE, 'img', 'hero-map.svg'), encoding='utf-8').read()
     svg = svg.replace(' xmlns="http://www.w3.org/2000/svg"', '', 1)
-    # land colour and dots reach past the drawn map, for very wide or tall windows
+    # land color and dots reach past the drawn map, for very wide or tall windows
     svg = svg.replace('<rect width="1440" height="720" fill="#F6F5F0"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="#ECE9E1"/>', 1)   # land: a few shades warmer than the page off-white
     svg = svg.replace('<rect width="1440" height="720" fill="url(#dots)"/>', '<rect x="-3000" y="-2000" width="4900" height="4720" fill="url(#dots)"/>', 1)
     svg = svg.replace('style="position:absolute;inset:0;width:100%;height:100%"', 'id="heromap" preserveAspectRatio="xMidYMid meet"', 1)
@@ -222,10 +222,24 @@ def finds_band(out):
     else:
         sea, sea_n, sea_u = '', '12', 'ft'
         sea_a = 'Count the days each year Portland’s water reached 12 ft, the level where low wharves start to flood, back to 1912.'
-    cards = [('#F9A08A', 'RIVER AND BAY', '2', 'PSU fresher', 'Does the Saco reach the beaches?', river,
-              'When the river runs high, Wood Island freshens by 2 PSU. Old Orchard Beach, north of the jetty, doesn’t change.', './analysis/#t-river'),
-             ('#FFD866', 'WARMING SEA', warm_n, 'warmer', 'Was the sea warmer than normal?', warm,
-              'Over the past year the sea off Portland ran warmer than its 1991–2020 normal, most of all this fall.', './analysis/#a-was-the-sea-warmer-than-normal'),
+    try:        # how much fresher Wood Island is when the river runs high (same numbers as the analysis card)
+        sys.path.insert(0, os.path.join(HERE, '..', 'analysis'))
+        import compute
+        rb = {b['n']: b for b in compute.reach_stats(out)[3]}; wi, oo = rb['Wood Island']['d'], rb['Old Orchard Beach']['d']
+        rv = (f'{abs(wi):.1f}', 'PSU fresher' if wi < 0 else 'PSU saltier', f'When the river runs high, Wood Island is typically {abs(wi):.1f} PSU {"fresher" if wi < 0 else "saltier"} than when it runs low. '
+              + ('Old Orchard Beach, north of the river mouth, barely changes.' if abs(oo) < 1 else f'Old Orchard Beach changes by {abs(oo):.1f} PSU.'))
+    except Exception:
+        rv = ('', 'Wood Island freshens', 'When the river runs high, Wood Island gets fresher.')
+    FULL = dict(Jan='January', Feb='February', Mar='March', Apr='April', May='May', Jun='June', Jul='July', Aug='August', Sep='September', Oct='October', Nov='November', Dec='December')
+    if sa:
+        w_ = sa['mean'] >= 0; far = (max if w_ else min)(sa['months'], key=lambda kv: kv[1])[0]
+        sea_say, sea_w = f'Over the past year the sea off Portland ran {"warmer" if w_ else "cooler"} than its 1991–2020 normal, most of all in {FULL.get(far, far)}.', 'warmer' if w_ else 'cooler'
+        warm_n = theme.uv(abs(sa['mean']), 'dtemp', 1, 1, f'{abs(sa["mean"])*9/5:.1f} °F')
+    else:
+        sea_say, sea_w = 'How the sea off Portland compares with its 1991–2020 normal.', ''
+    cards = [('#F9A08A', 'RIVER AND BAY', rv[0], rv[1], 'Does the Saco reach the beaches?', river, rv[2], './analysis/#a-does-the-saco-river-reach-the-beaches'),
+             ('#FFD866', 'WARMING SEA', warm_n, sea_w, 'Was the sea warmer than normal?', warm,
+              sea_say, './analysis/#a-was-the-sea-warmer-than-normal'),
              ('#8FD3F5', 'SAND AND SEABED', f'{win:.0f}%', 'of winter hours', 'When does the seabed move?', seabed,
               f'Winter waves stir the sand on the bottom at the Camp Ellis buoy about {win:.0f}% of the time; in summer, {summ:.0f}%.', './analysis/#a-when-does-the-seabed-move'),
              ('#8FD9BF', 'SEA LEVEL', sea_n, sea_u, 'Is flooding becoming routine?', sea, sea_a, './analysis/#a-flooding-is-becoming-routine')]
@@ -249,7 +263,7 @@ def _uri(svg):
 
 def _contours(col, op, w=600, h=300):
     """A seamless tile of soft depth contour lines, like the sea floor on the home map. The wiggles use whole
-    numbers of waves per tile and the lines are evenly spaced, so neighbouring tiles join with no seams."""
+    numbers of waves per tile and the lines are evenly spaced, so neighboring tiles join with no seams."""
     import math
     paths = ''
     n = 9
@@ -359,7 +373,7 @@ def build(out, order='story-findings-stations'):
 @media (min-width:2200px){{.hbox{{zoom:1.5}}}}
 @media (min-width:2900px){{.hbox{{zoom:1.8}}}}
 @media (min-width:761px) and (max-width:1000px){{.hbox{{width:min(400px,48%);padding:16px 18px}}.hbox h1{{font-size:clamp(30px,4.2vw,40px)}}.hcell .v{{font-size:clamp(22px,2.8vw,28px)}}}}
-.hcells{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
+.hcells{{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}}.hcells .hcell{{grid-column:span 2}}.hcells .hcell.half{{grid-column:span 3}}
 .hcell .nl-long{{}}@media (max-width:1080px){{.hcell .nl-long{{display:none}}}}
 .hcell{{padding:10px 12px;border-top:3px solid #525D63;min-width:0}}
 .hcell .v{{font-weight:800;font-size:clamp(22px,2vw,30px);line-height:1;color:var(--ink);white-space:nowrap}}
@@ -440,9 +454,10 @@ body.fitbands .instr figure{{display:flex;justify-content:center}}
  <h1 id="headline"><span>Saco Bay,</span><span>right now.</span></h1>
  <div class="hcells">
   <div class="hcell"><div class="v" id="h-water">—</div><div class="l">Water</div></div>
-  <div class="hcell"><div class="v" id="h-waves">—</div><div class="l" id="h-waves-l">Waves</div></div>
+  <div class="hcell"><div class="v" id="h-air">—</div><div class="l">Air</div></div>
   <div class="hcell"><div class="v" id="h-wind">—</div><div class="l" id="h-wind-l">Wind</div></div>
-  <div class="hcell"><a href="./trip-check/"><span class="trip" id="h-trip">Checking…</span><div class="l" style="white-space:nowrap;letter-spacing:.02em;font-size:10.5px"><span class="nl-long">NOAA alerts · </span>trip check →</div></a></div>
+  <div class="hcell half"><div class="v" id="h-waves">—</div><div class="l" id="h-waves-l">Waves</div></div>
+  <div class="hcell half"><a href="./trip-check/"><span class="trip" id="h-trip">Checking…</span><div class="l" style="white-space:nowrap;letter-spacing:.02em;font-size:10.5px"><span class="nl-long">NOAA alerts · </span>trip check →</div></a></div>
  </div>
  <div class="htide"><div class="htop"><span class="l">Tide at Camp Ellis</span><span class="tnow" id="t-now"></span></div>
   <div style="position:relative"><svg id="tide" role="img" aria-label="Tide today at Camp Ellis"></svg><div class="ttip" id="t-tip" hidden></div></div><div class="tnext" id="t-next">Loading NOAA tide predictions…</div></div>
@@ -483,14 +498,14 @@ HOME_JS = r"""
   const compass=d=>fin(d)?COMP[Math.round(((d%360)+360)%360/22.5)%16]:'';
   const $=id=>document.getElementById(id);
   const tm=d=>d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
-  const D={}, slugs=['camp-ellis','biddeford-pool','wood-island','jordan-point','old-orchard-beach','goose-rocks-beach','ram-island','une-363-woods'];
+  const D={}, slugs=['camp-ellis','biddeford-pool','wood-island','jordan-point','old-orchard-beach','goose-rocks-beach','ram-island','une-363-woods','biddeford-pool-marsh'];
   const fresh=(d,h)=>d&&Date.now()-Date.parse(d.last_obs)<h*36e5;
   const get=s=>fetch('./'+s+'/data/latest.json?t='+Math.floor(Date.now()/300000),{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{D[s]=j;}).catch(()=>{});
 
   // ---- fit every station marker into the open part of the map, beside or below the headline box, at any window size
   const map=$('heromap'), box=document.querySelector('.hbox'), hero=document.querySelector('.hero');
   let labelsDone=false;
-  function tidyLabels(){       // label pills sized to their text, text centred, the end next to the icon kept in place
+  function tidyLabels(){       // label pills sized to their text, text centered, the end next to the icon kept in place
     map.querySelectorAll('a.mk').forEach(a=>{ const r=a.querySelector('rect'), t=a.querySelector('text'); if(!r||!t) return;
       const tw=t.getComputedTextLength(), x=+r.getAttribute('x'), w=+r.getAttribute('width'), anc=t.getAttribute('text-anchor');
       const nw=tw+18, nx= anc==='end' ? x+w-nw : anc==='middle' ? x+w/2-nw/2 : x;
@@ -648,6 +663,8 @@ HOME_JS = r"""
     const [v]=pick(['camp-ellis','biddeford-pool'],'hs_m');
     let [wd]=pick(['ram-island','une-363-woods'],'wind_ms'); let est=false;
     if(!wd){ [wd]=pick(['camp-ellis','biddeford-pool'],'wind_ms'); est=!!wd; }
+    const [ar]=pick(['ram-island','biddeford-pool-marsh','une-363-woods'],'air_temp_c');
+    if(ar) $('h-air').textContent= si? ar.air_temp_c.toFixed(1)+'°C' : (ar.air_temp_c*9/5+32).toFixed(0)+'°F';
     let seas='', water='';
     if(w){ const f=w.water_temp_c*9/5+32; $('h-water').textContent= si? w.water_temp_c.toFixed(1)+'°C' : f.toFixed(0)+'°F';
       water = f<45?'Cold water.':f<55?'Chilly water.':f<65?'Cool water.':f<72?'Mild water.':'Warm water.'; }

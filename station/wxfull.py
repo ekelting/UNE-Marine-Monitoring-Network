@@ -84,7 +84,7 @@ def open_sky_hourly(field=None, cap=1500):
     s = s[~s.index.duplicated(keep='last')].sort_index()
     s = s.where((s >= 0) & (s < cap))
     day = s.index.tz_convert(bc.LOCAL_TZ).normalize()
-    s = s.where((s.groupby(day).transform('max') > 1).values)     # a sensor reading zero all day has stopped: missing, not dark
+    s = s.where((s.groupby(day).transform('max') > 1).values | (s.groupby(day).transform('count') < 200).values)     # a sensor reading zero all day has stopped: missing, not dark
     return s.resample('1h').mean()
 
 
@@ -272,7 +272,7 @@ def every_day(D, ramp_t=None, ramp_at=None):
         return D.loc[t, k] if t in D.index and k in D else np.nan
 
     blocks = []
-    # warm: each day's average air temperature, on the same colour scale as the month-by-month bars
+    # warm: each day's average air temperature, on the same color scale as the month-by-month bars
     if ramp_t and ramp_at and D['tmean'].notna().any():
         lo, hi = float(D['tmin'].min()), float(D['tmax'].max())
         span = (hi - lo) or 1
@@ -363,6 +363,7 @@ def every_day(D, ramp_t=None, ramp_at=None):
             blocks.append(('Light for plants', 'All the plant-usable light (PAR) each day, in mol/m² per day.', key, grid(c_light)))
     if not blocks:
         return ''
+    blocks.sort(key=lambda b: b[0].lower())      # pills in alphabetical order
     pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(n)}</button>' for i, (n, *_r) in enumerate(blocks))
     body = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}"><p class="wxq">{q}</p>' + (f'<div class="wxkey">{k}</div>' if k else '') + f'{g}</div>'
                    for i, (_, q, k, g) in enumerate(blocks))
@@ -442,7 +443,8 @@ class Safe(str):
 
 
 def forest_reasons(key, t, dfl, D):
-    """What was going on during a record day, told from the woods' own sensors plus the open-sky sunshine."""
+    """What was going on during a record day, told from the station's own sensors plus the open-sky sunshine. Same rules as sonde/why.py."""
+    import why as wy
     t = pd.Timestamp(t)
     day = t.normalize()
     W = dfl.loc[day:day + pd.Timedelta('23h59min')]
@@ -452,83 +454,95 @@ def forest_reasons(key, t, dfl, D):
     at = lambda c: dfl[c].asof(t) if c in dfl and dfl[c].notna().any() else np.nan  # noqa: E731
     fin = lambda x: x is not None and np.isfinite(x)  # noqa: E731
     hm = f'{t:%-I:%M %p}'
-    bare = forest() and (t.month in (11, 12, 1, 2, 3, 4) or (t.month == 5 and t.day < 20))     # before the leaves are fully out
-    out = [Safe({'air_temp_c_max': f'Peaked at {hm}.', 'air_temp_c_min': f'Bottomed out at {hm}' + (', just before sunrise.' if 4 <= t.hour < 8 else '.'),
-                 'gust_ms_max': f'Hit at {hm}.'}.get(key, f'{hm}.'))]
+    bare = forest() and (t.month in (11, 12, 1, 2, 3, 4) or (t.month == 5 and t.day < 25))     # the light reaching the floor drops in late May as the leaves fill in
+    near = dfl.loc[t - pd.Timedelta('1h'):t + pd.Timedelta('1h')]
+    wd = np.nan
+    if 'wind_dir' in near and near['wind_dir'].notna().any():
+        th = np.radians(near['wind_dir'].dropna())
+        wd = float((np.degrees(np.arctan2(np.sin(th).mean(), np.cos(th).mean())) + 360) % 360)
+    out = []
     if key == 'air_temp_c_max':
+        out.append(Safe(f'Peaked at {hm}.'))
+        ws = near['wind_ms'].mean() if 'wind_ms' in near else np.nan
+        x = dfl['air_temp_c'].dropna()
+        longer = x.loc[t - pd.Timedelta('3h'):t + pd.Timedelta('3h')].median()
+        pwm = wy._sources().get('pwm')
+        air = float(pwm.loc[day, 'tmax']) if pwm is not None and day in pwm.index else np.nan
+        if not forest() and fin(ws) and ws < 1.5 and fin(longer) and x.asof(t) - longer > 4:
+            out.append(Safe(f'Almost no wind, and the reading jumped for well under an hour ({_cv(longer, "temp", 0, "°C")} was typical around it). In still air the sun heats the sensor’s cover, so this probably reads a little high'
+                            + (f': Portland reached {_cv(air, "temp", 0, "°C")}.' if fin(air) else '.')))
         s = cc(day)
         if fin(s):
-            out.append(Safe((f'Sunny: about {s:.0f}% of a clear day\'s sunlight reached Ram Island.' if not self_sky() else f'Sunny: about {s:.0f}% of a clear day\'s sunlight got through.') if s >= 70 else
-                            f'Hazy or partly cloudy ({s:.0f}% of a clear day\'s sunlight), yet it still got this hot.'))
+            out.append(Safe((f'Sunny: about {s:.0f}% of a clear day\'s sunlight ' + ('got through.' if self_sky() else 'reached Ram Island.')) if s >= 70 else f'Partly cloudy: {s:.0f}% of a clear day\'s sunlight.'))
         hot = D['tmax'].loc[:day].iloc[::-1]
         run = int((hot >= hot.iloc[0] - 5).cumprod().sum()) if len(hot) else 0
         if run >= 2:
-            out.append(Safe(f'Day {run} of a hot spell: each day since topped {_cv(hot.iloc[:run].min(), "temp", 0, "°C")}.'))
+            out.append(Safe(f'Day {run} of a hot spell: each of those days topped {_cv(hot.iloc[:run].min(), "temp", 0, "°C")}.'))
+        if bare and t.month == 5:
+            out.append(Safe('The leaves were still filling in, so more sun reached the forest floor than in midsummer.'))
         dp = at('dewpt_c')
         if fin(dp):
-            out.append(Safe(f'Dew point {_cv(dp, "temp", 0, "°C")}: ' + ('muggy air.' if dp >= 18.3 else 'not muggy.' if dp >= 15.56 else 'dry air, which heats up quickly in the sun.')))
-        if bare:
-            out.append(Safe('The leaves weren\'t fully out yet, so more sunshine reached the forest floor.'))
-        if 'soil_t_4' in W and W['soil_t_4'].notna().any():
-            out.append(Safe(f'The soil 4 cm down warmed to {_cv(W["soil_t_4"].max(), "temp", 0, "°C")} under the trees.'))
+            out.append(Safe(f'Dew point {_cv(dp, "temp", 0, "°C")}: ' + ('muggy air, which also keeps nights warm.' if dp >= 18.3 else 'hot, but not very muggy.')))
     elif key == 'air_temp_c_min':
-        ws = W.loc[t - pd.Timedelta('2h'):t, 'wind_ms'].mean() if 'wind_ms' in W else np.nan
-        if fin(ws):
-            out.append(Safe(('Almost no wind, so the coldest air pooled on the forest floor.' if forest() else 'Almost no wind, so cold air settled over the island.') if ws < 0.5 else f'A breeze of about {_cv(ws, "speed", 0, "m/s")} kept stirring the air.'))
-        s = cc(day - pd.Timedelta('1D'))
-        if fin(s) and s >= 70:
-            out.append(Safe('Clear skies the day before: with no clouds overhead, warmth escaped fast overnight.'))
+        sr = wy._sunrise(day)
+        out.append(Safe(f'Bottomed out at {hm}' + (f', {"around" if abs(t - sr) <= pd.Timedelta("45min") else "before"} sunrise ({sr:%-I:%M %p}), after a long night of losing heat.' if pd.Timedelta('-45min') <= sr - t <= pd.Timedelta('2h') else '.')))
+        ws = dfl.loc[t - pd.Timedelta('2h'):t, 'wind_ms'].mean() if 'wind_ms' in dfl else np.nan
+        calm = fin(ws) and ws < 1.5
+        if calm:
+            out.append(Safe('Almost no wind, so the coldest air pooled on the forest floor.' if forest() else 'Almost no wind, so cold air could settle over the island.'))
+        elif fin(ws) and fin(wd) and wy._offshore(wd):
+            out.append(Safe(f'Wind from the {WORDS[int(round(wd / 22.5)) % 16]} at {_cv(ws, "speed", 0, "m/s")} was carrying very cold air out from the land.'))
         dp = at('dewpt_c')
-        if fin(dp):
-            out.append(Safe(f'Dry air (dew point {_cv(dp, "temp", 0, "°C")}) let the temperature drop further.' if dp < -5 else f'Dew point {_cv(dp, "temp", 0, "°C")}.'))
-        if 'soil_t_4' in W and W['soil_t_4'].notna().any():
-            out.append(Safe(f'The soil 4 cm down stayed at {_cv(W["soil_t_4"].asof(t) if t in W.index or True else np.nan, "temp", 0, "°C")}, much warmer than the air.'))
+        if calm and fin(dp) and dp < -5:
+            out.append(Safe(f'The air was very dry (dew point {_cv(dp, "temp", 0, "°C")}). Dry, still air lets the ground lose heat to space quickly.'))
+        oc = wy._ocean(day)
+        if oc and oc[0] and not forest():
+            out.append(Safe(f'The sea around the island was still {_cv((oc[0] - 32) / 1.8, "temp", 0, "°C")}, which usually keeps it milder than the mainland.'))
+        n = wy.season_note('min', D.index)
+        if n:
+            out.append(Safe(n))
     elif key == 'rain_mm_sum':
         r = W['rain_mm'] if 'rain_mm' in W else pd.Series(dtype=float)
         wet = r[r > 0]
         if len(wet):
             hrs = (wet.index.max() - wet.index.min()).total_seconds() / 3600
             peak = r.resample('1h').sum().max()
-            out[0] = Safe(f'Rain from {wet.index.min():%-I %p} to {wet.index.max():%-I %p} (about {max(hrs, 1):.0f} hours).')
-            out.append(Safe(f'Heaviest hour: {_cv(peak, "rain", 1, "mm")}.'))
+            out.append(Safe(f'Rain from {wet.index.min():%-I %p} to {wet.index.max():%-I %p}, with {_cv(peak, "rain", 1, "mm")} in the heaviest hour.'))
+            if peak >= .3 * r.sum():
+                out.append(Safe(f'{peak / r.sum() * 100:.0f}% of it fell in that one hour: a downpour, not steady rain.'))
+            elif hrs >= 10:
+                out.append(Safe('It rained steadily for most of the day, the mark of a large storm system rather than a passing shower.'))
+        pl = wy.pressure_line(wy._ce().get('pres'), day + pd.Timedelta('12h'))
+        if pl:
+            out.append(Safe(theme.unitize(pl.replace('at the buoy', 'at the Camp Ellis buoy'))))
         if 'soil_moist_15' in dfl:
             b4 = P['soil_moist_15'].dropna()
             af = W['soil_moist_15'].dropna()
             if len(b4) and len(af):
-                out.append(Safe(f'The top 15 cm of soil went from {b4.iloc[-1]:.0f}% to {af.max():.0f}% water.'))
-        prev = D['rain'].loc[:day - pd.Timedelta('1D')]
-        wetdays = prev[prev >= 1]
-        if len(wetdays):
-            gap = (day - wetdays.index[-1]).days - 1
-            if gap >= 4:
-                out.append(Safe(f'It came after {gap} days without real rain, onto dry ground.'))
-        g = W['gust_ms'].max() if 'gust_ms' in W else np.nan
-        if fin(g) and g >= 4.47:
-            out.append(Safe(f'Gusts up to {_cv(g, "speed", 0, "m/s")}: a storm, not just a shower.'))
-        s = cc(day)
-        if fin(s) and s < 30:
-            out.append(Safe('Overcast all day.'))
+                out.append(Safe(f'The top {theme.uv(15, "depth", 0, 0, "6 in")} of soil went from {b4.iloc[-1]:.0f}% to {af.max():.0f}% water.'))
     elif key == 'gust_ms_max':
-        wd = at('wind_dir')
-        if fin(wd):
-            out[0] = Safe(out[0][:-1] + f', from the {WORDS[int(round(wd / 22.5)) % 16]}.')
+        out.append(Safe(f'Hit at {hm}' + (f', from the {WORDS[int(round(wd / 22.5)) % 16]}.' if fin(wd) else '.')))
+        pl = wy.pressure_line(wy._ce().get('pres'), t)
+        if pl:
+            out.append(Safe(theme.unitize(pl.replace('at the buoy', 'at the Camp Ellis buoy'))))
         a = dfl['air_temp_c'] if 'air_temp_c' in dfl else None
         if a is not None:
             b, f = a.loc[t - pd.Timedelta('3h'):t].mean(), a.loc[t:t + pd.Timedelta('3h')].mean()
-            if fin(b) and fin(f) and b - f >= 2:
-                out.append(Safe(f'The air cooled {_cv(b - f, "dtemp", 0, "°C")} in the hours around it: a cold front passing through.'))
-        if bare:
-            out.append(Safe('The branches were bare, letting more wind through the woods.'))
-        ws = W.loc[t - pd.Timedelta('1h'):t + pd.Timedelta('1h'), 'wind_ms'].mean() if 'wind_ms' in W else np.nan
-        if fin(ws) and not forest():
-            out.append(Safe(f'The steady wind around then averaged {_cv(ws, "speed", 0, "m/s")}.'))
-        r = W['rain_mm'].sum() if 'rain_mm' in W else np.nan
-        if fin(r) and r >= 2.5:
-            out.append(Safe(f'{_cv(r, "rain", 1, "mm")} of rain fell that day.'))
+            if fin(b) and fin(f) and b - f >= 3:
+                out.append(Safe(f'The air turned {_cv(b - f, "dtemp", 0, "°C")} colder over the next few hours, the sign of a cold front.'))
         if forest():
-            out.append(Safe('Gusts this strong are rare here: the trees block most of the wind.'))
-        elif fin(wd) and 45 <= wd <= 200:
-            out.append(Safe('Wind from the sea: nothing but open water to slow it before it reaches the island.'))
+            ri = wy._sources().get('ram')
+            g = ri['ram_wind_gust'].loc[t - pd.Timedelta('1h'):t + pd.Timedelta('1h')].max() if ri is not None and 'ram_wind_gust' in ri else np.nan
+            if fin(g):
+                out.append(Safe(f'Gusts on open Ram Island reached {_cv(g, "speed", 0, "m/s")} around the same time: the trees take most of the wind.'))
+            if bare:
+                out.append(Safe('The branches were bare, which lets more wind through the woods.'))
+        else:
+            ws = near['wind_ms'].mean() if 'wind_ms' in near else np.nan
+            if fin(ws):
+                out.append(Safe(f'The steady wind around then averaged {_cv(ws, "speed", 0, "m/s")}.'))
+            if fin(wd) and 45 <= wd <= 150:
+                out.append(Safe('That wind came in off the open ocean, with nothing to slow it down.'))
     return out[:4]
 
 

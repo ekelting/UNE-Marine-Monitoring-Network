@@ -97,6 +97,36 @@ def main(max_minutes=40):
         if time.time() - t_start > max_minutes * 60:
             print('::warning::time limit reached — the rest is fetched next hour')
             break
+    # long gaps in the stored record: ask LI-COR for each one once more, in case the readings reached the cloud late. Each gap is asked about once.
+    try:
+        asked = json.load(open(os.path.join(data, 'state.json'))).get('gaps_asked', {})
+    except (OSError, ValueError):
+        asked = {}
+    if len(old) and not errors:
+        d = old.index.to_series().diff()
+        for g1 in d.index[(d > pd.Timedelta(hours=1)).values]:
+            g0 = g1 - d[g1]
+            k = f'{g0:%Y-%m-%dT%H:%MZ}'
+            if k in asked:
+                continue
+            if time.time() - t_start > max_minutes * 30:
+                break
+            try:
+                got = []
+                t0 = g0
+                while t0 < g1:
+                    got += window(t0, min(t0 + WINDOW, g1), token)
+                    t0 += WINDOW
+                asked[k] = int(max((len(x) for x in got), default=0))
+                parts += got
+            except urllib.error.HTTPError as e:
+                if e.code != 400:
+                    break
+                asked[k] = 0
+            except Exception as e:  # noqa: BLE001 — try again next hour
+                print(f'::warning::gap {k}: {e}')
+                break
+            print(f'  gap {k} → {g1:%Y-%m-%dT%H:%MZ}: LI-COR sent {asked[k]} readings')
     rows = 0
     if parts:
         new = pd.concat([p.groupby(level=0).mean() for p in parts], axis=1)
@@ -117,7 +147,7 @@ def main(max_minutes=40):
     if not rows:
         print('No new readings.')
     allobs = read_all(obs_dir)
-    st = {'last_run': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'last_errors': errors, 'source': 'LI-COR Cloud'}
+    st = {'last_run': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'last_errors': errors, 'source': 'LI-COR Cloud', 'gaps_asked': asked}
     if len(allobs):
         st['last_obs'] = allobs.index.max().strftime('%Y-%m-%dT%H:%M:%SZ')
     os.makedirs(data, exist_ok=True)

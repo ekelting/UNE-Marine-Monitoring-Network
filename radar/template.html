@@ -139,7 +139,7 @@ a.ti{text-decoration:none;font-size:12px;opacity:.75;margin-left:2px;color:inher
   </section>
 
   <section><h2>👀 What the radar sees</h2>
-    <p class="lede">The newest scan, laid over the map. Try the buttons. The coloured image is what the radar picked up; the 📡 marks the radar and 🟠 the Camp Ellis wave buoy, which sits inside the radar's view.</p>
+    <p class="lede">The newest scan, laid over the map. Try the buttons. The colored image is what the radar picked up; the 📡 marks the radar and 🟠 the Camp Ellis wave buoy, which sits inside the radar's view.</p>
     <div class="card mapcard">
       <div class="maptools" id="layerbtns">
         <button class="seg" data-layer="composite" aria-pressed="true">📸 Snapshot</button>
@@ -177,7 +177,7 @@ a.ti{text-decoration:none;font-size:12px;opacity:.75;margin-left:2px;color:inher
   </section>
 
   <section><h2>🛥️ Boat highways: the last 7 days</h2>
-    <p class="lede">Every moving target the radar tracked this week, coloured by speed. Busy lanes show up as bundles of lines.</p>
+    <p class="lede">Every moving target the radar tracked this week, colored by speed. Busy lanes show up as bundles of lines.</p>
     <div class="card mapcard"><div id="boatmap" role="img" aria-label="Map of boat tracks from the last week"></div>
       <div class="mapnote"><p id="boatnote"></p><div class="legend">
         <span><i class="sw" style="background:#7DB7D2"></i>drifting (0–3 kn)</span><span><i class="sw" style="background:#2E9B80"></i>slow (3–8)</span>
@@ -185,7 +185,7 @@ a.ti{text-decoration:none;font-size:12px;opacity:.75;margin-left:2px;color:inher
   </section>
 
   <section class="grid two">
-    <div><h2>💥 Whitewater &amp; the tide</h2><p class="lede">How much breaking, churning water the radar sees along the shore, in square feet (or square metres), with the tide in the panel above on the same time axis.</p>
+    <div><h2>💥 Whitewater &amp; the tide</h2><p class="lede">How much breaking, churning water the radar sees along the shore, in square feet (or square meters), with the tide in the panel above on the same time axis.</p>
       <div class="card"><div id="white" class="chart"></div></div></div>
     <div><h2>📅 Radar diary</h2><p class="lede">How many scans the radar delivered each day. Gaps mean it was offline or being serviced.</p>
       <div class="card"><div id="diary" class="chart"></div></div></div>
@@ -231,7 +231,7 @@ const H = (m) => m==null ? null : (unit==='ft' ? m*M2FT : m);
 const Hu = () => unit==='ft' ? 'ft' : 'm';
 const W = (ms) => ms==null ? null : (unit==='ft' ? ms*MS2MPH : ms);
 const Wu = () => unit==='ft' ? 'mph' : 'm/s';
-const A = (m2) => m2==null ? null : (unit==='ft' ? m2/2589988 : m2/1e6);   // area: square miles or square kilometres
+const A = (m2) => m2==null ? null : (unit==='ft' ? m2/2589988 : m2/1e6);   // area: square miles or square kilometers
 const Au = () => unit==='ft' ? 'mi²' : 'km²';
 const Afmt = (m2) => { const v=A(m2); return (v<1 ? v.toFixed(2) : v.toFixed(1))+' '+Au(); };
 const compass = (d) => d==null ? '' : ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round(((d%360)+360)%360/22.5)%16];
@@ -242,8 +242,8 @@ const speedColor = (s) => s==null?'#94a3b8': s<3?'#7DB7D2': s<8?'#2E9B80': s<15?
 (function(){
   $('sisters').innerHTML = '';
   // the live source sits with the downloads, like the "Live source" link on the buoy pages
-  $('downloads').innerHTML = (C.cumulus_url ? `<a class="chip" style="background:rgba(255,255,255,.14);color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35)" href="${esc(C.cumulus_url)}">Live source: CUMULUS radar page ↗</a>` : '') + `<a class="chip" style="background:rgba(255,255,255,.14);color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35)" href="data/collects.csv">Every scan (CSV) ↓</a>`
-    + `<a class="chip" style="background:rgba(255,255,255,.14);color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.35)" href="data/tracks.csv">Every boat track (CSV) ↓</a>`;
+  $('downloads').innerHTML = (D.table_links || '') + '<a href="data/collects.csv" download>Every scan CSV ↓</a>'
+    + '<a href="data/tracks.csv" download>Every boat track CSV ↓</a>';
 })();
 
 /* ---------------- tiles ---------------- */

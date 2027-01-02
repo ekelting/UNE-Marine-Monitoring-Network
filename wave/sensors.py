@@ -116,6 +116,10 @@ def load(data_root, since=None):
     return d
 
 
+# lowest, highest, and the size of a one-reading jump that counts as a glitch
+LIMITS = {'temp': (-2.5, 30, 3.0), 'do_conc': (0, 20, 3.0), 'do_sat': (0, 200, 30.0), 'cur_speed': (0, 2.5, 0.4)}
+
+
 def _speed_to_ms(v, units):
     u = str(units).lower().replace(' ', '')
     return v / 100 if 'cm/s' in u else (v / 1000 if 'mm/s' in u else v)
@@ -133,12 +137,13 @@ def build(d):
             v, units = _speed_to_ms(v, units), 'm/s'
         if grp == 'cur_dir' and str(units).lower().startswith('rad'):
             v, units = np.degrees(v) % 360, '°'
-        # light QC: drop wild outliers (> 6 robust SDs from the rolling median)
-        med = v.rolling(25, center=True, min_periods=5).median()
-        mad = (v - med).abs().rolling(25, center=True, min_periods=5).median() * 1.4826
-        bad = (v - med).abs() > 6 * mad.clip(lower=1e-6) + (0.5 if grp == 'temp' else 0)
-        if grp in ('cur_dir', 'diag'):
-            bad[:] = False                      # angles wrap around; diagnostics kept as-is
+        # drop only what cannot be real: impossible values, and a lone reading far from both neighbors while they agree with each other.
+        # (Judging by the usual spread instead threw out real storm currents and cold water sloshing in with the tide.)
+        bad = pd.Series(False, index=v.index)
+        if grp in LIMITS:
+            lo, hi, thr = LIMITS[grp]
+            a, b = v.shift(1), v.shift(-1)
+            bad = (v < lo) | (v > hi) | (((v - a).abs() > thr) & ((v - b).abs() > thr) & ((a - b).abs() < thr / 2))
         v = v[~bad.fillna(False)]
         if grp == 'cur_dir':
             h = v.resample('1h').apply(lambda s: bc.circ_mean(s.values) if len(s) else np.nan)
@@ -258,7 +263,7 @@ def insights(SS, S=None):
                         "that's when sediment gets moved.")
         dirs = _find(SS, 'cur_dir')
         if dirs:
-            dv = H[dirs[0]['col']].dropna()
+            dv = H[dirs[0]['col']].dropna() - 14.4          # magnetic to true north
             sec = ((dv % 360 + 11.25) // 22.5 % 16).astype(int).map(lambda i: bc.COMPASS16[i]).value_counts(normalize=True)
             a = sec.index[0]
             opp = [k for k in sec.index[1:] if abs(((bc.COMPASS16.index(k) - bc.COMPASS16.index(a)) % 16) - 8) <= 2]
@@ -267,6 +272,6 @@ def insights(SS, S=None):
                         f"{opp[0]} ({sec[opp[0]] * 100:.0f}%) — the signature of tidal currents.")
             else:
                 txt += f" Most often it flows toward the {a} ({sec[a] * 100:.0f}% of hours)."
-            txt += " (Direction as reported by the current meter, usually the direction the water flows toward.)"
+            txt += " (The direction the water flows toward, from true north.)"
         out.append(('🌀', f"Currents ({s['pos_txt']})", txt))
     return out

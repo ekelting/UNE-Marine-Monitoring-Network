@@ -32,7 +32,7 @@ def _blob(cx, cy, rx, ry, rng):
     return d + 'Z'
 
 def radar_tower():
-    """The wave radar as in the photos: a three-sided lattice mast (legs left, centre and right, so two faces show),
+    """The wave radar as in the photos: a three-sided lattice mast (legs left, center and right, so two faces show),
     guy wires to its sides, the solar panel flat against its right side and the processor box against its left,
     a flat triangular top plate as wide as the mast, the white turning-gear housing, and the long white antenna."""
     import random
@@ -44,8 +44,8 @@ def radar_tower():
     braces = ' '.join(f'M{L} {y} L{C} {y - 9} M{C} {y} L{R} {y - 9}' for y in range(BASE - 6, TOP + 9, -9))
     o.append(f'<path d="{rungs} {braces}" stroke="#B3BCC3" stroke-width=".6" fill="none"/>')
     o.append(f'<path d="M{L} {BASE} V{TOP} M{R} {BASE} V{TOP}" stroke="#A9B3BC" stroke-width="1.3" stroke-linecap="round"/>')
-    o.append(f'<path d="M{C} {BASE} V{TOP}" stroke="#A9B3BC" stroke-width="1.3" stroke-linecap="round"/>')          # the centre leg
-    # the solar panel fixed flat across the right face (centre leg to right leg), and the processor box across the left face,
+    o.append(f'<path d="M{C} {BASE} V{TOP}" stroke="#A9B3BC" stroke-width="1.3" stroke-linecap="round"/>')          # the center leg
+    # the solar panel fixed flat across the right face (center leg to right leg), and the processor box across the left face,
     # each slanting with its face so they read as fixed at an angle round the three-sided mast
     def face(x0, x1, y0, h, dy):
         return f'M{x0} {y0} L{x1} {y0 + dy} L{x1} {y0 + dy + h} L{x0} {y0 + h}Z'

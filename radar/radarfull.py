@@ -123,6 +123,7 @@ def every_day(L):
     hb = float(D['boats'].quantile(.98)) or 1
     blocks.append(('Boats', 'Daily average number of moving targets per scan.', *ramp_block('boats', BOATS, 0, hb, lambda d, v: f'{d}: {v:.1f} per scan', '0', f'{hb:.0f}+ per scan')))
     blocks.append(('Scans received', 'How many hourly scans arrived each day (24 is a full day).', *ramp_block('scans', ['#F6F5F0', '#A79FC9', '#4E4170'], 0, 24, lambda d, v: f'{d}: {v:.0f} scans', '0', '24')))
+    blocks.sort(key=lambda b: b[0].lower())      # pills in alphabetical order
     pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(n)}</button>' for i, (n, *_r) in enumerate(blocks))
     body = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}"><p class="wxq">{q}</p><div class="wxkey">{k}</div>{g}</div>'
                    for i, (_, q, k, g) in enumerate(blocks))
@@ -148,7 +149,7 @@ def records(L):
     groups, backs = [], {}
     if not len(D):
         return groups, backs
-    src = 'What was going on, from UNE Ram Island weather, NOAA buoy 44007 offshore, and the NOAA Portland tide gauge.'
+    src = 'What was going on, from UNE Ram Island weather, the Camp Ellis wave buoy, and the tide at Portland.'
     ph = why._sources().get('pwm_tide')
     tide = ph['pred_m'] if ph is not None else None
 
@@ -162,12 +163,10 @@ def records(L):
     t = peak(day, 'sparkle_ring_pct')
     out = [f'Roughest at {t:%-I %p}.'] if t is not None else []
     out += _wind(day, day + pd.Timedelta('23h59min'))
-    oc = why._ocean(day)
-    if oc and oc[1]:
-        out.append(f'Waves offshore reached {oc[1]:.0f} ft at NOAA buoy 44007.')
-    sg = why._surge(day)
-    if sg and sg[0] >= 0.5:
-        out.append(f'A storm pushed the sea {sg[0]:.1f} ft above the predicted tide.')
+    wv = why._waves(day)
+    if wv:
+        out.append(f'Waves at the Camp Ellis buoy reached {wv[0]:.1f} ft' + (f' from the {wv[1]}.' if wv[1] else '.'))
+    out.append('Radar bounces off small, steep waves, so a windy day looks rough even before the big waves arrive.')
     backs['Roughest sea'] = (f'Why {day:%b %-d}?', [theme.unitize(x) if not hasattr(x, '__html__') else x for x in out], src)
     # most whitewater
     if D['white'].notna().any():
@@ -177,9 +176,11 @@ def records(L):
         t = peak(day, 'whitewater_m2')
         out = [f'Most at {t:%-I %p}' + (f', {why._tide_stage(tide, t)}.' if t is not None and tide is not None and why._tide_stage(tide, t) else '.')] if t is not None else []
         out += _wind(day, day + pd.Timedelta('23h59min'))
-        oc = why._ocean(day)
-        if oc and oc[1]:
-            out.append(f'Waves offshore reached {oc[1]:.0f} ft: big waves break all along the shore.')
+        wv = why._waves(day)
+        if wv:
+            out.append(f'Waves at the Camp Ellis buoy reached {wv[0]:.1f} ft' + (': big enough to break all along the shore.' if wv[0] >= 4 else '.'))
+        if t is not None and tide is not None and why._tide_stage(tide, t) == 'near low tide':
+            out.append('At low tide the water over the bars and ledges is shallow, so more waves break.')
         backs['Most whitewater'] = (f'Why {day:%b %-d}?', [theme.unitize(x) if not hasattr(x, '__html__') else x for x in out], src)
     # busiest day for boats
     top = D['boats'].nlargest(3)
@@ -190,18 +191,20 @@ def records(L):
     if len(x):
         out.append(f'Busiest around {_hour(int(x.idxmax().hour))}, with {int(x.max())} moving targets in one scan.')
     out += _wind(day, day + pd.Timedelta('23h59min'))
-    a = why._air(day, 'max')
-    if a:
-        out.append(f'Air up to {a[0]:.0f} °F {a[1]}.')
+    wv = why._waves(day)
+    if wv and wv[0] < 2.5:
+        out.append(f'Calm water: waves stayed under {np.ceil(wv[0] * 2) / 2:.1f} ft at the Camp Ellis buoy.')
+    out.append('The radar counts anything that moves steadily across the water, so a few of these may not be boats.')
     backs['Busiest day for boats'] = (f'Why {day:%b %-d}?', [theme.unitize(x) if not hasattr(x, '__html__') else x for x in out], src)
     # calmest day
     top = D['rough'].nsmallest(3)
     groups.append(('Calmest sea', [(f'{t:%b %-d, %Y}', f'{v:.1f}% of the water') for t, v in top.items()]))
     day = top.index[0]
     out = _wind(day, day + pd.Timedelta('23h59min'))
-    oc = why._ocean(day)
-    if oc and oc[1] is not None:
-        out.append(f'Waves offshore only reached {oc[1]:.0f} ft.')
+    wv = why._waves(day)
+    if wv:
+        out.append(f'Waves at the Camp Ellis buoy only reached {wv[0]:.1f} ft.')
+    out.append('With little wind there are few ripples for the radar to bounce off, so the sea looks dark.')
     if out:
         backs['Calmest sea'] = (f'Why {day:%b %-d}?', [theme.unitize(x) if not hasattr(x, '__html__') else x for x in out], src)
     return groups, backs

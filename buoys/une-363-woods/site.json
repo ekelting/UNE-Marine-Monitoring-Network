@@ -19,7 +19,7 @@
   "source_url": "https://www.licor.cloud/dashboards/54d0ff91-f31d-4ff6-8525-20be888a9e16/true",
   "archive_url": "https://une.app.box.com/s/6gm2pq078kwrdsxzy94zenltzu4gppmy/folder/379185990824",
   "notes": [
-    "Rain is assumed to be reported in millimetres (the 5-minute totals match the nearby Ram Island gauge in size)."
+    "Rain is assumed to be reported in millimeters (the 5-minute totals match the nearby Ram Island gauge in size)."
   ],
   "vars": [
     {
@@ -347,8 +347,8 @@
       "conv": "temp",
       "unit": "°C",
       "range": [
-        -5,
-        35
+        -10,
+        45
       ],
       "tile": false,
       "month_range": true,
@@ -362,8 +362,8 @@
       "conv": "temp",
       "unit": "°C",
       "range": [
-        -5,
-        35
+        -10,
+        45
       ],
       "tile": false,
       "month_range": true,

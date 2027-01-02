@@ -68,6 +68,8 @@ def load(data_dir):
         s = s * v.get('scale', 1) + v.get('add', 0)   # add: e.g. a sensor's surveyed height, to turn depth into water level
         lo, hi = v.get('range', [-1e9, 1e9])
         bad = (s < lo) | (s > hi)
+        if 'lone' in v:                         # a single reading this far from the hour around it: a splash or a glitch, not the water level
+            bad |= ((s - s.rolling('1h', center=True, min_periods=5).median()).abs() > v['lone']).fillna(False)
         removed[v['key']] = int(bad.sum())
         df[v['key']] = s.where(~bad)
     # stretches the site's people know are bad (e.g. sensors hanging in the air after a move): left out
@@ -83,7 +85,9 @@ def load(data_dir):
     for k in ('solar_wm2', 'par'):
         if k in df and df[k].notna().any():
             day = local(df.index).normalize()
-            dead = (df[k].groupby(day).transform('max') <= 1).values
+            hr = local(df.index).hour
+            sunny = df[k].where((hr >= 10) & (hr < 15))          # a day that only has night readings (before an outage) proves nothing
+            dead = ((sunny.groupby(day).transform('max') <= 1) & (sunny.groupby(day).transform('count') >= 12)).values
             removed[k] = removed.get(k, 0) + int((dead & df[k].notna().values).sum())
             df.loc[dead, k] = np.nan
     return df.dropna(how='all'), removed

@@ -2,7 +2,7 @@
 
 Coastline and jetties from OpenStreetMap (analysis/ext/saco_coast.json, analysis/ext/saco_jetty.json, ODbL), the Saco
 River from web/river.json. OSM closes the coastline across the river mouth, so the channel between the jetties is opened
-up by hand. Coordinates are in units of the map radius (x east, y south, centre between the two gauges).
+up by hand. Coordinates are in units of the map radius (x east, y south, center between the two gauges).
 Needs shapely (only here, not in the site build).   Usage: python tools/make_jetty_map.py"""
 import json, math, os, sys
 from shapely.geometry import Polygon, Point, LineString
@@ -52,7 +52,7 @@ def make(LAT, LON, pts, labels, out_path, R=1300.0, island=False):
            'gauges': [[round(v, 4) for v in xy(lo, la)] for la, lo in pts],
            'labels': [fit(*xy(lo, la), t, k) for la, lo, t, k in labels]}
     if island:
-        # the island the instrument sits on, drawn to its true shape (metres from the instrument, so the page can enlarge it)
+        # the island the instrument sits on, drawn to its true shape (meters from the instrument, so the page can enlarge it)
         c = min((c for c in ch if c[0] == c[-1]), key=lambda c: Point(0, 0).distance(Polygon([xy(*p) for p in c])))
         out['island_m'] = [[round(v * R, 1) for v in xy(*p)] for p in c]
     json.dump(out, open(out_path, 'w'))

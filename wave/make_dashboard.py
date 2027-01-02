@@ -22,7 +22,7 @@ _sys.path.append(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..
 import why  # noqa: E402
 
 # palette (validated reference palette from the dataviz method)
-# Coastal modern chart colours: bright blues (no teal), the page's sun yellow and coral for accents
+# Coastal modern chart colors: bright blues (no teal), the page's sun yellow and coral for accents
 BLUE, ORANGE, AQUA, YELLOW, MAGENTA, GREEN, VIOLET, RED = (
     '#163E70', '#F26649', '#0096D6', '#F79026', '#9E3D96', '#2E9B80', '#675894', '#860038')
 SEQ = ['#E6F3F8', '#BFE0EC', '#7DB7D2', '#3FA9D8', '#0096D6', '#0B6AA8', '#163E70']   # UNE blues, light to dark
@@ -147,8 +147,8 @@ def build_figs(S, bd):
         type='bar', x=mo['label'].tolist(), y=_clean((mo['energy_mj_m'] / 3.6).tolist()), marker=dict(color=BLUE),
         text=[f"{v / 3.6:,.0f}" for v in mo['energy_mj_m']], textposition='outside', cliponaxis=False,
         customdata=_clean(mo['storms'].tolist()),
-        hovertemplate='%{x}<br><b>%{y:,.0f} kWh</b> per metre of coastline<br>%{customdata} storm event(s)<extra></extra>')],
-        dict(yaxis=dict(title='Wave energy (kWh per metre of coastline)'), height=340, showlegend=False))
+        hovertemplate='%{x}<br><b>%{y:,.0f} kWh</b> per meter of coastline<br>%{customdata} storm event(s)<extra></extra>')],
+        dict(yaxis=dict(title='Wave energy (kWh per meter of coastline)'), height=340, showlegend=False))
 
     # 4) wave rose --------------------------------------------------------------
     ro = S['rose']
@@ -327,7 +327,7 @@ def build_sensor_figs(SS):
         title = {'temp': 'Temperature at depth', 'do_conc': 'Dissolved oxygen', 'do_sat': 'Oxygen saturation',
                  'cur_speed': 'Current speed'}.get(g, name[:1].upper() + name[1:])
         gparts.setdefault(g, []).append(theme.panel(esc(title), LEDE.get(g, 'Daily averages from the Smart Mooring sensors.'),
-            f'<div id="{fid}" class="chart"></div><p class="t-sub" style="margin:6px 0 0">Daily averages. Hover for exact values.</p>'))
+            f'<div id="{fid}" class="chart"></div><p class="t-sub" style="margin:6px 0 0">Daily averages.</p>'))
         parts.append(gparts[g][-1])
         s0 = ser[0]
         if g == 'temp':
@@ -359,7 +359,7 @@ def build_sensor_figs(SS):
                 polar=dict(domain=dict(x=[0, 0.62]), angularaxis=dict(direction='clockwise', rotation=90),
                            radialaxis=dict(ticksuffix='%', angle=90)),
                 legend=dict(title=dict(text='Current speed'), x=0.72, y=0.5, yanchor='middle'), height=380))
-            gparts.setdefault('cur_speed', []).append(theme.panel('Current direction', 'Which way the water flows. Distance from the centre = % of hours.',
+            gparts.setdefault('cur_speed', []).append(theme.panel('Current direction', 'Which way the water flows. Distance from the center = % of hours.',
                 '<div id="sens_rose" class="chart"></div><p class="t-sub" style="margin:6px 0 0">The direction the water flows <i>toward</i>, from the current sensor, '
                 'turned from magnetic to true north (14.4° west here), as UNE’s data site does, so it lines up with the faint map underneath.</p>'))
             parts.append(gparts['cur_speed'][-1])
@@ -433,24 +433,23 @@ def _wave_months(S, SS=None):
     return theme.month_picker('wmo', meas)
 
 
+_PRES = None       # the buoy's own barometer (hourly, local time), set when the page is built
+
+
 def _storm_why(r):
-    """Weather and sea level during a storm (Ram Island wind and rain, Portland storm surge), for the flip side of its card."""
+    """What drove a storm (Ram Island wind, the buoy's barometer, Portland storm surge), for the flip side of its card."""
     try:
-        t0 = pd.Timestamp(r.start)
-        t0 = (t0.tz_convert('America/New_York') if t0.tzinfo else t0).tz_localize(None)
-        lines = why.storm_reasons(t0, r.hours)
-        pr = getattr(r, 'min_pres', None)
-        if bc.CFG.get('wave_full'):
-            return wavefull.storm_why(lines, pr, getattr(r, 'tp_at_peak', None))
-        if pr == pr and pr is not None and pr < 1005:
-            lines.insert(0, f'A low-pressure storm: the barometer on the buoy fell to {pr:.0f} hPa.')
-        return wavefull.why_lines(lines)[:3]
+        t = pd.Timestamp(r.peak_time)
+        t = (t.tz_convert('America/New_York') if t.tzinfo else t).tz_localize(None)
+        return why.storm_reasons(t, getattr(r, 'tp_at_peak', None), _PRES)
     except Exception as e:   # context is a nice-to-have
         print(f'::warning::storm why: {e}')
         return []
 
 
 def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=None, downloads=None, notice='', tides=None):
+    global _PRES
+    _PRES = bc.naive(bd.met[['pres']])['pres'].resample('1h').mean() if 'pres' in bd.met else None
     st, ev, lt = S['stats'], S['storms'], S['stats']['latest']
     figs = build_figs(S, bd)
     sfigs, sensor_block, stiles, gparts = build_sensor_figs(SS)
@@ -676,7 +675,7 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     if below:
         tabs.append(('below-the-surface', 'below the surface', f'<div class="panels">{below}</div>'))
     pat = (('' if WF else theme.panel('The wave calendar', 'Each square is one day. Darker = bigger waves. Blank = no data.', '<div id="calendar" class="chart"></div>', wide=True))
-           + theme.panel('Where the waves come from', 'Each wedge shows how often waves arrive from that direction. Distance from the centre = % of all readings.',
+           + theme.panel('Where the waves come from', 'Each wedge shows how often waves arrive from that direction. Distance from the center = % of all readings.',
                          '<div id="rose" class="chart"></div>'))
     if 'spectrum' in figs:
         pat += theme.panel("The ocean's playlist", 'Which wave rhythms carry the most energy each season. Peaks on the right = long, powerful swell from far away.',
@@ -685,14 +684,17 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
         d_ = S.get('drift') or {}
         pat += theme.panel('Sand carried along the beach', 'When waves reach the beach at an angle they push sand along the shore like a conveyor belt (littoral drift). '
                            'This estimates how much sand the waves measured here can carry along the beach from the jetty to Ferry Beach each month, counted in dump-truck loads '
-                           '(10 cubic metres, about 13 cubic yards). The beach faces a little north of east (78°, from the Maine Geological Survey\'s shoreline survey), and most waves arrive from just south of straight on, so the belt runs north.'
-                           + (f" Over the past year the waves could carry about {d_['n']:,.0f} truckloads north and {d_['s']:,.0f} south." if d_ else ''),
+                           '(10 cubic meters, about 13 cubic yards). The beach faces a little north of east (78°, from the Maine Geological Survey\'s shoreline survey), and on average waves arrive from just south of straight on, so the belt runs north.'
+                           + (f" Over the past year the waves could carry about {d_['n']:,.0f} truckloads north and {d_['s']:,.0f} south, as measured." if d_ else '')
+                           + (f" Treat that as rough. The buoy has sat in {d_['nspots']} spots, and the same swell reads a different direction from each, so the net could be anywhere from about {round(d_['rng'][0], -2):,.0f} to {round(d_['rng'][1], -2):,.0f} truckloads {'north' if d_['rng'][0] > 0 else '(+ north)'}." if d_ and d_.get('rng') else ''),
                            '<div id="driftmo" class="chart"></div>', wide=True)
         pat += theme.panel('The running total', 'The same estimate added up hour by hour: the line climbs when sand drifts north and dips when it drifts south. The steep steps are storms'
                            + (f"; the 10 biggest days did {d_['share']:.0f}% of the year\'s work." if d_ else '.')
                            + ' This matches the geological record: the Saco River\'s jetties cut off the river sand that used to feed this beach while the waves keep carrying sand north, '
                            'so Camp Ellis erodes and Pine Point, at the north end of the bay, has grown (Kelley and Brothers, 2009; US Army Corps of Engineers sediment budget, Morang, 2016). '
-                           'These are estimates of what the waves can carry; the real amount is smaller where there is little sand to move.',
+                           'These are estimates of what the waves can carry; the real amount is smaller where there is little sand to move.'
+                           + (' The dotted lines mark when the buoy moved. Since the last move the same swell reads about '
+                              f"{bc.CFG['wave_positions'][-1]['turn']}° farther south than at first, which makes the line climb faster than it would have from the first spot." if d_ and d_.get('rng') else ''),
                            '<div id="driftcum" class="chart"></div>', wide=True)
     if 'power' in figs:
         pw = figs['power'].pop('_s', {})
@@ -714,11 +716,12 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
                            '<div id="vsce" class="chart"></div>', wide=True)
     if WF and 'plume' in figs:
         pat += theme.panel('The Saco River and the bay', 'Saco River flow (pale bars) with salinity at the network\'s water-quality buoys. Jordan Point, in the river, freshens as soon as the river rises; '
-                           'Wood Island and Goose Rocks dip after the biggest flows; Old Orchard Beach, north of the river mouth, barely changes. This buoy has no salinity sensor, so the sondes tell the story.',
+                           'Wood Island and Goose Rocks dip after the biggest flows; Old Orchard Beach, north of the river mouth, changes only in a flood. This buoy has no salinity sensor, so the sondes tell the story.',
                            '<div id="plume" class="chart"></div>', wide=True)
     if WF and 'drift' in figs:
         pat += theme.panel('Where the water would go', 'The current added up hour by hour, as if a drifter left the buoy when it went in and kept moving with the water. '
-                           'The tide sloshes it back and forth; what is left is a slow drift south with the Gulf of Maine coastal current. Coloured by Saco River flow.',
+                           'The tide sloshes it back and forth; what is left is a slow drift' + (lambda D: (f", about {theme.uv(D['perday'], 'dist', 1, 1, '%.1f mi' % (D['perday'] / 1.609))} a day, toward the {D['way']} over the whole record. "
+                           + (f"It has not been steady: the monthly drift has pointed anywhere from {D['months'][0]} to {D['months'][-1]}. " if len(D['months']) > 2 else '')) if D else '. ')(wavefull.DRIFT) + 'Colored by Saco River flow.',
                            '<div id="drift" class="chart"></div>', wide=True)
     if WF and 'hp' in figs:
         pat += theme.panel('Wave height and period together', 'Share of the time at each wave height and period. Short periods on the left are wind chop; long ones on the right are swell.', '<div id="hp" class="chart"></div>', wide=True)
@@ -728,12 +731,12 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
         pat += theme.panel('The water column through the year', 'Each row is a temperature sensor on the mooring, from the bottom up. In spring and summer the top warms faster than the bottom '
                            'and the water layers; storms (orange, with a dotted line down through the column) and the fall cooling mix it again.', '<div id="wcol" class="chart"></div>', wide=True)
     if WF and 'wcola' in figs:
-        pat += theme.panel('Layered or mixed', 'The same column, coloured by how much warmer (red) or cooler (blue) each sensor was than the column\'s average that day. '
+        pat += theme.panel('Layered or mixed', 'The same column, colored by how much warmer (red) or cooler (blue) each sensor was than the column\'s average that day. '
                            'White means well mixed, so the summer layering and the storms that break it up stand out.', '<div id="wcola" class="chart"></div>', wide=True)
     if WF and 'layers' in figs and 'wcol' not in figs:
         pat += theme.panel('The water layers in summer and mixes in fall', 'Water temperature at the shallow and deep sensors on the mooring. From spring into summer '
                            'the top warms faster and the water layers; fall storms stir it back together.', '<div id="layers" class="chart"></div>', wide=True)
-    tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}</div>'))
+    tabs.append(('patterns', 'patterns', f'<div class="panels">{pat}<!--xp:patterns--></div>'))
     scards = []
     if len(ev):
         for r in ev.sort_values('peak_hs', ascending=False).itertuples():
@@ -743,7 +746,7 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
                                       ('Wave energy', theme.unitize(f'{r.energy_mj_m / 3.6:,.0f} kWh/m'))], why=_storm_why(r)))
     big = theme.storm_cards('Storm leaderboard', f'The biggest storm events, ranked by peak wave height ({n_ev} in total). '
                             + 'A storm here means waves above ' + theme.uv(1.0, 'len', 1, 1, '3.3 ft') + ' for 6 hours or more.', scards,
-                            storm_note='What drove it, from UNE Ram Island weather and the NOAA Portland tide gauge (actual minus predicted water level).')
+                            storm_note='What drove it, from the wind at UNE Ram Island, the barometer on this buoy, and the NOAA Portland tide gauge. Storm surge is how far the sea stood above the predicted tide, beyond what is usual.')
     if WF:
         big += theme.record_cards('Other days that stood out', 'The most extreme day for each, with the next two underneath. Calm means waves under '
                                   + wavefull.tokens('{len:0.3:1:0}') + '.', *wavefull.records(bd, SS, WD))
@@ -762,7 +765,7 @@ def build_html(S, bd, path, plotly_js=None, SS=None, mode='local', plotly_src=No
     elif SS and SS.get('has'):
         full += theme.panel('Every sensor channel', 'Every measurement the Smart Mooring sends, with simple statistics.', sensor_block, wide=True)
     if full:
-        tabs.append(('full-record', 'full record', f'<div class="panels">{full}</div>'))
+        tabs.append(('full-record', 'full record', f'<div class="panels">{full}<!--xp:full--></div>'))
     dl_links = ''.join(f'<a href="{esc(href)}" download>{esc(lbl)} ↓</a>' for lbl, href in (downloads or []))
     first_day = pd.Timestamp(bc.CFG.get('deployed_utc', st['first'])).tz_convert(bc.LOCAL_TZ)
     DATA = (f'<section class="databand pad" id="data"><div class="inner"><div class="bandhead"><h2>The data</h2>'
@@ -968,7 +971,7 @@ code{background:var(--chip);padding:1px 5px;border-radius:5px}
 
   <section class="grid two">
     <div><h2>🧭 Where the waves come from</h2><p class="lede">Each wedge shows how often waves arrive from that direction.</p>
-      <div class="card"><div id="rose" class="chart"></div><p class="t-sub" style="margin:6px 0 0">Distance from the centre = % of all wave readings from that direction.</p></div></div>
+      <div class="card"><div id="rose" class="chart"></div><p class="t-sub" style="margin:6px 0 0">Distance from the center = % of all wave readings from that direction.</p></div></div>
     <div><h2>🎵 The ocean's playlist</h2><p class="lede">Which wave “rhythms” carry the most energy each season. Peaks on the right = long, powerful swell.</p>
       <div class="card"><div id="spectrum" class="chart"></div></div></div>
   </section>
@@ -1023,7 +1026,7 @@ function sub(s,u){ if(typeof s!=='string') return s;
     const f=v=>{ const x=u==='ft'?k[0](v):v; return x>=3? x.toFixed(0) : String(+x.toFixed(x<1&&u!=='ft'?2:1)); };
     return b===''? '≥'+f(a)+' '+(u==='ft'?k[1]:k[2]) : f(a)+'–'+f(+b)+' '+(u==='ft'?k[1]:k[2]); });
   s=s.replace(/\{(\w+):([-\d.]+):(\d):?(\d)?\}/g,(m0,c,v,d,du)=>{ const k=UCV[c]; if(!k) return m0; v=+v; return u==='ft'? k[0](v).toFixed(du===undefined?+d:+du)+' '+k[1] : v.toFixed(+d)+' '+k[2]; });
-  return s.replaceAll('DEGU',u==='ft'?'°F':'°C').replaceAll('CURU',u==='ft'?'kn':'cm/s').replaceAll('SPDU',u==='ft'?'mph':'m/s').replaceAll('PRESU',u==='ft'?'inHg':'hPa').replaceAll('M2U',u==='ft'?'ft²/Hz':'m²/Hz').replaceAll('WENU',u==='ft'?'kWh/ft':'kWh/m').replaceAll('BULBU',u==='ft'?'foot':'metre').replaceAll('FLOWU',u==='ft'?'cfs':'m³/s').replaceAll('DISTU',u==='ft'?'miles':'km').replaceAll('PRESD',u==='ft'?'2f':'0f').replaceAll('UNIT',u); }
+  return s.replaceAll('DEGU',u==='ft'?'°F':'°C').replaceAll('CURU',u==='ft'?'kn':'cm/s').replaceAll('SPDU',u==='ft'?'mph':'m/s').replaceAll('PRESU',u==='ft'?'inHg':'hPa').replaceAll('M2U',u==='ft'?'ft²/Hz':'m²/Hz').replaceAll('WENU',u==='ft'?'kWh/ft':'kWh/m').replaceAll('BULBU',u==='ft'?'foot':'meter').replaceAll('FLOWU',u==='ft'?'cfs':'m³/s').replaceAll('DISTU',u==='ft'?'miles':'km').replaceAll('PRESD',u==='ft'?'2f':'0f').replaceAll('UNIT',u); }
 function scaleArr(a,k){return Array.isArray(a)? a.map(x=>Array.isArray(x)? scaleArr(x,k): (x==null? null: x*k)) : a;}
 function themed(layout){
   const ink=css('--ink2'), grid=css('--grid');
@@ -1113,6 +1116,7 @@ function render(){
       if (t.meta==='m2' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*10.7639);
       if (t.meta==='hpa' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*0.02953);
       if (t.meta==='wen' && unit==='ft' && t.y) t.y=t.y.map(v=>v==null?null:v*0.3048);
+      const cb=t.marker&&t.marker.colorbar; if (cb&&cb.title){ cb.title.text=sub(cb.title.text,unit); }
       if (t.meta==='flow' && unit==='m' && t.y) t.y=t.y.map(v=>v==null?null:v*0.0283168);
       if (t.meta==='km' && unit==='m' && t.marker && Array.isArray(t.marker.color)){ t.marker.color=t.marker.color.map(v=>v==null?null:v*0.0283168); t.marker.cmin*=0.0283168; t.marker.cmax*=0.0283168; }
       if (t.meta==='km' && unit==='ft'){ if (t.x) t.x=t.x.map(v=>v==null?null:v*0.621371); if (t.y) t.y=t.y.map(v=>v==null?null:v*0.621371); }

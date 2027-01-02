@@ -35,7 +35,7 @@ def tokens(s):
     return re.sub(r'\{(\w+):([-\d.]+):(\d):?(\d)?\}', rep, s)
 
 
-# what each measurement is, for these pages: (name, conv for units, decimals metric, decimals US, colour ramp, plain unit)
+# what each measurement is, for these pages: (name, conv for units, decimals metric, decimals US, color ramp, plain unit)
 VAR = {'water_level_m': ('Water level', 'len', 2, 1, SEQ[1:], ''), 'water_temp_c': ('Water temperature', 'temp', 1, 0, TEMP, ''),
        'air_temp_c': ('Air temperature', 'temp', 1, 0, TEMP, ''), 'do_mgl': ('Dissolved oxygen', None, 1, 1, GREEN, 'mg/L'),
        'sal_psu': ('Salinity', None, 1, 1, TEAL, 'PSU'), 'rain_mm': ('Rain', 'rain', 0, 2, SEQ[1:], '')}
@@ -126,9 +126,10 @@ def every_day(D, kind):
                 s = max(18, np.sqrt(v / rmax) * 100)
                 return (f'<span class="c" data-uvt="{html.escape(d + ": " + val(v, "rain_mm", 1, 2))}"><i style="display:block;border-radius:50%;'
                         f'width:{s:.0f}%;height:{s:.0f}%;background:#0096D6"></i></span>')
-            blocks.append(('Rain', 'Daily rain; tiny grey dots are dry days.', '', _grid(D, c_rain)))
+            blocks.append(('Rain', 'Daily rain; tiny gray dots are dry days.', '', _grid(D, c_rain)))
     if not blocks:
         return ''
+    blocks.sort(key=lambda b: b[0].lower())      # pills in alphabetical order
     pills = ''.join(f'<button type="button" data-m="{i}" aria-pressed="{"true" if i == 0 else "false"}">{html.escape(n)}</button>' for i, (n, *_r) in enumerate(blocks))
     body = ''.join(f'<div class="mblock{" on" if i == 0 else ""}" data-m="{i}"><p class="wxq">{q}</p>' + (f'<div class="wxkey">{k}</div>' if k else '') + f'{g}</div>'
                    for i, (_, q, k, g) in enumerate(blocks))
@@ -226,7 +227,7 @@ def typical(df, D, kind, days=30):
 
 
 def reasons(key, t, dfl, D):
-    """What was going on during a record day, from the station's own sensors, Ram Island sunshine, and the Portland tide gauge."""
+    """What was going on during a record day. Same rules as sonde/why.py: a cause is stated only when the data at that moment backs it up."""
     import why as wy   # sonde/why.py (Portland tide, rain at Ram Island)
     t = pd.Timestamp(t)
     day = t.normalize()
@@ -234,96 +235,115 @@ def reasons(key, t, dfl, D):
     at = lambda c: dfl[c].asof(t) if c in dfl and dfl[c].notna().any() else np.nan  # noqa: E731
     fin = lambda x: x is not None and x == x  # noqa: E731
     hm = f'{t:%-I:%M %p}'
+    F = lambda c: f'{c * 9 / 5 + 32:.0f} °F'  # noqa: E731
     out = []
     pond = 'do_mgl' in dfl
+    rain = wy._rain3(day)
     if key == 'water_level_m_max' and pond:
-        out.append(wxfull.Safe(f'Highest at {hm}.'))
-        rain = wy._rain3(day)
-        if rain and rain[0] >= .1:
-            out.append(wxfull.Safe(f'{rain[0]:.2f} in of rain in the 3 days before filled the pond.'))
-        sg = wy._surge(day)
-        if sg and sg[0] >= .8:
-            out.append(wxfull.Safe(f'A storm pushed the sea {sg[0]:.1f} ft above the predicted tide that day, which can spill over into the pond.'))
+        out.append(f'Highest at {hm}.')
+        L = dfl['water_level_m'].dropna()
+        was = L.loc[day - pd.Timedelta('3D'):day - pd.Timedelta('2D')].median()
+        if fin(was) and L.asof(t) - was >= .05:
+            out.append(f'The pond had risen {(L.asof(t) - was) * 3.28084:.1f} ft in three days.')
+        if rain and rain[0] >= .5:
+            out.append(f'{rain[0]:.2f} in of rain fell in that time, here on the coast.')
+        sl = dfl['sal_psu'].dropna() if 'sal_psu' in dfl else pd.Series(dtype=float)
+        ds = sl.asof(t) - sl.loc[day - pd.Timedelta('3D'):day - pd.Timedelta('2D')].median() if len(sl) else np.nan
+        if fin(ds):
+            out.append('It got saltier as it rose, so sea water was coming in.' if ds >= .3 else 'It got fresher as it rose, so the new water was rain and runoff.' if ds <= -.3 else 'Its saltiness barely changed as it rose.')
     elif key == 'water_level_m_max':
-        out.append(wxfull.Safe(f'At {hm}, at high tide.'))
-        sg = wy._surge(day)
-        if sg:
-            out.append(wxfull.Safe(f'Portland predicted a {sg[1]:.1f} ft high tide' + (', one of the highest of the month' if sg[1] >= 11 else '')
-                                   + (f', and wind and low pressure added {sg[0]:.1f} ft more.' if sg[0] >= .4 else '.')))
-        rain = wy._rain3(day)
-        if rain and rain[0] >= .25:
-            out.append(wxfull.Safe(f'{rain[0]:.2f} in of rain in the 3 days before.'))
-    elif key in ('air_temp_c_max', 'water_temp_c_max'):
-        out.append(wxfull.Safe(f'Peaked at {hm}.'))
-        if key == 'water_temp_c_max' and 'water_level_m' in dfl:
-            lvl, lo = at('water_level_m'), W['water_level_m'].min()
-            if fin(lvl) and fin(lo) and lvl <= lo + 0.25 * (W['water_level_m'].max() - lo):
-                out.append(wxfull.Safe('Near low tide on a hot afternoon: the marsh had drained, so the shallow water left behind heated up fast.'))
-        a = W['air_temp_c'].max() if 'air_temp_c' in W else np.nan
-        if key == 'water_temp_c_max' and fin(a):
-            out.append(wxfull.Safe(f'The air reached {a * 9 / 5 + 32:.0f} °F.'))
-        elif key == 'water_temp_c_max':
-            ar = wy._air(day, 'max')
-            if ar:
-                out.append(wxfull.Safe(f'The air reached {ar[0]:.0f} °F {ar[1]}.'))
-            hot = D['water_temp_c_max'].loc[:day].iloc[::-1] if 'water_temp_c_max' in D else pd.Series(dtype=float)
-            run = int((hot >= hot.iloc[0] - 1).cumprod().sum()) if len(hot) else 0
-            if run >= 3:
-                out.append(wxfull.Safe(f'Day {run} of a warm spell: the pond had been building heat for days.'))
+        out.append(f'At {hm}, at high tide.')
+        out += wy.high_water_lines(t)
+        if rain and rain[0] >= .5:
+            out.append(f'{rain[0]:.2f} in of rain in the 3 days before added water draining off the land.')
+    elif key == 'air_temp_c_max':
+        out.append(f'Peaked at {hm}.')
+        sun = wy._sun(day)
+        if sun is not None and sun >= .75:
+            out.append('A sunny day at Ram Island.')
         dp = at('dewpt_c')
-        if key == 'air_temp_c_max' and fin(dp):
-            out.append(wxfull.Safe(f'Dew point {dp * 9 / 5 + 32:.0f} °F: ' + ('muggy air.' if dp >= 18.3 else 'not muggy.' if dp >= 15.56 else 'dry air, which heats up quickly in the sun.')))
+        if fin(dp):
+            out.append(f'Dew point {F(dp)}: ' + ('muggy air, which also keeps nights warm.' if dp >= 18.3 else 'hot, but not very muggy.'))
+        oc = wy._ocean(day)
+        if oc and oc[0]:
+            out.append(f'The sea offshore was only {oc[0]:.0f} °F, so this heat came from the land side, not off the water.')
+    elif key == 'water_temp_c_max' and pond:
+        x = D['water_temp_c_max'].loc[:day].iloc[::-1] if 'water_temp_c_max' in D else pd.Series(dtype=float)
+        run = int((x >= x.iloc[0] - 1).cumprod().sum()) if len(x) else 0
+        swing = W['water_temp_c'].max() - W['water_temp_c'].min()
+        out.append('The pond stayed this warm all day and night, changing by less than a degree, so the hour it peaked means little.' if swing < .5 else f'Peaked at {hm}.')
+        if run >= 3:
+            out.append(f'It had been this warm for {run} days: a pond stores heat, so it peaks after a run of hot days, not on the hottest one.')
+        ar = wy._air(day, 'max')
+        if ar:
+            out.append(f'The air reached {ar[0]:.0f} °F {ar[1]} that day.')
+    elif key == 'water_temp_c_max':
+        out.append(f'Peaked at {hm}.')
+        lvl, lo = at('water_level_m'), W['water_level_m'].min() if 'water_level_m' in W else np.nan
+        low = fin(lvl) and fin(lo) and lvl <= lo + 0.25 * (W['water_level_m'].max() - lo)
+        if low and 11 <= t.hour < 19:
+            out.append('Near low tide on a summer afternoon: only shallow water was left behind, and the sun heats shallow water fast.')
+        a = W['air_temp_c'].max() if 'air_temp_c' in W else np.nan
+        if fin(a):
+            wt = W['water_temp_c'].max()
+            out.append(f'The water got warmer than the air ({F(a)}), so the heat came straight from the sun.' if wt > a + .5 else f'The air reached {F(a)}.')
     elif key == 'air_temp_c_min':
-        out.append(wxfull.Safe(f'Bottomed out at {hm}' + (', just before sunrise.' if 4 <= t.hour < 8 else '.')))
+        sr = wy._sunrise(day)
+        out.append(f'Bottomed out at {hm}' + (f', around sunrise ({sr:%-I:%M %p}).' if abs(t - sr) <= pd.Timedelta('45min') else '.'))
+        ri = wy._sources().get('ram')
+        w = ri.loc[t - pd.Timedelta('3h'):t, 'ram_wind_speed'].mean() * 2.237 if ri is not None and 'ram_wind_speed' in ri else np.nan
+        if fin(w):
+            wd = ri['ram_wind_direction'].loc[t - pd.Timedelta('3h'):t].median()
+            out.append(f'Little wind at Ram Island ({w:.0f} mph), so cold air could settle in the low marsh.' if w < 5 else
+                       f'Wind at Ram Island was from the {wy._dir(wd)} at {w:.0f} mph, carrying cold air in from the land.' if wy._offshore(wd) else f'Wind at Ram Island was {w:.0f} mph.')
         dp = at('dewpt_c')
         if fin(dp) and dp < -5:
-            out.append(wxfull.Safe(f'Dry air (dew point {dp * 9 / 5 + 32:.0f} °F) let the temperature drop further.'))
-        p = at('pres_kpa')
-        if fin(p) and p * 10 > 1025:
-            out.append(wxfull.Safe(f'High pressure ({p * 10:.0f} hPa): clear, calm air that cools fast overnight.'))
-    elif key == 'do_mgl_min':
-        out.append(wxfull.Safe(f'Lowest at {hm}' + (': at night, plants and algae use oxygen instead of making it.' if t.hour < 8 or t.hour >= 21 else '.')))
-        w = at('water_temp_c')
-        if fin(w):
-            out.append(wxfull.Safe(f'The water was {w * 9 / 5 + 32:.0f} °F; warm water holds less oxygen.'))
+            out.append(f'The air was very dry (dew point {F(dp)}). Dry, clear air lets the ground lose heat to space quickly.')
     elif key == 'rain_mm_sum':
         r = W['rain_mm'] if 'rain_mm' in W else pd.Series(dtype=float)
         wet = r[r > 0]
         if len(wet):
-            out.append(wxfull.Safe(f'Rain from {wet.index.min():%-I %p} to {wet.index.max():%-I %p}.'))
-            out.append(wxfull.Safe(f'Heaviest hour: {r.resample("1h").sum().max() / 25.4:.2f} in.'))
-        if 'sal_psu' in dfl:
-            b, a = dfl['sal_psu'].asof(day), dfl['sal_psu'].loc[day:day + pd.Timedelta('2D')].min()
-            if fin(b) and fin(a) and b - a >= 0.3:
-                out.append(wxfull.Safe(f'The pond freshened from {b:.1f} to {a:.1f} PSU over the next two days.'))
+            out.append(f'Rain from {wet.index.min():%-I %p} to {wet.index.max():%-I %p}, with {r.resample("1h").sum().max() / 25.4:.2f} in in the heaviest hour.')
+        pl = wy.pressure_line(wy._ce().get('pres'), day + pd.Timedelta('12h'))
+        if pl:
+            out.append(pl.replace('at the buoy', 'at the Camp Ellis buoy'))
+        L = dfl['water_level_m'].dropna() if 'water_level_m' in dfl else pd.Series(dtype=float)
+        if len(L):
+            up = L.loc[day + pd.Timedelta('1D'):day + pd.Timedelta('2D')].median() - L.loc[day - pd.Timedelta('1D'):day].median()
+            if fin(up):
+                out.append(f'The pond was {up * 3.28084:.1f} ft higher the day after than the day before.' if up >= .03 else 'The pond barely rose: dry ground and plants can soak up a lot of summer rain.' if day.month in (6, 7, 8, 9) else 'The pond barely rose.')
     elif key == 'sal_psu_min':
-        out.append(wxfull.Safe(f'The freshest reading came at {hm}.'))
-        rain = wy._rain3(day)
-        if rain and rain[0] >= .1:
-            out.append(wxfull.Safe(f'{rain[0]:.2f} in of rain in the 3 days before washed fresh water in.'))
-        lv = at('water_level_m')
-        if fin(lv) and 'water_level_m' in D and D['water_level_m'].notna().any():
-            out.append(wxfull.Safe('The pond was ' + ('higher' if lv > D['water_level_m'].median() else 'lower') + ' than usual.'))
+        out.append(f'The freshest reading came at {hm}.')
+        if rain and rain[0] >= .25:
+            out.append(f'{rain[0]:.2f} in of rain in the 3 days before.')
+        L = D['water_level_m'].dropna() if 'water_level_m' in D else pd.Series(dtype=float)
+        if len(L) > 60 and day in L.index:
+            out.append(f'The pond was higher than on {(L < L[day]).mean() * 100:.0f}% of days: more rain and runoff in it, so the salt was more diluted.' if L[day] > L.median() else 'The pond was not unusually high, so this was fresh water arriving, not a full pond.')
     elif key == 'sal_psu_max':
-        out.append(wxfull.Safe(f'The saltiest reading came at {hm}.'))
-        if 'rain_mm' in D and day - pd.Timedelta('14D') >= D.index.min():
-            r14 = D['rain_mm'].loc[day - pd.Timedelta('14D'):day].sum()
-            out.append(wxfull.Safe(f'Only {r14 / 25.4:.2f} in of rain in the two weeks before: little fresh water coming in.' if r14 < 25 else
-                                   f'{r14 / 25.4:.2f} in of rain in the two weeks before.'))
+        out.append(f'The saltiest reading came at {hm}.')
+        L = D['water_level_m'].dropna() if 'water_level_m' in D else pd.Series(dtype=float)
+        if len(L) > 60 and day in L.index and L[day] < L.median():
+            out.append(f'The pond was low, lower than on {(L > L[day]).mean() * 100:.0f}% of days: with less fresh water in it, its salt was less diluted.')
+        if day - D.index.min() <= pd.Timedelta('3D'):
+            out.append(f'The record starts {D.index.min():%b %-d, %Y}, so the pond may have been saltier before then.')
     elif key == 'water_level_m_min':
-        out.append(wxfull.Safe(f'Lowest at {hm}.'))
+        out.append(f'Lowest at {hm}.')
         if 'rain_mm' in D and day - pd.Timedelta('14D') >= D.index.min():
-            r14 = D['rain_mm'].loc[day - pd.Timedelta('14D'):day].sum()
-            out.append(wxfull.Safe(f'{r14 / 25.4:.2f} in of rain in the two weeks before.'))
+            r14 = D['rain_mm'].rolling(14).sum().dropna()
+            if day in r14.index:
+                out.append(f'{r14[day] / 25.4:.2f} in of rain in the two weeks before, less than in {(r14 > r14[day]).mean() * 100:.0f}% of two-week stretches.')
+        elif day - D.index.min() < pd.Timedelta('21D'):
+            out.append(f'The record had only started on {D.index.min():%b %-d, %Y}, after whatever had drawn the pond down.')
     elif key == 'tide_range_max':
-        sg = wy._surge(day)
-        if sg:
-            out.append(wxfull.Safe(f'Portland predicted a {sg[1]:.1f} ft high tide that day' + (', one of the highest of the month.' if sg[1] >= 11 else '.')))
+        out += wy.high_water_lines(W['water_level_m'].idxmax())[:1]
         ph = moon_phase(day)
         if ph[1] <= 3:
             when = 'on the day of' if ph[1] == 0 else f'{ph[1]} day{"s" if ph[1] > 1 else ""} {ph[2]}'
-            out.append(wxfull.Safe(f'A spring tide, {when} the {ph[0]} moon: the sun and moon pull together, so high tides run higher and low tides lower.'))
-    return out[:4]
+            out.append(f'A spring tide, {when} the {ph[0]} moon: the sun and moon pull together, so high tides run higher and low tides lower.')
+        sg = wy._surge_at(W['water_level_m'].idxmax())
+        if fin(sg) and sg >= .5:
+            out.append(f'Wind and low pressure had raised the sea another {sg:.1f} ft at high tide.')
+    return [wxfull.Safe(theme.unitize(x)) for x in out[:4]]
 
 
 SYN = 29.530588853
@@ -351,7 +371,7 @@ def moons(start, end):
 
 
 def spring_neap(df):
-    """Each day's highest water on the marsh with new and full moons marked (plotly figure in metres; the page converts)."""
+    """Each day's highest water on the marsh with new and full moons marked (plotly figure in meters; the page converts)."""
     if 'water_level_m' not in df:
         return None
     L = bc.naive(df['water_level_m']).dropna()
@@ -376,7 +396,7 @@ SEASON = [('winter', (12, 1, 2), '#163E70'), ('spring', (3, 4, 5), '#6A9F2A'), (
 
 
 def sal_level(df):
-    """Pond: each day's salinity against its water level, coloured by season."""
+    """Pond: each day's salinity against its water level, colored by season."""
     d = bc.naive(df)
     if 'sal_psu' not in d or 'water_level_m' not in d:
         return None

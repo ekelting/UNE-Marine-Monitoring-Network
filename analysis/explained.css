@@ -213,9 +213,10 @@ header.site *,header.site *::before,header.site *::after,footer.site *{animation
 .ls-ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;align-items:start;font-family:Figtree,system-ui,sans-serif}
 .ls-box{background:var(--ls-card);border-radius:12px;padding:10px 12px;box-shadow:0 1px 4px rgba(23,58,76,.1)}
 .ls-box label{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-size:14px;color:var(--ls-ink)}
-.ls-box label span{font-weight:600;color:var(--ls-teal);text-align:right}
+.ls-pick{display:block;font-weight:700;font-size:15px;color:var(--ls-teal);white-space:nowrap;margin-top:1px}
+.ls-dots{display:flex;justify-content:space-between;padding:0 7px;margin-top:3px}.ls-dots b{width:4px;height:4px;border-radius:50%;background:#B9C4C8}
 .ls input[type=range]{width:100%;accent-color:var(--ls-teal);margin:8px 0 0}
-.ls-ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--ls-ink2)}.ls-ticks i{font-style:normal}
+.ls-ticks{display:flex;justify-content:space-between;margin-top:3px;font-size:12px;color:var(--ls-ink2)}.ls-ticks i{font-style:normal}
 .ls-day{display:flex;gap:6px;margin:8px 0}.ls-day button{flex:1;border:2px solid #d8d2c4;background:#fff;border-radius:999px;padding:5px 0;font:600 14px Figtree,system-ui,sans-serif;color:var(--ls-ink);cursor:pointer}
 .ls-day button.ls-on{border-color:var(--ls-teal);background:#e3f4f5}
 .ls-go{width:100%;border:0;border-radius:999px;background:var(--ls-acc);color:#fff;font:800 16px Figtree,system-ui,sans-serif;padding:9px 0;cursor:pointer;box-shadow:0 3px 0 #b84f2a}

@@ -37,6 +37,7 @@
   "notes": [
     "This buoy carries a Fathom acoustic receiver (the kind used to detect fish fitted with small sound tags) plus water sensors. Fish detections are not part of the public data feed; the page shows the water measurements.",
     "Launched May 2026 off Camp Ellis; moved near Ram Island in mid-September; last reading Sep 24, 2026. Readings taken anywhere other than its two moorings (for example at the dock after recovery) are left out. Water readings after the move on Sep 15 are left out too: the sensors were reading air, not water (daily swings of 18–45 °F, or 10–25 °C, and no salinity).",
+    "Salinity from mid-July on is doubtful: it sank to about 16 PSU in late August while the Saco River was running low, and in mid-September it read about 8 PSU below the Wood Island buoy. Growth on the sensor is the likely reason.",
     "Questions about this buoy: Dr. Tricia Thibodeau, UNE (pthibodeau1@une.edu)."
   ],
   "vars": [
@@ -79,7 +80,7 @@
       "emoji": "🫧",
       "unit": "%",
       "range": [
-        10,
+        0,
         200
       ],
       "panel": "Oxygen saturation",
@@ -236,5 +237,14 @@
     }
   ],
   "source_label": "Fathom live dashboard (ArcGIS)",
-  "wq_full": true
+  "wq_full": true,
+  "doubtful": [
+    {
+      "vars": [
+        "sal_psu"
+      ],
+      "from": "2026-07-13T00:00:00-04:00",
+      "note": "From mid-July the salinity sensor read lower week after week, down to about 16 PSU in late August, while the Saco River was running low. Growth on the sensor is the likely reason, so those readings are left out of the record days."
+    }
+  ]
 }

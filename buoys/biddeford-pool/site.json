@@ -130,8 +130,9 @@
       "note": "Jul 9: the mooring was disturbed for about an hour (probably a short service visit): the current meter measured its own motion (Box README)."
     },
     {
-      "from": "2026-12-18T00:00:00-05:00",
-      "note": "The buoy stopped sending waves and GPS on Dec 16; from Dec 18 the mooring sensors read temperatures seawater cannot reach (59 °F, then below freezing), so they are treated as out of the water."
+      "from": "2026-12-18T10:00:00-05:00",
+      "to": "2026-12-22T13:30:00-05:00",
+      "note": "Dec 18–22: the buoy was ashore after breaking away from its mooring on Dec 16 (its GPS shows it about 2 miles away, and the sensors read below freezing)."
     }
   ],
   "wave_full": true,
