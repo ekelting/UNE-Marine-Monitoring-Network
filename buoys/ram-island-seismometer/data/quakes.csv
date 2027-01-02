@@ -1,4 +1,8 @@
 id,time_utc,mag,place,lat,lon,depth_km,dist_km,arrival_utc,snr,felt
+us6000udd1,2026-11-25T01:38:45Z,5.9,Balleny Islands region,-63.0961,170.9613,10.0,15601.8,2026-11-25T01:55:29Z,3.29,faint
+us6000ude6,2026-11-25T07:40:43Z,4.1,"18 km S of Weston, Colorado",36.9631,-104.8262,5.0,2998.7,2026-11-25T07:46:26Z,3.1,faint
+us6000udm8,2026-11-26T09:08:39Z,5.5,"202 km SSE of Taliwang, Indonesia",-10.5365,117.2485,10.0,16282.1,2026-11-26T09:25:51Z,2.61,not felt
+us6000udq5,2026-11-26T15:26:43Z,5.7,Revilla Gigedo Islands region,19.7952,-109.3733,10.0,4474.1,2026-11-26T15:34:20Z,2.14,not felt
 us6000ue09,2026-11-27T21:54:39Z,2.5,"6 km N of Sanbornton, New Hampshire",43.5491,-71.5739,8.81,98.9,2026-11-27T21:54:57Z,1.99,not felt
 us6000ue3p,2026-11-28T13:15:07Z,6.7,"60 km NNW of Yelizovo, Russia",53.6813,157.9814,191.0,8299.1,2026-11-28T13:26:25Z,12.53,clear
 us6000ue4w,2026-11-28T17:10:04Z,5.5,"184 km N of Hicks Bay, New Zealand",-35.9364,178.3942,10.0,14232.8,2026-11-28T17:25:53Z,4.1,faint
