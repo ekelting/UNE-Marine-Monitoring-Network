@@ -1,4 +1,5 @@
 id,time_utc,mag,place,lat,lon,depth_km,dist_km,arrival_utc,snr,felt
+us6000ufsm,2026-12-04T22:15:57Z,6.4,Fiji region,-21.877,-179.6487,571.0,13185.1,2026-12-04T22:30:04Z,1.75,not felt
 us7000u5ua,2026-12-12T11:20:38Z,5.5,"187 km NW of Tobelo, Indonesia",2.7506,126.6628,37.381,14611.4,2026-12-12T11:36:39Z,1.61,not felt
 us7000u63y,2026-12-14T10:08:23Z,5.7,"46 km ENE of Ossora, Russia",59.4069,163.8266,10.0,7573.8,2026-12-14T10:19:23Z,2.03,not felt
 us7000u6fx,2026-12-16T01:00:48Z,5.7,"Bonin Islands, Japan region",27.4159,138.92,567.115,11608.0,2026-12-16T01:13:52Z,1.77,not felt
