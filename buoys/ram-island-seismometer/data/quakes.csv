@@ -1,5 +1,14 @@
 id,time_utc,mag,place,lat,lon,depth_km,dist_km,arrival_utc,snr,felt
+us6000uf8v,2026-12-03T02:41:24Z,4.4,"23 km SW of Oranjestad, Bonaire, Saint Eustatius and Saba ",17.3101,-63.1135,149.008,2979.4,2026-12-03T02:46:50Z,1.54,not felt
+us6000uf91,2026-12-03T02:57:04Z,5.6,southeast of Easter Island,-35.8941,-102.7214,10.0,9380.3,2026-12-03T03:09:36Z,1.81,not felt
+us6000ufaf,2026-12-03T10:59:46Z,5.7,"261 km WSW of Adak, Alaska",51.0427,179.8409,10.0,7543.1,2026-12-03T11:10:45Z,2.7,not felt
 us6000ufsm,2026-12-04T22:15:57Z,6.4,Fiji region,-21.877,-179.6487,571.0,13185.1,2026-12-04T22:30:04Z,1.75,not felt
+us6000ufvn,2026-12-05T05:49:36Z,6.0,southern East Pacific Rise,-55.9469,-124.044,10.0,12115.3,2026-12-05T06:04:01Z,2.7,not felt
+us6000ug1q,2026-12-06T06:03:18Z,5.6,"112 km NNE of Bangkalan, Indonesia",-6.0846,113.0772,574.443,15848.7,2026-12-06T06:19:10Z,2.78,not felt
+us6000ug2s,2026-12-06T07:34:54Z,2.0,"3 km ESE of Berne, New York",42.615,-74.0905,11.944,318.6,2026-12-06T07:35:39Z,1.99,not felt
+us6000ug3j,2026-12-06T12:21:33Z,5.5,D'Entrecasteaux Islands region,-9.8637,154.1606,10.0,14336.2,2026-12-06T12:37:27Z,2.4,not felt
+us6000ug7h,2026-12-07T03:00:27Z,5.5,"259 km E of Levuka, Fiji",-18.0141,-178.2285,576.659,12798.8,2026-12-07T03:14:18Z,2.19,not felt
+us6000uh7x,2026-12-09T14:49:04Z,5.9,western Indian-Antarctic Ridge,-48.8853,123.6516,10.0,18780.7,2026-12-09T15:09:11Z,3.17,faint
 us7000u5ua,2026-12-12T11:20:38Z,5.5,"187 km NW of Tobelo, Indonesia",2.7506,126.6628,37.381,14611.4,2026-12-12T11:36:39Z,1.61,not felt
 us7000u63y,2026-12-14T10:08:23Z,5.7,"46 km ENE of Ossora, Russia",59.4069,163.8266,10.0,7573.8,2026-12-14T10:19:23Z,2.03,not felt
 us7000u6fx,2026-12-16T01:00:48Z,5.7,"Bonin Islands, Japan region",27.4159,138.92,567.115,11608.0,2026-12-16T01:13:52Z,1.77,not felt
