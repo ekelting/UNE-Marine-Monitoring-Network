@@ -1,5 +1,11 @@
 id,time_utc,mag,place,lat,lon,depth_km,dist_km,arrival_utc,snr,felt
+us6000uee5,2026-11-30T03:07:41Z,7.4,"274 km ESE of Attu Station, Alaska",51.8675,176.8881,10.0,7629.9,2026-11-30T03:18:44Z,31.23,clear
+us6000uee7,2026-11-30T03:12:50Z,5.8,"282 km ESE of Attu Station, Alaska",51.9659,177.0727,10.0,7613.1,2026-11-30T03:23:52Z,1.41,not felt
+attpauwe,2026-11-30T05:21:50Z,5.5,"274 km SSE of Attu Station, Alaska",50.798,175.409,31.0,7786.8,2026-11-30T05:32:58Z,1.95,not felt
+us6000ueg6,2026-11-30T06:52:54Z,5.5,"288 km ESE of Attu Station, Alaska",52.2157,177.3035,10.0,7582.5,2026-11-30T07:03:55Z,2.21,not felt
+us6000uei4,2026-11-30T13:35:59Z,6.8,"3 km S of Nueva Palestina, Mexico",16.4652,-93.6344,127.0,3715.1,2026-11-30T13:42:26Z,3.55,faint
 us6000uetn,2026-12-01T10:32:10Z,4.4,"32 km NE of Codrington, Antigua and Barbuda",17.8232,-61.589,22.558,2960.6,2026-12-01T10:37:47Z,2.15,not felt
+pr2026335000,2026-12-01T17:58:43Z,4.22,"9 km ENE of Guaymate, Dominican Republic",18.6065,-68.8956,124.0,2759.9,2026-12-01T18:03:54Z,1.43,not felt
 us6000uf62,2026-12-02T20:07:10Z,5.5,"201 km NW of Tobelo, Indonesia",2.915,126.6353,10.0,14594.8,2026-12-02T20:23:14Z,2.94,not felt
 us6000uf8v,2026-12-03T02:41:24Z,4.4,"23 km SW of Oranjestad, Bonaire, Saint Eustatius and Saba ",17.3101,-63.1135,149.008,2979.4,2026-12-03T02:46:50Z,1.54,not felt
 us6000uf91,2026-12-03T02:57:04Z,5.6,southeast of Easter Island,-35.8941,-102.7214,10.0,9380.3,2026-12-03T03:09:36Z,1.81,not felt
