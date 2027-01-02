@@ -1,4 +1,6 @@
 id,time_utc,mag,place,lat,lon,depth_km,dist_km,arrival_utc,snr,felt
+us6000uetn,2026-12-01T10:32:10Z,4.4,"32 km NE of Codrington, Antigua and Barbuda",17.8232,-61.589,22.558,2960.6,2026-12-01T10:37:47Z,2.15,not felt
+us6000uf62,2026-12-02T20:07:10Z,5.5,"201 km NW of Tobelo, Indonesia",2.915,126.6353,10.0,14594.8,2026-12-02T20:23:14Z,2.94,not felt
 us6000uf8v,2026-12-03T02:41:24Z,4.4,"23 km SW of Oranjestad, Bonaire, Saint Eustatius and Saba ",17.3101,-63.1135,149.008,2979.4,2026-12-03T02:46:50Z,1.54,not felt
 us6000uf91,2026-12-03T02:57:04Z,5.6,southeast of Easter Island,-35.8941,-102.7214,10.0,9380.3,2026-12-03T03:09:36Z,1.81,not felt
 us6000ufaf,2026-12-03T10:59:46Z,5.7,"261 km WSW of Adak, Alaska",51.0427,179.8409,10.0,7543.1,2026-12-03T11:10:45Z,2.7,not felt
