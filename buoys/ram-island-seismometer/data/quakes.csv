@@ -1,4 +1,8 @@
 id,time_utc,mag,place,lat,lon,depth_km,dist_km,arrival_utc,snr,felt
+us6000ucfm,2026-11-21T00:09:21Z,6.7,"7 km NE of Carhuamayo, Peru",-10.8742,-75.9785,125.0,6044.2,2026-11-21T00:18:35Z,28.41,clear
+us6000ucij,2026-11-21T09:42:08Z,6.8,"102 km NE of Lospalos, Timor Leste",-7.7539,127.5256,128.67,15683.6,2026-11-21T09:58:41Z,25.9,clear
+us6000ucly,2026-11-21T10:45:33Z,5.7,"239 km SW of Yanglong, China",37.2013,96.6192,10.0,10974.5,2026-11-21T10:59:12Z,2.5,not felt
+pr2026325000,2026-11-21T15:00:13Z,4.6,"18 km ESE of La Romana, Dominican Republic",18.3416,-68.8265,104.0,2789.5,2026-11-21T15:05:27Z,2.04,not felt
 us6000ucvm,2026-11-23T02:40:58Z,6.5,Vanuatu region,-13.6656,172.2494,598.0,13249.8,2026-11-23T02:55:04Z,4.44,faint
 us6000ucxi,2026-11-23T08:01:26Z,5.5,west of Macquarie Island,-60.5534,154.0091,10.0,16518.9,2026-11-23T08:18:47Z,1.79,not felt
 us6000ud6h,2026-11-24T11:06:13Z,6.4,Mauritius - Reunion region,-17.7384,65.6899,10.0,15014.9,2026-11-24T11:22:34Z,2.89,not felt
